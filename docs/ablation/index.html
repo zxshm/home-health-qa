@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>居家健康问答 · 消融实验</title>
+  <link rel="stylesheet" href="report.css">
+  <script defer src="results.js"></script>
+  <script defer src="extra.js"></script>
+  <script defer src="model.js"></script>
+  <script defer src="plain.js"></script>
+  <script defer src="report.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+      <path d="M3 21V7M13 21V12M23 21V4" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      </svg> 居家健康问答 <span>／</span> 实验记录</div>
+    <div class="version">2026.12.16　·　基准 d786182</div>
+  </header>
+  <main>
+    <div class="lead">
+      <div><h1>消融实验</h1><p>同一份公开知识库，逐题比较组件开关带来的变化。</p></div>
+      <div id="sample" class="switch" role="group" aria-label="题组">
+        <button data-set="挑战" aria-pressed="true">新增挑战</button>
+        <button data-set="回归" aria-pressed="false">已有回归</button>
+      </div>
+    </div>
+    <nav aria-label="实验类型">
+      <button data-tab="retrieval" aria-pressed="true">检索消融</button>
+      <button data-tab="tools" aria-pressed="false">工具校验</button>
+      <button data-tab="model" aria-pressed="false">模型作答</button>
+      <button data-tab="missing" aria-pressed="false">移除目标资料</button>
+    </nav>
+    <section id="view" aria-live="polite"></section>
+    <noscript>此报告需要启用浏览器脚本，请打开同目录中的实验说明查看静态结果。</noscript>
+  </main>
+  <footer>26 条科普摘要　·　项目自编测试题　·　仅评估原型功能，不能作为临床结论</footer>
+</body>
+</html>
