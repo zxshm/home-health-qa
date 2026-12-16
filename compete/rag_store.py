@@ -59,7 +59,7 @@ def create_store(db, docs):
         title = doc["question"] + " " + doc.get("keywords", "")
         db.execute("INSERT INTO documents VALUES (?, ?)", (i, json.dumps(doc, ensure_ascii=False)))
         db.execute("INSERT INTO search(rowid,title,body) VALUES (?,?,?)",
-                   (i, " ".join(terms(title)), " ".join(terms(doc["answer"][:600]))))
+                   (i, " ".join(terms(title)), " ".join(terms(doc["answer"][:400]))))
     db.commit()
 
 
@@ -80,9 +80,7 @@ def keyword_hits(db, query, limit):
         doc = get_doc(db, i)
         # 要求至少命中标题或别名，或在正文中匹配多个独立词项。
         title = set(terms(doc["question"] + " " + doc.get("keywords", "")))
-        if "一型" in tokens and "二型" in title and "一型" not in title:
-            continue
-        if title.intersection(tokens) or len(set(terms(doc["answer"][:600])).intersection(tokens)) >= 2:
+        if title.intersection(tokens) or len(set(terms(doc["answer"][:400])).intersection(tokens)) >= 2:
             hits.append((doc, None))
     return hits
 
@@ -99,7 +97,8 @@ def merge_hits(keyword, vector, top_k):
             seen.add(key)
             item = pool.setdefault(key, {"question": doc["question"][:160], "answer": doc["answer"][:400],
                                          "source": doc.get("source", "本地问答")[:60],
-                                         "url": doc.get("url", ""), "channels": [], "score": 0.0})
+                                         "url": doc.get("url", ""), "keywords": doc.get("keywords", ""),
+                                         "channels": [], "score": 0.0})
             item["score"] += 1 / (60 + rank)
             item["channels"].append(channel)
             if cosine is not None:

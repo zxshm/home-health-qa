@@ -136,7 +136,7 @@ Page({
 
     this.setData({ searchLoading: true, hasSearched: true });
 
-    wx.request({
+    app.backendRequest({
       url: app.globalData.baseUrl + '/api/medicine/search',
       method: 'POST',
       data: { keyword },

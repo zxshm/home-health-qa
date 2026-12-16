@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="same-origin">
+  <meta name="health-view" content="{{ g.client.view }}">
+  <script src="/static/session.js"></script>
+  <title>健康档案 · 居家健康助手</title>
+  <link rel="stylesheet" href="/static/records.css">
+  <script src="/static/records.js" defer></script>
+</head>
+<body>
+  <header><div class="top">
+    <a href="/" class="back">← 返回健康助手</a>
+    <div class="identity"><span id="state">正在连接</span><button id="lock" hidden>锁定并退出</button></div>
+  </div></header>
+  <main>
+    <div class="heading"><div><p class="eyebrow">个人空间</p><h1>健康档案</h1></div>
+      <span class="note">档案保存在当前后端 · 仅在确认后写入</span>
+    </div>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <section id="access" class="access card" hidden>
+      <div>
+        <h2>解锁你的健康档案</h2>
+        <p>使用代号和独立口令管理检测记录。记录内容在服务器上加密保存，页面不会主动保存口令，请勿让共用设备记住口令。</p>
+        <p>请使用虚构资料试用。锁定或切换档案会开启新的对话会话。口令无法找回，请妥善保管。</p>
+      </div>
+      <form id="login" autocomplete="off">
+        <label>档案代号<input id="name" minlength="2" maxlength="64" placeholder="2 至 64 字，避免使用真实姓名" required></label>
+        <label>独立口令<input id="password" type="password" minlength="10" maxlength="200" placeholder="至少 10 个字符" required autocomplete="off"></label>
+        <div class="buttons"><button class="primary" value="unlock">解锁档案</button><button value="create">新建档案</button></div>
+      </form>
+    </section>
+    <div id="desk" hidden>
+      <div class="layout">
+        <section class="card entry">
+          <h2>添加记录</h2>
+          <label>检测日期<input id="day" type="date" required></label>
+          <label>粘贴报告文字<textarea id="report" maxlength="15000" rows="5" placeholder="每行一项，带上单位&#10;ALT 35 U/L 7-40&#10;GLU 5.6 mmol/L"></textarea></label>
+          <div class="buttons">
+            <button id="preview" class="primary">提取并核对</button>
+            <button id="manual">手动录入</button>
+          </div>
+          <label class="upload" id="scan">选择报告图片<input id="image" type="file" accept="image/png,image/jpeg,image/webp"></label>
+          <p class="small" id="scan-hint">识别在当前后端完成，请先裁掉姓名、条码等信息。</p>
+        </section>
+        <section class="card trends">
+          <div class="row"><h2>指标趋势</h2><select id="series" aria-label="选择趋势指标"></select></div>
+          <div id="stats"></div>
+          <div id="chart"></div>
+          <p class="small" id="compare-hint">同一项目、相同单位才会归入同一条曲线。数值变化不代表病情变化。</p>
+          <form action="/api/records/draft" method="post" id="draft" hidden>
+            <input type="hidden" name="view" value="{{ g.client.view }}">
+            <div id="chosen"></div>
+            <button class="accent">预填智能体对比问题 ↗</button>
+            <p class="small">仅预填所选两项的指标、数值和单位。点击发送才会交给模型。</p>
+          </form>
+        </section>
+      </div>
+      <section class="card" id="review" hidden>
+        <div class="row"><h2>逐项核对</h2><button id="discard">放弃草稿</button></div>
+        <p id="review-note"></p>
+        <div id="pending"></div>
+        <label class="check"><input type="checkbox" id="confirm"> 我已核对每条记录的项目、日期、小数点、单位和参考范围。</label>
+        <button id="save" class="primary">确认保存</button>
+      </section>
+      <section class="card records">
+        <div class="row"><h2>检测记录 <span id="count"></span></h2><button id="refresh">刷新</button></div>
+        <p class="small">点击记录前的复选框，自选两次检测进行对比。图表按日期排列。</p>
+        <div id="table"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

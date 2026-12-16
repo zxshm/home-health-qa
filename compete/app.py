@@ -9,10 +9,14 @@ import json
 import time
 import uuid
 from datetime import datetime
+from functools import partial
+from model_stream import consume
 from flask import Flask, request, jsonify, render_template, Response, stream_with_context
 import requests
 
 from health_agent import AgentError, run_agent
+from evidence import INSUFFICIENT, as_reference, constraints, urgent_notice, verify_citations
+from profiles import profiles, sessions, session_meta, medication_plans
 
 # 模型接口只从服务端环境读取。可选组件按需加载，避免首次启动就下载模型。
 API_KEY = os.getenv("LLM_API_KEY", "").strip()
@@ -24,18 +28,26 @@ LOCAL_OCR_ENABLED = os.getenv("ENABLE_OCR", "0") == "1"
 if RAG_ENABLED:
     from rag_service import get_rag_service, build_rag_prompt, search_knowledge_base
 
-if LOCAL_OCR_ENABLED:
+if LOCAL_OCR_ENABLED and os.getenv("OCR_ENGINE", "").lower() == "rapidocr":
+    from rapid_service import RapidService
+    _ocr = RapidService()
+    local_ocr_image = _ocr.recognize_from_bytes
+
+    def get_local_ocr_service():
+        return _ocr
+elif LOCAL_OCR_ENABLED:
     from paddle_ocr_service import get_local_ocr_service, ocr_image as local_ocr_image
 
 app = Flask(__name__)
+app.config.update(MAX_CONTENT_LENGTH=10 * 1024 * 1024,
+                  HEALTH_DB=os.getenv("HEALTH_DB", os.path.join(app.root_path, "data", "records.sqlite3")))
+app.register_blueprint(profiles)
 
 
 MAX_HISTORY_PER_SESSION = 20
 MAX_TOKENS_PER_SESSION = 8000
 SESSION_EXPIRE_SECONDS = 3600
 
-sessions = {}
-session_meta = {}
 
 SYSTEM_PROMPTS = {
     "triage": """你是一位专业的医疗AI助手，负责智能预问诊和导诊。请根据用户描述的症状进行分析，并给出以下建议：
@@ -96,8 +108,10 @@ SYSTEM_PROMPTS = {
 
 
 def clean_think_tags(text):
-    cleaned = re.sub(r'<think[\s\S]*?</think\s*>', '', text)
-    return cleaned.strip()
+    cleaned = re.sub(r"<think\b[^>]*>.*?(?:</think\s*>|$)", "", text, flags=re.I | re.S).strip()
+    if not cleaned or re.search(r"<tool_call\b|<function=", cleaned, re.I):
+        raise ValueError("模型未返回可用文本")
+    return cleaned
 
 
 def service_error():
@@ -124,12 +138,14 @@ def call_deepseek_api(messages, stream=False):
         "stream": stream
     }
 
+    if MODEL_ID.lower().startswith("qwen"):
+        data["enable_thinking"] = False
     if stream:
         return requests.post(
             f"{BASE_URL}/chat/completions",
             headers=headers,
             json=data,
-            timeout=120,
+            timeout=120, allow_redirects=False,
             stream=True
         )
     else:
@@ -137,13 +153,15 @@ def call_deepseek_api(messages, stream=False):
             f"{BASE_URL}/chat/completions",
             headers=headers,
             json=data,
-            timeout=120
+            timeout=120, allow_redirects=False
         )
         if response.status_code == 200:
             result = response.json()
             choices = result.get('choices', [])
             if len(choices) == 0:
                 raise Exception("API返回空响应，没有可用的结果")
+            if choices[0].get("finish_reason") not in (None, "stop"):
+                raise RuntimeError("回复未完成")
             raw_content = choices[0].get('message', {}).get('content', '')
             return clean_think_tags(raw_content)
         else:
@@ -207,6 +225,11 @@ def index():
     return render_template('index.html')
 
 
+@app.get("/records")
+def record_page():
+    return render_template("records.html")
+
+
 @app.route('/api/health', methods=['GET'])
 def health_check():
     rag_status = {}
@@ -233,22 +256,29 @@ def health_check():
     })
 
 
-def agent_completion(messages, tools, timeout):
+def sse(payload):
+    return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+def agent_completion(messages, tools, timeout, stream=False):
     headers = {"Authorization": f"Bearer {API_KEY}"} if API_KEY else {}
-    payload = {"model": MODEL_ID, "messages": messages, "stream": False, "temperature": 0.2,
+    payload = {"model": MODEL_ID, "messages": messages, "stream": stream, "temperature": 0.2,
                "max_tokens": 2048}
     if tools:
         payload.update(tools=tools, tool_choice="auto")
     if MODEL_ID.lower().startswith("qwen"):
         payload["enable_thinking"] = False
     response = requests.post(f"{BASE_URL}/chat/completions", headers=headers, json=payload,
-                             timeout=timeout, allow_redirects=False)
+                             timeout=timeout, allow_redirects=False, stream=stream)
     if response.status_code in (400, 422):
+        response.close()
         raise AgentError("模型拒绝了请求，请检查工具调用支持和上下文长度。")
+    if stream and "text/event-stream" in response.headers.get("Content-Type", ""):
+        return response
     response.raise_for_status()
     choice = response.json()["choices"][0]
-    if choice.get("finish_reason") == "length":
-        raise AgentError("模型输出被截断，请缩短问题后重试。")
+    if choice.get("finish_reason") not in (None, "stop", "tool_calls"):
+        raise AgentError("模型输出未完成，请缩短问题后重试。")
     return choice["message"]
 
 
@@ -258,8 +288,6 @@ def agent_chat(data, stream=False):
     if (not isinstance(message, str) or not 1 <= len(message.strip()) <= 6000
             or not isinstance(sid, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", sid)):
         return jsonify(success=False, error="请输入 1 至 6000 字的问题和有效会话编号。"), 400
-    if not BASE_URL or not MODEL_ID:
-        return jsonify(success=False, error=service_error()), 503
     cleanup_expired_sessions()
     meta = session_meta.get(sid)
     if meta and meta["mode"] != "agent":
@@ -267,13 +295,28 @@ def agent_chat(data, stream=False):
     history = get_or_create_session(sid, "agent")
     message = message.strip()
 
+    fixed = urgent_notice(message)
+    checked = RAG_ENABLED and data.get('use_rag', True) is True and bool(constraints(message))
+    if not fixed and checked and not search_knowledge_base(message, top_k=3):
+        fixed = INSUFFICIENT
+    if not fixed and (not BASE_URL or not MODEL_ID):
+        return jsonify(success=False, error=service_error()), 503
+
     def events():
         steps = []
         try:
             search = None
             if RAG_ENABLED and data.get("use_rag", True) is True and get_rag_service().is_ready:
                 search = search_knowledge_base
-            for event in run_agent(list(history), message, agent_completion, search):
+            model = partial(agent_completion, stream=True) if stream else agent_completion
+            iterator = run_agent(list(history), message, model, search) if not fixed else [
+                {"response": fixed, "evidence": "insufficient" if fixed == INSUFFICIENT else "urgent",
+                 "draft": None, "references": [], "published": ""}
+            ]
+            for event in iterator:
+                if "content" in event:
+                    yield event
+                    continue
                 if "step" in event:
                     steps.append(event["step"])
                     yield event
@@ -282,12 +325,15 @@ def agent_chat(data, stream=False):
                     raise AgentError("会话已被清空或修改，请重新提问。")
                 add_to_session(sid, "user", message)
                 add_to_session(sid, "assistant", event["response"])
-                history[-1].update(steps=steps, draft=event["draft"], references=event["references"])
+                history[-1].update(steps=steps, draft=event["draft"], references=event["references"],
+                                   evidence=event["evidence"])
+                if not stream:
+                    event.pop("published", None)
                 yield {"success": True, "mode": "agent", "session_id": sid,
                        "steps": steps, **event}
         except AgentError as exc:
             yield {"success": False, "error": str(exc)}
-        except requests.Timeout:
+        except (requests.Timeout, TimeoutError):
             yield {"success": False, "error": "模型响应超时，请稍后重试。"}
         except Exception:
             yield {"success": False, "error": service_error()}
@@ -299,252 +345,121 @@ def agent_chat(data, stream=False):
     def generate():
         for event in events():
             if "response" in event:
-                yield f"data: {json.dumps({'content': event['response']}, ensure_ascii=False)}\n\n"
+                if event["published"].strip() != event["response"]:
+                    yield sse({"content": event["response"], "replace": bool(event["published"])})
                 event = {"done": True, "session_id": sid, "draft": event["draft"],
-                         "references": event["references"]}
+                         "references": event["references"], "evidence": event["evidence"]}
             yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 
     return Response(stream_with_context(generate()), mimetype="text/event-stream",
                     headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
-@app.route('/api/chat', methods=['POST'])
-def chat():
-    data = request.get_json()
-    if isinstance(data, dict) and data.get("mode") == "agent":
-        return agent_chat(data)
+def _evidence_result(text, refs, retrieved):
+    checked, status = verify_citations(text, refs)
+    if retrieved and not refs and status != "invalid":
+        status = "insufficient"
+    return checked, status
+
+
+def _chat(data, stream=False, fixed_mode=None):
     if not isinstance(data, dict) or not data:
-        return jsonify({"success": False, "error": "请求体不能为空"}), 400
+        return jsonify(success=False, error="请求体不能为空"), 400
+    mode = fixed_mode or data.get("mode", "qa")
+    if mode == "agent":
+        return agent_chat(data, stream)
+    field = {"qa": "question", "triage": "symptoms"}.get(fixed_mode, "message")
+    raw = data.get(field)
+    sid = data.get("session_id") or str(uuid.uuid4())
+    if (not isinstance(mode, str) or mode not in SYSTEM_PROMPTS or not isinstance(raw, str)
+            or not 1 <= len(raw.strip()) <= 12000 or not isinstance(sid, str)
+            or not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", sid)):
+        return jsonify(success=False, error="请核对模式、问题和会话编号"), 400
+    message = raw.strip()
+    history = get_or_create_session(sid, mode)
+    if session_meta[sid]["mode"] != mode:
+        return jsonify(success=False, error="请切换到独立会话"), 409
+    fixed = urgent_notice(message)
+    retrieved = not fixed and RAG_ENABLED and data.get("use_rag", True) is True and get_rag_service().is_ready
+    enhanced, hits = build_rag_prompt(message, mode) if retrieved else (message, [])
+    refs = [as_reference(hit) for hit in hits]
+    # 本轮获得回复后再提交历史，避免失败、断流或取消留下孤立问题。
+    messages = build_messages(SYSTEM_PROMPTS[mode], history + [{"role": "user", "content": message}], enhanced)
+    if not fixed and retrieved and not refs and mode == "qa" and constraints(message):
+        fixed = INSUFFICIENT
+    if fixed:
+        refs = []
+        hits = []
+    if retrieved and not refs:
+        messages[0]["content"] += "\n本轮未找到直接资料。请说明局限，不要伪造引用。"
 
-    message = data.get('message', '').strip()
-    mode = data.get('mode', 'qa')
-    session_id = data.get('session_id', None)
-    use_rag = data.get('use_rag', True)
+    def save(text):
+        if sessions.get(sid) is not history:
+            raise ValueError("会话已被清空或编辑")
+        checked, status = _evidence_result(clean_think_tags(text), refs, retrieved)
+        if fixed and fixed != INSUFFICIENT:
+            status = "urgent"
+        add_to_session(sid, "user", message)
+        add_to_session(sid, "assistant", checked)
+        history[-1].update(references=refs, evidence=status)
+        return checked, status
 
-    if not message:
-        return jsonify({"success": False, "error": "消息不能为空"}), 400
-
-    if not session_id:
-        session_id = str(uuid.uuid4())
-
-    system_prompt = SYSTEM_PROMPTS.get(mode, SYSTEM_PROMPTS['qa'])
-    history = get_or_create_session(session_id, mode)
-
-    rag_sources = []
-    enhanced_message = message
-
-    if RAG_ENABLED and use_rag is True:
-        rag_service = get_rag_service()
-        if rag_service.is_ready:
-            enhanced_message, rag_sources = build_rag_prompt(message, mode)
-
-    add_to_session(session_id, "user", message)
-
-    messages = build_messages(system_prompt, history, enhanced_message)
-
-    try:
-        result = call_deepseek_api(messages)
-        add_to_session(session_id, "assistant", result)
-
-        response_data = {
-            "success": True,
-            "response": result,
-            "mode": mode,
-            "session_id": session_id
-        }
-
-        if rag_sources:
-            refs = [{k: hit.get(k, "") for k in ("question", "source", "url")} for hit in rag_sources]
-            history[-1]["references"] = response_data["references"] = refs
-            response_data["rag_sources"] = rag_sources
-            response_data["rag_used"] = True
-
-        return jsonify(response_data)
-    except Exception:
-        return jsonify({
-            "success": False,
-            "error": service_error()
-        }), 500
-
-
-@app.route('/api/chat/stream', methods=['POST'])
-def chat_stream():
-    data = request.get_json()
-    if isinstance(data, dict) and data.get("mode") == "agent":
-        return agent_chat(data, stream=True)
-    if not isinstance(data, dict) or not data:
-        return jsonify({"success": False, "error": "请求体不能为空"}), 400
-
-    message = data.get('message', '').strip()
-    mode = data.get('mode', 'qa')
-    session_id = data.get('session_id', None)
-
-    if not message:
-        return jsonify({"success": False, "error": "消息不能为空"}), 400
-
-    if not session_id:
-        session_id = str(uuid.uuid4())
-
-    system_prompt = SYSTEM_PROMPTS.get(mode, SYSTEM_PROMPTS['qa'])
-    history = get_or_create_session(session_id, mode)
-
-    add_to_session(session_id, "user", message)
-
-    enhanced_message = message
-    refs = []
-    if RAG_ENABLED and data.get("use_rag", True) is True and get_rag_service().is_ready:
-        enhanced_message, hits = build_rag_prompt(message, mode)
-        refs = [{k: hit.get(k, "") for k in ("question", "source", "url")} for hit in hits]
-    messages = build_messages(system_prompt, history, enhanced_message)
+    if not stream:
+        try:
+            result, status = save(fixed or call_deepseek_api(messages))
+            extra = dict(references=refs, rag_sources=hits, rag_used=True) if refs else {}
+            return jsonify(success=True, response=result, mode=mode, session_id=sid, evidence=status, **extra)
+        except Exception:
+            return jsonify(success=False, error=service_error()), 500
 
     def generate():
-        full_response = ""
         try:
-            resp = call_deepseek_api(messages, stream=True)
-            resp.raise_for_status()
-
-            for line in resp.iter_lines():
-                if line:
-                    line = line.decode('utf-8')
-                    if line.startswith('data: '):
-                        line_data = line[6:]
-                        if line_data.strip() == '[DONE]':
-                            break
-                        try:
-                            chunk = json.loads(line_data)
-                            choices = chunk.get('choices', [])
-                            if len(choices) > 0:
-                                delta = choices[0].get('delta', {})
-                                content = delta.get('content', '')
-                                if content:
-                                    full_response += content
-                                    yield f"data: {json.dumps({'content': content}, ensure_ascii=False)}\n\n"
-                        except json.JSONDecodeError:
-                            continue
-
-            if not full_response:
-                raise RuntimeError("模型返回空响应")
-            cleaned = clean_think_tags(full_response)
-
-            add_to_session(session_id, "assistant", cleaned if cleaned else full_response)
-
-            if refs:
-                history[-1]["references"] = refs
-            yield f"data: {json.dumps({'done': True, 'session_id': session_id, 'references': refs}, ensure_ascii=False)}\n\n"
-
+            published = ""
+            if fixed:
+                text = fixed
+            else:
+                parts = consume(call_deepseek_api(messages, stream=True), refs)
+                try:
+                    while True:
+                        yield sse(next(parts))
+                except StopIteration as done:
+                    if done.value.get("tool_calls"):
+                        raise RuntimeError("普通问答未启用工具")
+                    text = done.value["content"].strip()
+                    published = done.value["published"]
+                finally:
+                    parts.close()
+            if not text:
+                raise RuntimeError("模型返回空结果")
+            text, status = save(text)
+            if published.strip() != text:
+                yield sse({"content": text, "replace": bool(published)})
+            yield sse({"done": True, "session_id": sid, "references": refs, "evidence": status})
         except Exception:
-            yield f"data: {json.dumps({'error': service_error()}, ensure_ascii=False)}\n\n"
+            yield sse({"error": service_error()})
 
-    return Response(
-        stream_with_context(generate()),
-        mimetype='text/event-stream',
-        headers={
-            'Cache-Control': 'no-cache',
-            'X-Accel-Buffering': 'no',
-            'Connection': 'keep-alive'
-        }
-    )
+    return Response(stream_with_context(generate()), mimetype="text/event-stream",
+                    headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
-@app.route('/api/triage', methods=['POST'])
+@app.post("/api/chat")
+def chat():
+    return _chat(request.get_json())
+
+
+@app.post("/api/chat/stream")
+def chat_stream():
+    return _chat(request.get_json(), stream=True)
+
+
+@app.post("/api/triage")
 def triage():
-    data = request.get_json()
-    if not data:
-        return jsonify({"success": False, "error": "请求体不能为空"}), 400
-
-    symptoms = data.get('symptoms', '').strip()
-    use_rag = data.get('use_rag', True)
-
-    if not symptoms:
-        return jsonify({"success": False, "error": "症状描述不能为空"}), 400
-
-    session_id = data.get('session_id') or str(uuid.uuid4())
-    history = get_or_create_session(session_id, 'triage')
-
-    rag_sources = []
-    user_input = f"请根据以下症状进行预问诊分析：{symptoms}"
-    enhanced_input = user_input
-
-    if RAG_ENABLED and use_rag is True:
-        rag_service = get_rag_service()
-        if rag_service.is_ready:
-            rag_prompt, rag_sources = build_rag_prompt(symptoms, 'triage')
-            if rag_prompt != symptoms:
-                enhanced_input = f"{rag_prompt}\n\n请基于以上参考资料，分析患者症状并给出预问诊建议。"
-
-    add_to_session(session_id, "user", user_input)
-
-    messages = build_messages(SYSTEM_PROMPTS['triage'], history, enhanced_input)
-
-    try:
-        result = call_deepseek_api(messages)
-        add_to_session(session_id, "assistant", result)
-
-        response_data = {
-            "success": True,
-            "response": result,
-            "mode": "triage",
-            "session_id": session_id
-        }
-
-        if rag_sources:
-            refs = [{k: hit.get(k, "") for k in ("question", "source", "url")} for hit in rag_sources]
-            history[-1]["references"] = response_data["references"] = refs
-            response_data["rag_sources"] = rag_sources
-            response_data["rag_used"] = True
-
-        return jsonify(response_data)
-    except Exception:
-        return jsonify({"success": False, "error": service_error()}), 500
+    return _chat(request.get_json(), fixed_mode="triage")
 
 
-@app.route('/api/qa', methods=['POST'])
+@app.post("/api/qa")
 def qa():
-    data = request.get_json()
-    if not data:
-        return jsonify({"success": False, "error": "请求体不能为空"}), 400
-
-    question = data.get('question', '').strip()
-    use_rag = data.get('use_rag', True)
-
-    if not question:
-        return jsonify({"success": False, "error": "问题不能为空"}), 400
-
-    session_id = data.get('session_id') or str(uuid.uuid4())
-    history = get_or_create_session(session_id, 'qa')
-
-    rag_sources = []
-    enhanced_question = question
-
-    if RAG_ENABLED and use_rag is True:
-        rag_service = get_rag_service()
-        if rag_service.is_ready:
-            enhanced_question, rag_sources = build_rag_prompt(question, 'qa')
-
-    add_to_session(session_id, "user", question)
-
-    messages = build_messages(SYSTEM_PROMPTS['qa'], history, enhanced_question)
-
-    try:
-        result = call_deepseek_api(messages)
-        add_to_session(session_id, "assistant", result)
-
-        response_data = {
-            "success": True,
-            "response": result,
-            "mode": "qa",
-            "session_id": session_id
-        }
-
-        if rag_sources:
-            refs = [{k: hit.get(k, "") for k in ("question", "source", "url")} for hit in rag_sources]
-            history[-1]["references"] = response_data["references"] = refs
-            response_data["rag_sources"] = rag_sources
-            response_data["rag_used"] = True
-
-        return jsonify(response_data)
-    except Exception:
-        return jsonify({"success": False, "error": service_error()}), 500
+    return _chat(request.get_json(), fixed_mode="qa")
 
 
 @app.route('/api/report', methods=['POST'])
@@ -787,7 +702,8 @@ def rag_search():
             "success": True,
             "query": query,
             "results": results,
-            "total": len(results)
+            "total": len(results),
+            "evidence": "candidates" if results else "insufficient"
         })
     except Exception:
         return jsonify(success=False, error="知识库检索失败，请检查本地索引。"), 500
@@ -882,7 +798,9 @@ def edit_message():
 
 @app.route('/api/ocr', methods=['POST'])
 def ocr_image_api():
-    """OCR识别报告图片 - 使用本地PaddleOCR（无需API Key）"""
+    """使用已启用的服务端 OCR 引擎识别报告图片。"""
+    if request.content_length and request.content_length > app.config["MAX_CONTENT_LENGTH"]:
+        return jsonify(success=False, error="图片请求过大，请先裁剪"), 413
     try:
         if 'image' not in request.files:
             return jsonify({"success": False, "error": "未上传图片"}), 400
@@ -896,7 +814,7 @@ def ocr_image_api():
         if not LOCAL_OCR_ENABLED:
             return jsonify({
                 "success": False,
-                "error": "本地 OCR 未启用，请安装 requirements-ocr.txt 中的依赖并设置 ENABLE_OCR=1"
+                "error": "本地 OCR 未启用，请安装对应识别依赖，并配置 ENABLE_OCR 和 OCR_ENGINE"
             }), 503
 
         result = local_ocr_image(image_bytes)
@@ -907,7 +825,8 @@ def ocr_image_api():
                 "text": result['text'],
                 "engine": result.get('engine', 'PaddleOCR'),
                 "confidence": result.get('confidence', 0),
-                "line_count": result.get('line_count', 0)
+                "line_count": result.get('line_count', 0),
+                "line_confidence": result.get("line_confidence", [])
             })
         else:
             return jsonify(result), 500
@@ -916,8 +835,7 @@ def ocr_image_api():
         return jsonify({"success": False, "error": "图片识别失败"}), 500
 
 
-# 用药计划相关API
-medication_plans = {}
+# 用药计划在每个客户端的独立会话内保存。
 
 
 @app.route('/api/medication/plans', methods=['GET'])

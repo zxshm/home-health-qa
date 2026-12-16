@@ -29,7 +29,16 @@ Page({
     }
   },
 
+  onShow() {
+    if (this.version !== app.globalData.sessionVersion) {
+      this.version = app.globalData.sessionVersion;
+      this.setData({ chatStarted: false, sessionId: null, messages: [], formData: {}, selectedTags: {},
+        inputText: '', matches: [], reportImage: '', formConfig: this.getFormConfig(this.data.mode) });
+    }
+  },
+
   onLoad(options) {
+    this.version = app.globalData.sessionVersion;
     const mode = options.mode || 'triage';
     const modeConfig = app.globalData.modeConfigs[mode];
     const formConfig = this.getFormConfig(mode);
@@ -45,7 +54,11 @@ Page({
       title: modeConfig.name
     });
 
-    if (this.data.sessionId) this.loadHistory();
+    if (mode === 'agent' && app.globalData.pendingComparison) {
+      this.setData({ 'formData.question': app.globalData.pendingComparison, sessionId: null,
+        'formConfig.subtitle': '仅已预填选定的记录，点击开始任务才会提交到模型。' });
+      app.globalData.pendingComparison = '';
+    } else if (this.data.sessionId) this.loadHistory();
   },
 
   getFormConfig(mode) {
@@ -480,6 +493,7 @@ Page({
           content: msg.content,
           steps: msg.steps || [],
           references: msg.references || [],
+          evidence: msg.evidence,
           draft: msg.draft || '',
           formatted: this.formatMessageForDisplay(msg.content)
         }));
@@ -764,6 +778,7 @@ Page({
           content: res.response,
           steps: res.steps || [],
           references: res.references || [],
+          evidence: res.evidence,
           draft: res.draft || '',
           formatted: this.formatMessageForDisplay(res.response)
         };
@@ -935,7 +950,7 @@ Page({
 
     // 使用微信OCR插件或上传到服务器识别
     // 这里使用上传到服务器的方式
-    wx.uploadFile({
+    app.backendRequest({
       url: app.globalData.baseUrl + '/api/ocr',
       filePath: imagePath,
       name: 'image',
@@ -975,7 +990,7 @@ Page({
           icon: 'none'
         });
       }
-    });
+    }, true);
   },
 
   // 应用模板或快速填充

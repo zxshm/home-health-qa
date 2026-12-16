@@ -1,12 +1,12 @@
 # 居家健康智能体与知识库问答
 
-用浏览器或微信小程序体验健康科普问答、预问诊、检查报告解读、医院科室咨询和用药信息查询。小程序还提供健康记录和用药计划。后端使用 Flask，可接入兼容 OpenAI Chat Completions 的模型，内置本地科普资料检索，可选语义检索和图片文字识别。
+一个用 Flask、浏览器和微信小程序实现的中文健康科普原型。可以离线查资料、整理检查记录，也可以接入支持工具调用的语言模型，完成计算、检索和提醒草稿等多步任务。
 
-> 本项目供学习和原型演示使用。模型回答和文字识别都可能出错，不能作为诊断、处方或调整用药的依据。请用虚构数据测试，紧急情况请及时就医。
+> 仅供学习和原型演示。请使用虚构数据。模型回答、检索结果和图片识别均可能出错，不能用于诊断、开处方或调整用药。遇到紧急情况，请直接联系当地急救服务。
 
-## 快速启动
+## 快速体验
 
-建议使用 Python 3.11。以下命令在仓库根目录的 PowerShell 中运行。
+建议使用 Python 3.11 或 3.12，SQLite 需要支持 FTS5。以下命令在仓库根目录的 PowerShell 中执行。
 
 ```powershell
 python -m venv .venv
@@ -14,83 +14,94 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -X utf8 compete/app.py
 ```
 
-打开 [Web 页面](http://127.0.0.1:5000/) 或查看 [服务状态](http://127.0.0.1:5000/api/health)。此时可直接使用「只查知识库」。要生成回答，还需要可用的模型服务。按 Ctrl+C 停止后端，按下例设置环境变量并重新启动。
+打开 [健康助手](http://127.0.0.1:5000/) 或 [服务状态](http://127.0.0.1:5000/api/health)。默认只监听本机，尚未配置大模型时，可以先试以下两个流程。
+
+1. 在「健康智能体」或「医学问答」中输入 `HbA1c`，点击「只查知识库」，查看科普片段及原文出处。点击外部来源会访问对应网站。
+2. 打开 [健康档案与趋势](http://127.0.0.1:5000/records)，新建测试档案。选一个过去的日期，粘贴下方示例，点击「提取并核对」。核对每项内容后确认保存，再换一个更晚的日期录入 `ALT 28 U/L`。勾选两次 ALT 记录，可以查看变化量 −7 U/L 并预填对比问题。
+
+```text
+ALT 35 U/L 7-40
+GLU 5.6 mmol/L 3.9-6.1
+TSH 2.4 mIU/L
+```
+
+示例数字仅用于演示界面，参考范围应以具体报告为准。预填后还可编辑，点击「开始任务」才会提交给配置的模型。
+
+## 接入模型与健康智能体
+
+按 Ctrl+C 停止后端。在同一个终端设置兼容 OpenAI Chat Completions 的服务地址和实际模型名，再启动服务。
 
 ```powershell
-# 示例假设本机已有兼容服务，请把地址和模型名换成该服务实际提供的值。
+# 示例假设本机已运行兼容的模型服务
 $env:LLM_BASE_URL = "http://127.0.0.1:8000/v1"
 $env:LLM_MODEL = "local-model"
 .\.venv\Scripts\python.exe -X utf8 compete/app.py
 ```
 
-后端会在地址末尾追加 `/chat/completions`。需要认证时，请通过服务端的安全配置注入 `LLM_API_KEY`。不要把密钥写进前端、代码或提交记录。远程模型请使用 HTTPS。`model_configured` 只表示已设置地址和模型名，实际连通性请通过问答验证。
+后端会在基地址末尾追加 `/chat/completions`。需要认证时，将 `LLM_API_KEY` 通过服务端的安全配置注入进程，远程服务应使用 HTTPS。请勿在前端或仓库中填写密钥。`model_configured` 只表示已设置地址和模型名。智能体要求模型支持 `tools` 和 `tool_calls`，例如已开通的 `qwen-flash`。普通问答可单独使用。
 
-在另一个终端发送一条示例问题，也可以直接在网页上提问。
+| 试着发送 | 如何核对 |
+| --- | --- |
+| 身高 180 cm，上次体重 85 kg，现在 81 kg。请计算 BMI 和体重变化。 | 工具摘要应为 BMI 25.0、体重变化 −4 kg。 |
+| 上次 ALT 35 U/L，本次 AST 28 U/L。请对比。 | 两种指标不同，应要求核实，不能直接算差值。 |
+| 请查本地知识库，HbA1c 反映多长时间的血糖？ | 对照资料编号，展开片段并打开原文核实。 |
+| 请准备 2032-02-03 08:30 的健康记录提醒。 | 检查当地时间，在客户端确认后导出或添加日历。试用时请使用未来时间。 |
+
+[智能体](compete/health_agent.py) 由模型决定调用哪些工具并读取结果，最多执行 3 轮、6 次工具调用，可再请求一次最终回答。后端为本轮设置 90 秒处理预算，网络等待和模型服务端实际运行时间仍受上游影响。
+
+- **计算与对比** 会回查本条消息里的数值、项目、顺序和单位。表述有歧义时请同时写明上次和本次的数据。涉及百分数的绝对差值用百分点表示。工具无法验证用户实际身份、检测条件和报告真伪。
+- **查资料** 会附上本轮检索候选。回答标注引用时会检查常见格式的编号是否存在。编号正确仍需核对原文，系统无法逐句证明医学结论。
+- **提醒** 仅产生草稿，要求本条消息明确写出 `YYYY-MM-DD HH:MM`。网页确认后下载 `.ics`，需自行导入日历。小程序确认后请求系统日历权限。日历只使用固定标题「健康记录」，请勿作为唯一的服药提醒。
+- **问答边界** 在默认检索开启时，医学问答和智能体对部分缺少依据的人群、诊疗或用药问题会提示资料不足。少数明确的紧急描述会触发急救提示。两者都使用有限的文字规则，可能漏判或误判。其他模式、禁用检索以及用户上传的自建语料需要额外审查。
+
+## 健康档案与图片识别
+
+[个人档案](compete/profiles.py) 与即时聊天分开。代号 2 至 64 个字符，独立口令 10 至 200 个字符。请使用随机代号、长且不复用的口令。代号会进行字符归一化并忽略大小写。口令不可找回。
+
+- 目前有 [22 个指标](compete/medical_terms.py)，支持手工录入、粘贴文字、可选图片识别、编辑和删除。文字提取按行处理，缺少单位、存在多项或数值不明确时可能跳过。同一批最多保存 80 条，每个档案最多 2000 条。
+- 图片或文字送到当前 Flask 后端提取草稿，程序不会把上传原图或整份报告存入档案。应事先裁掉姓名、条码等信息。逐项核对日期、项目、小数点、单位和参考范围后，再确认保存。图片识别置信度仅描述引擎的识别结果。
+- 网页展示同项目、同单位最近 30 条记录的趋势，小程序展示最近 10 条。选取不同日期的两条记录后，后端按日期排序，仅用指标名称、数值、单位和先后顺序预填问题。日期、代号和参考范围不会自动进入该草稿。
+- 记录保存在 `compete/data/records.sqlite3`，可通过 `HEALTH_DB` 指向受限目录。代号使用 SHA-256 摘要，口令与随机盐通过 scrypt 派生密钥，记录正文使用 AES-GCM 加密并校验完整性。数据库仍能看出代号摘要、记录标识、数量等元数据。服务端解锁后在内存中持有密钥并处理明文，管理员和设备安全仍需信任。
+
+### 可选的 RapidOCR
 
 ```powershell
-$body = @{ message = '什么是睡眠节律？'; mode = 'qa' } | ConvertTo-Json
-Invoke-RestMethod -Uri 'http://127.0.0.1:5000/api/chat' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
+.\.venv\Scripts\python.exe -m pip install -r compete/requirements-rapidocr.txt
+$env:ENABLE_OCR = "1"
+$env:OCR_ENGINE = "rapidocr"
+.\.venv\Scripts\python.exe -X utf8 compete/app.py
 ```
 
-## 健康智能体
+检查 `/api/health` 中的 `ocr_status.is_ready`。RapidOCR 在后端按文本框坐标整理行，返回每行最低识别置信度。请求体限制为 10 MB，RapidOCR 限制图像为 1600 万像素。旧版 PaddleOCR 2.x 方案可另建兼容环境安装 `compete/requirements-ocr.txt`，设置 `ENABLE_OCR=1`、`OCR_ENGINE=paddleocr`，首次运行可能下载模型。
 
-在网页或小程序首页选择 **健康智能体**。可以先试试下面三种任务。
+## 知识库与混合检索
 
-| 输入示例 | 可以检查什么 |
+内置 [26 条中文科普问答](compete/knowledge/public_qa.json)，根据世界卫生组织、美国 CDC、MedlinePlus 和美国 NIGMS 共 23 个公开来源整理。内容覆盖部分检查指标、饮食、运动和睡眠等主题，未经临床验证。
+
+| `ENABLE_RAG` | 后端启动时读取的资料 |
 | --- | --- |
-| 身高 180 cm，上次体重 85 kg，现在 81 kg。请计算 BMI 和体重变化。 | 工具记录应显示 BMI 25.0 和体重变化 −4 kg。 |
-| 请查本地知识库，HbA1c 反映多长时间的血糖？ | 查看检索到的资料，打开原文核对时间范围。 |
-| 请准备 2032-02-03 08:30 的健康记录提醒。 | 查看草稿，确认后导出或添加到日历。请使用未来的当地时间。 |
+| 未设置或 `public` | 仅内置公开资料，使用内存关键词索引 |
+| `1` | 优先加载本地已构建的索引，无索引时使用内置资料 |
+| `0` | 关闭检索和智能体检索工具 |
 
-[智能体](compete/health_agent.py) 使用 Chat Completions 的 `tools` 和 `tool_calls` 协议。模型可直接回答、询问缺少的信息，或调用 BMI 计算、指标对比、知识库检索、提醒草稿四个工具。服务端验证参数并把执行结果交还模型，每次提问最多执行 3 轮、6 次工具调用。记录中展示工具名称和结果摘要。
+[检索服务](compete/rag_service.py) 对缩写、别名、全角字符和部分口语表达做归一化。BM25 按中文双字和英文整词召回，可选 FAISS 向量召回。两路候选按倒数排名融合、去重，再按指标、意图和人群等限定词重排或过滤。`score` 表示融合阶段的排名分，`cosine` 是可选的向量相似度，都不能代表医学可信度。向量初筛阈值 `RAG_MIN_COSINE` 默认为 0.45。候选不足时允许返回空列表。
 
-- 智能体模式需要服务和模型支持函数调用。请将 `LLM_MODEL` 设为服务已开通的兼容模型，例如 `qwen-flash`。原有普通问答可独立使用。
-- 指标比较要求同一项目和相同单位，数字来自用户描述，使用前请核对。模型不会自动读取手机健康档案。报告图片请先使用原有 OCR 功能，核对后自行提供已脱敏的文本。
-- 草稿要求在本条消息中明确写出 `YYYY-MM-DD HH:MM`。网页确认后下载 `.ics`，需手动导入日历。小程序确认后请求系统日历权限。日历仅使用固定标题「健康记录」，请勿将其用作唯一的服药提醒。
-- 接口使用 `POST /api/chat`，请求体示例为 `{"mode":"agent","message":"我身高180厘米，体重81千克，请计算BMI。"}`。返回的 `steps`、`references`、`draft` 分别表示执行摘要、检索资料和草稿。流式接口 `/api/chat/stream` 依次推送工具事件、完整回答和结束事件。会话历史不保存原始工具调用报文。
+### 可选的轻量向量检索
 
-## 数据流
-
-```mermaid
-flowchart LR
-    W[Web 页面] --> F[Flask 后端]
-    M[微信小程序] --> F
-    M -->|报告图片| O[服务端 PaddleOCR]
-    O -->|识别文本| M
-    F -->|可选检索| R[本地 BM25 与可选 FAISS 索引]
-    R -->|参考问答| F
-    F -->|问题、上下文与可选参考资料| L[配置的语言模型]
-    L -->|回答或工具请求| F
-    F -->|校验后执行| T[计算与提醒草稿]
-    T -->|工具结果| F
-```
-
-- [后端与 API](compete/app.py) 提供普通问答 `POST /api/chat` 和流式问答 `POST /api/chat/stream`。继续同一轮对话时传回上次返回的 `session_id`。
-- [Web 页面](compete/templates/index.html) 由 Flask 同源提供。Markdown 渲染依赖 jsDelivr 上的 marked 和 DOMPurify，加载失败时回退为纯文本。
-- [小程序](miniprogram/) 可在微信开发者工具中导入。默认使用测试标识 `touristappid`，[接口地址](miniprogram/app.js) 指向电脑本机。真机上的 `127.0.0.1` 指向手机自身。真机调试请配置自己的 AppID、受保护的 HTTPS 后端及微信合法域名，并开启域名校验。
-
-## 知识库和混合检索
-
-默认使用标准 Python 自带的 SQLite（需启用 FTS5）运行 [26 条中文科普问答](compete/knowledge/public_qa.json)。这些简短问答根据世界卫生组织、美国 CDC、MedlinePlus 和美国 NIGMS 公开资料整理，每条都附原文地址。它们覆盖常见检验缩写、血压、饮食、运动和睡眠等主题，范围有限，未经临床验证。
-
-网页和小程序的健康智能体、医学问答页面提供 **只查知识库**。此操作只调用自己的后端，既不生成回答也不向大模型发送查询。小程序可点击来源复制原文链接。检索资料仅表示本轮找到的候选依据，请核对原文和回答是否相符。
+停止后端后执行以下命令。构建会替换当前的本地索引，`--public-only` 只纳入内置资料。构建完成后，必须用 `ENABLE_RAG=1` 启动才能使用向量索引。
 
 ```powershell
-$body = @{query = "HbA1c"; top_k = 3} | ConvertTo-Json
-Invoke-RestMethod -Uri 'http://127.0.0.1:5000/api/rag/search' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
+.\.venv\Scripts\python.exe -m pip install -r compete/requirements-onnx.txt
+.\.venv\Scripts\python.exe -X utf8 compete/build_vector_index.py --onnx --public-only
+$env:ENABLE_RAG = "1"
+.\.venv\Scripts\python.exe -X utf8 compete/app.py
 ```
 
-| `ENABLE_RAG` | 启动时读取的资料 |
-| --- | --- |
-| 未设置或 `public` | 仅内置公开资料，在内存中构建关键词索引 |
-| `1` | 优先加载自建索引，无索引时使用内置资料 |
-| `0` | 禁用知识库，智能体不提供检索工具 |
-
-单次问答也可传入 `"use_rag": false`。访问 [检索状态](http://127.0.0.1:5000/api/rag/status) 查看 `document_count`、`index_type` 和 `vector_status`。
+首次构建从 Hugging Face 下载 [多语言 MiniLM](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) 的分词器和量化模型。文件版本及 SHA-256 固定在 [加载器](compete/embedding.py) 中，默认缓存到 `~/.cache/home-health-qa/`，可用 `HEALTH_MODEL_CACHE` 修改。后端加载时不会主动下载向量模型。查看 [检索状态](http://127.0.0.1:5000/api/rag/status) 的 `index_type`、`vector_status` 和 `document_count`。向量文件校验失败或缺少相应依赖时，仍可使用已就绪的 SQLite 关键词库。
 
 ### 添加自己的问答
 
-只使用获得授权且已脱敏的资料。在仓库根目录新建 `data/knowledge.json`，使用 UTF-8 编码。构建时还会自动合并存在的 `huatuo_data/huatuo_clean.json` 和 `huatuo26m_data/huatuo26m_lite.json`。请先确认这些目录中没有不应使用的内容。
+只使用已授权、已脱敏的内容。在仓库根目录新建 UTF-8 编码的 `data/knowledge.json`。
 
 ```json
 [
@@ -98,54 +109,64 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:5000/api/rag/search' -Method Post -Cont
 ]
 ```
 
-`keywords` 和 `source` 可省略。自建资料请避免在来源中写入姓名或内部路径。仅内置资料使用可点击的原文链接。
-
-在停止后端后选择一种构建方式。仅使用关键词时无需下载模型。
+`keywords` 和 `source` 可省略。停止服务后构建，以下命令三选一。**省略 `--public-only` 时还会合并现有的 `huatuo_data/huatuo_clean.json` 和 `huatuo26m_data/huatuo26m_lite.json`**，请先确认数据范围。
 
 ```powershell
+# 只建关键词库，不下载模型
 .\.venv\Scripts\python.exe -X utf8 compete/build_vector_index.py --keyword-only
-```
 
-需要语义检索时，安装可选依赖并运行完整构建。首次构建可能下载 `paraphrase-multilingual-MiniLM-L12-v2`，大规模语料需要额外内存和磁盘空间。
+# 使用上文安装的 ONNX 依赖
+.\.venv\Scripts\python.exe -X utf8 compete/build_vector_index.py --onnx
 
-```powershell
+# 使用原版 Sentence Transformers 依赖
 .\.venv\Scripts\python.exe -m pip install -r compete/requirements-rag.txt
 .\.venv\Scripts\python.exe -X utf8 compete/build_vector_index.py
 ```
 
-构建后在同一终端启动后端。
+用 `ENABLE_RAG=1` 重启。`compete/rag_index/` 内的 SQLite 索引含问答明文，向量版另有 `vectors.bin`。仅使用自己构建的可信索引。没有新版 SQLite 索引时，本地模式仍可尝试读取旧版 `documents.pkl` 和 `faiss_index_ivf.bin`，此时关键词只覆盖内置资料。新构建的自建问答不接受外部可点击链接。
+
+## 接口与客户端
+
+| 接口 | 用途 |
+| --- | --- |
+| `GET /api/health`、`GET /api/rag/status` | 查看模型配置、OCR、向量加载和文档数 |
+| `POST /api/rag/search` | 仅检索，输入 `query` 和 1 至 10 的整数 `top_k` |
+| `POST /api/chat` | 使用 `message`、`mode` 和可选 `session_id`，返回 JSON。`mode` 可选 `agent`、`qa`、`triage`、`report`、`medicine`、`imaging`、`hospital`、`health` |
+| `POST /api/chat/stream` | 同样的输入，返回 SSE。事件包括 `step`、`content`、`done` 或 `error`。遇到 `replace: true` 时替换已有文字，以结束事件为准 |
+| `GET /api/profile`、`POST /api/profile` | 查询解锁状态和指标字典，或执行 `create`、`unlock`、`lock` |
+| `POST /api/ocr`、`POST /api/report/preview` | 分别接收表单文件 `image` 和 JSON 文本字段 `text`，只返回识别结果或待核对草稿 |
+| `GET /api/records`、`POST /api/records`、`PUT /api/records/<id>`、`DELETE /api/records/<id>` | 读取、添加、编辑和删除。写操作要求已解锁并显式提交 `confirmed: true` |
+| `POST /api/records/draft` | 接收两个记录编号 `ids`，只生成问题草稿 |
 
 ```powershell
-$env:ENABLE_RAG = "1"
-.\.venv\Scripts\python.exe -X utf8 compete/app.py
+$body = @{query = "HbA1c"; top_k = 3} | ConvertTo-Json
+Invoke-RestMethod -Uri 'http://127.0.0.1:5000/api/rag/search' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
 ```
 
-[关键词检索](compete/rag_store.py) 对中文按相邻双字切分，保留英文缩写并归一化全角字符。BM25 对标题和别名赋予更高权重。[混合检索](compete/rag_service.py) 使用 FAISS 召回语义候选，并以倒数排名融合两路结果，按问题去重。`score` 是融合排序分，`cosine` 是可选的向量余弦相似度，两者都不能当成医学可信度。向量初筛阈值 `RAG_MIN_COSINE` 默认 0.45，需按具体语料评估。无匹配时允许返回空列表。
-
-新索引存放在 `compete/rag_index/`。SQLite 文件包含问答原文，语义索引还会生成 `vectors.bin`。仅加载自行构建的可信索引。向量依赖、缓存或文件校验失败时保留关键词检索。启用本机模式且不存在新索引时，可读取原版 `documents.pkl` 和 `faiss_index_ivf.bin` 进行向量检索，关键词部分仍只覆盖内置资料。要让两种检索都覆盖自建问答，请重新构建。
-
-## 可选功能
-
-### 识别报告图片
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r compete/requirements-ocr.txt
-$env:ENABLE_OCR = "1"
-.\.venv\Scripts\python.exe -X utf8 compete/app.py
-```
-
-本地 OCR 使用 PaddleOCR 2.x 的 CPU 接口，首次运行可能下载模型。请检查服务状态中的 `ocr_status.is_ready`。向 `POST /api/ocr` 提交表单文件字段 `image` 即可识别。请先核对数值和单位，再决定是否提交文本供模型解读。
+- 单次问答可传 `"use_rag": false`。`steps`、`references`、`draft` 和 `evidence` 表示工具摘要、参考资料、提醒草稿与依据状态。`numbered` 表示编号可对应，`candidates` 表示仅有候选，`insufficient` 表示依据不足，`invalid` 表示引用编号未通过，`urgent` 表示触发紧急提示，`none` 表示没有本轮引用。
+- [网页](compete/templates/index.html) 使用本地脚本渲染基础 Markdown，支持流式回答与停止接收。部分回答需要等工具或编号检查后再显示。停止接收无法保证上游立即停止运行或停止计费。
+- 在微信开发者工具中导入 [小程序](miniprogram/)。默认使用测试标识 `touristappid`，[接口地址](miniprogram/app.js) 指向电脑本机。真机上的 `127.0.0.1` 指向手机自身，调试请使用自己的 AppID、受保护的 HTTPS 后端及微信合法域名。小程序主对话目前使用普通 JSON 请求。
 
 ## 隐私与部署边界
 
-- 默认监听 `127.0.0.1:5000`，调试模式关闭。当前演示版没有用户认证和按用户隔离的访问控制。不要直接暴露到公网或多人共用网络。
-- 后端会话和用药计划接口使用进程内存，重启会清空。小程序会将部分健康记录、报告和用药计划保存在设备本地，重启后端不会清除这些记录。
-- 模型服务可收到问题、对话历史、表单内容、提交的识别文本和检索片段。接入第三方服务前请先评估其数据处理政策。需要离线处理时，请使用本地模型，提前准备权重，并把页面依赖改为本地资源。
-- 发布前请检查暂存区和提交历史，排除真实病历、截图、密钥、AppID、私人服务地址及本地配置。
+- 默认仅限本机开发。公开演示没有全站登录、访问配额或完整的服务防护。不要直接暴露到公网或多人共用网络。配置远程后端时需要加密传输、身份验证和访问控制。应关闭调试模式，避免记录请求正文和凭据。
+- 浏览器使用 HttpOnly、SameSite=Strict 会话 Cookie，HTTPS 下设置 Secure。小程序使用内存里的 `X-Health-Session` 和 `X-Health-Client: mini`。多轮会话需要同时保留客户端会话和 `session_id`。后端会话、聊天和用药计划接口使用单进程内存，闲置约一小时后失效，重启清空。新建、解锁或锁定档案会更换当前客户端会话。其他设备需分别锁定。
+- [新档案](compete/templates/records.html) 仅保存主动确认的指标，重启后仍在。锁定不会删除记录。原小程序「健康管理」和「用药计划」使用的手机本地数据独立保存，不会自动迁移到新档案，锁定新档案也不会隐藏这些旧数据。
+- 仅查知识库、识别图片、核对指标、生成对比草稿均不调用语言模型。提交问答或生成报告时，模型服务可能收到问题、表单、对话历史、提交的报告文字、参考片段及工具结果。原小程序「健康管理」生成报告会附带基本信息和最近至多五条本地健康记录。接入第三方前请评估数据处理政策。
+- 仓库排除了数据库、模型、索引、上传目录和本地配置。请勿提交真实病历、个人信息、截图、AppID 或访问凭据。自建知识库与加密档案是两个独立存储，勿把个人数据当作公共检索资料。
 
-## 离线测试
+## 验证与评测
 
-在仓库根目录运行 `python -m unittest discover -s tests -v`。测试使用虚构数据和模拟模型，不调用外部服务。缺少 FAISS 时会跳过向量测试。
+```powershell
+.\.venv\Scripts\python.exe -B -X utf8 -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -B -X utf8 tests/evaluate.py
+# 已安装向量依赖并有缓存时，增加混合检索对照。首次获取模型可另加 --download
+.\.venv\Scripts\python.exe -B -X utf8 tests/evaluate.py --onnx
+# 已安装 Node.js 18 或更高版本时，可以模拟小程序页面事件
+.\.venv\Scripts\python.exe -B -X utf8 tests/check_mini.py
+```
+
+[评测说明](docs/evaluation.md) 给出固定的 214 条检索题、70 条工具参数回放和 20 条引用检查，以及同一份语料上的版本对照。单元测试使用临时目录和虚构数据，缺少可选依赖或模型缓存时跳过相关测试。测试及评测无需模型 API 密钥。
 
 ## 许可
 

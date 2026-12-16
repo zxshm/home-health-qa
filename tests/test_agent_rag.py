@@ -23,22 +23,20 @@ def call(name, tag, **args):
 
 class AgentTests(unittest.TestCase):
     def setUp(self):
-        app.sessions.clear()
-        app.session_meta.clear()
         self.client = app.app.test_client()
         guard = patch.object(app.requests, "post", side_effect=AssertionError("禁止外部请求"))
         guard.start()
         self.addCleanup(guard.stop)
 
     def ask(self, **overrides):
-        data = {"mode": "agent", "message": "虚构任务，准备 2032-06-01 09:00 的提醒。"}
+        data = {"mode": "agent", "message": "虚构任务，身高180厘米，上次体重85 kg，本次81 kg，准备 2032-06-01 09:00 的提醒。"}
         return self.client.post("/api/chat", json={**data, **overrides})
 
     def test_multi_tool_loop_and_history(self):
         replies = [
             {"tool_calls": [call("calculate_bmi", "a", height_cm=180, weight_kg=81),
                             call("compare_measurements", "b", previous=85, current=81,
-                                 previous_unit="kg", current_unit="kg")]},
+                                 previous_unit="kg", current_unit="kg", previous_code="WEIGHT", current_code="WEIGHT")]},
             {"tool_calls": [call("draft_reminder", "c", local_time="2032-06-01 09:00")]},
             {"content": "<think>内部内容</think>已生成草稿。"}]
         with patch.object(app, "agent_completion", side_effect=replies) as model:
@@ -59,7 +57,7 @@ class AgentTests(unittest.TestCase):
             self.ask(session_id=sid, message="继续")
             self.assertEqual(set(model.call_args.args[0][-2]), {"role", "content"})
         self.client.post("/api/clear", json={"session_id": sid})
-        self.assertNotIn(sid, app.sessions)
+        self.assertFalse(self.client.get("/api/history", query_string={"session_id": sid}).json["history"])
 
     def test_sse_references(self):
         replies = [{"tool_calls": [call("search_knowledge", "a", query="HbA1c")]},
@@ -77,14 +75,14 @@ class AgentTests(unittest.TestCase):
             response = self.ask(session_id="test-1")
             self.assertEqual(response.status_code, 502)
             self.assertNotIn("内部错误详情", response.json["error"])
-            self.assertFalse(app.sessions["test-1"])
+            self.assertFalse(self.client.get("/api/history", query_string={"session_id": "test-1"}).json["history"])
         self.assertEqual(self.ask(message=123).status_code, 400)
         self.assertEqual(self.ask(session_id="bad/id").status_code, 400)
 
     def test_invalid_arguments(self):
         calls = [call("calculate_bmi", "a", height_cm=False, weight_kg=80),
                  call("compare_measurements", "b", previous=1, current=1000,
-                      previous_unit="kg", current_unit="g"),
+                      previous_unit="kg", current_unit="g", previous_code="WEIGHT", current_code="WEIGHT"),
                  call("draft_reminder", "c", local_time="2032-06-01 08:00"),
                  call("calculate_bmi", "d", height_cm=175, weight_kg=60, unexpected=True)]
         with patch.object(app, "agent_completion", side_effect=[
@@ -157,6 +155,40 @@ class RetrievalTests(unittest.TestCase):
                 hit = svc.search("示例日记", 1)[0]
                 self.assertEqual(hit["url"], "")
                 self.assertEqual(hit["answer"], "测试资料")
+            finally:
+                svc.db.close()
+
+    def test_cached_onnx_index_round_trip(self):
+        try:
+            import faiss
+            import onnxruntime
+            import tokenizers
+            from embedding import model_files
+            model_files(download=False)
+        except (ImportError, FileNotFoundError):
+            self.skipTest("未安装可选依赖或未缓存量化模型")
+        with tempfile.TemporaryDirectory(prefix="测试索引") as folder:
+            base = Path(folder)
+            (base / "data").mkdir()
+            (base / "data/knowledge.json").write_text("这是不应读取的测试文件", encoding="utf8")
+            store = base / "knowledge.sqlite3"
+            with patch.multiple(builder, ROOT=base / "compete", STORE=store, INDEX_DIR=base), \
+                    patch.object(sys, "argv", ["build_vector_index.py", "--onnx", "--public-only"]), \
+                    patch.object(app.requests, "get", side_effect=AssertionError("测试禁止下载")):
+                builder.main()
+            svc = RAGService(store)
+            try:
+                self.assertEqual(svc.get_status()["index_type"], "BM25 + FAISS")
+                hit = svc.search("糖化血红蛋白的意义", 1)[0]
+                self.assertIn("糖化血红蛋白", hit["question"])
+                self.assertEqual(hit["channels"], ["keyword", "vector"])
+            finally:
+                svc.db.close()
+            (base / "vectors.bin").write_bytes(b"mismatch")
+            svc = RAGService(store)
+            try:
+                self.assertEqual(svc.get_status()["index_type"], "BM25")
+                self.assertEqual(svc.search("HbA1c")[0]["channels"], ["keyword"])
             finally:
                 svc.db.close()
 

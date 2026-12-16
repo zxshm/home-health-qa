@@ -1,0 +1,70 @@
+<view class="page">
+  <view class="box">
+    <view class="headline"><text>个人健康档案</text><text wx:if="{{unlocked}}" class="link" data-action="lock" bindtap="auth">锁定并退出</text></view>
+    <view class="note">仅向当前后端保存核对过的指标。请使用虚构数据，档案口令无法找回。</view>
+    <block wx:if="{{!unlocked}}">
+      <input data-key="name" bindinput="field" value="{{name}}" placeholder="档案代号，至少 2 个字" maxlength="64"/>
+      <input data-key="password" bindinput="field" value="{{password}}" placeholder="独立口令，至少 10 个字符" password maxlength="200"/>
+      <view class="row">
+        <button class="main" data-action="unlock" bindtap="auth" disabled="{{busy}}">解锁档案</button>
+        <button data-action="create" bindtap="auth" disabled="{{busy}}">新建档案</button>
+      </view>
+    </block>
+    <text wx:if="{{error}}" class="warn">{{error}}</text>
+    <text wx:if="{{busy}}" class="note">正在处理…</text>
+  </view>
+  <block wx:if="{{unlocked}}">
+    <view class="box">
+      <view class="headline">{{editing ? '编辑记录' : '核对报告'}}</view>
+      <block wx:if="{{!editing}}">
+        <picker mode="date" value="{{day}}" end="{{today}}" data-key="day" bindchange="field"><view class="pick">检测日期 {{day}} ▾</view></picker>
+        <textarea placeholder="每行提供指标、数值和单位，如 ALT 35 U/L" value="{{report}}" data-key="report" bindinput="field" maxlength="15000"/>
+        <view class="row">
+          <button class="main" bindtap="preview" disabled="{{busy}}">提取文字</button>
+          <button bindtap="manual">手动添加</button>
+        </view>
+        <button wx:if="{{imageEnabled}}" bindtap="scan">选择已脱敏的图片</button>
+      </block>
+      <block wx:if="{{pending.length}}">
+        <view class="warn" wx:if="{{reviewHint}}">{{reviewHint}}</view>
+        <view wx:for="{{pending}}" wx:key="index" class="entry">
+          <view class="row"><text>{{item.hint || '请核对数值与单位'}}</text><text class="link" data-index="{{index}}" bindtap="remove">移除</text></view>
+          <picker mode="date" value="{{item.date}}" end="{{today}}" data-key="date" data-index="{{index}}" bindchange="change"><view class="pick">{{item.date}} ▾</view></picker>
+          <picker range="{{labels}}" data-index="{{index}}" data-key="code" bindchange="change"><view class="pick">{{item.label}} · {{item.code}} ▾</view></picker>
+          <view class="row">
+            <input type="digit" value="{{item.value}}" data-key="value" data-index="{{index}}" bindinput="change" placeholder="数值"/>
+            <picker range="{{item.units}}" data-index="{{index}}" data-key="unit" bindchange="change"><view class="pick">{{item.unit}} ▾</view></picker>
+          </view>
+          <input value="{{item.reference}}" data-key="reference" data-index="{{index}}" bindinput="change" maxlength="50" placeholder="参考范围（选填）"/>
+        </view>
+        <checkbox-group bindchange="confirm"><label><checkbox value="ok" checked="{{confirmed}}"/>已核对项目、日期、小数点和单位</label></checkbox-group>
+        <button class="main" bindtap="save" disabled="{{busy || !confirmed}}">确认保存</button>
+      </block>
+    </view>
+    <view class="box" wx:if="{{groups.length}}">
+      <view class="headline">历史趋势</view>
+      <picker range="{{groups}}" value="{{group}}" bindchange="groupChanged"><view class="pick">{{groups[group]}} ▾</view></picker>
+      <view class="trend" wx:for="{{bars}}" wx:key="id">
+        <text>{{item.date}}</text><view class="track"><view class="bar" style="width:{{item.width}}%"></view></view><text>{{item.value}}</text>
+      </view>
+      <view>{{change}}</view>
+      <view class="note">最近十次，按日期倒序。数值变化不代表病情变化。</view>
+    </view>
+    <view class="box">
+      <view class="headline">检测记录 · {{records.length}}</view>
+      <view class="note">选择同一指标、相同单位、不同日期的两条记录进行比较。</view>
+      <button class="main" wx:if="{{selected.length === 2}}" bindtap="sendDraft">预填对比问题，确认后再发送</button>
+      <view wx:for="{{records}}" wx:key="id" class="entry">
+        <view class="row" data-index="{{index}}" bindtap="select">
+          <text>{{item.checked ? '☑' : '☐'}} {{item.label}}</text>
+          <text>{{item.value}} {{item.unit}}</text>
+        </view>
+        <view class="note">{{item.date}}　参考范围 {{item.reference || '—'}}</view>
+        <view class="row">
+          <text class="link" data-index="{{index}}" bindtap="edit">编辑</text>
+          <text class="warn" data-index="{{index}}" bindtap="erase">删除</text>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

@@ -296,8 +296,10 @@
           </block>
 
           <view wx:else class="md-text">{{item.content}}</view>
+          <view wx:if="{{item.evidence === 'insufficient'}}" class="agent-step failed">知识库未找到足够依据。</view>
+          <view wx:if="{{item.evidence === 'invalid'}}" class="agent-step failed">引用编号核对失败，请核对原文。</view>
           <view wx:if="{{item.references && item.references.length}}" class="agent-refs">
-            <text>本轮检索资料</text>
+            <text>{{item.evidence === 'numbered' ? '本轮资料 · 引用编号已核对' : '检索候选 · 请核对原文'}}</text>
             <view wx:for="{{item.references}}" wx:for-item="ref" wx:for-index="refIndex" wx:key="question"
               bindtap="copyReference" data-url="{{ref.url}}" class="agent-ref">
               [{{refIndex + 1}}] {{ref.question}} · {{ref.source}} {{ref.url ? '复制链接' : ''}}

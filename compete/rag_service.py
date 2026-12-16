@@ -6,7 +6,8 @@ import pickle
 import sqlite3
 import threading
 
-from rag_store import (INDEX_DIR, MODEL, PUBLIC, STORE, create_store, get_doc,
+from evidence import expanded_query, rerank
+from rag_store import (MODEL, PUBLIC, STORE, create_store, get_doc,
                        keyword_hits, load_docs, merge_hits)
 
 TOP_K = 3
@@ -45,20 +46,25 @@ class RAGService:
 
     def _load_vector(self, folder, legacy, metadata):
         import faiss
-        from sentence_transformers import SentenceTransformer
         name = "faiss_index_ivf.bin" if legacy else "vectors.bin"
         if not legacy:
             from rag_store import digest
             if metadata.get("model") != MODEL or metadata.get("sha256") != digest(folder / name):
                 raise ValueError("向量文件与知识库版本不一致")
-        index = faiss.read_index(str(folder / name))
+        with (folder / name).open("rb") as stream:
+            index = faiss.read_index(faiss.PyCallbackIOReader(stream.read))
         documents = None
         if legacy:
             with (folder / "documents.pkl").open("rb") as stream:
                 documents = LegacyReader(stream).load()
         if index.ntotal != (len(documents) if legacy else self.count):
             raise ValueError("索引与文档数量不一致")
-        model = SentenceTransformer(MODEL, local_files_only=True)
+        if metadata.get("encoder") == "onnx":
+            from embedding import OnnxEncoder
+            model = OnnxEncoder()
+        else:
+            from sentence_transformers import SentenceTransformer
+            model = SentenceTransformer(MODEL, local_files_only=True)
         if model.get_sentence_embedding_dimension() != index.d:
             raise ValueError("嵌入维度不一致")
         self.model, self.index, self.documents = model, index, documents
@@ -82,14 +88,15 @@ class RAGService:
         query = query.strip()[:2000]
         limit = max(12, top_k * 4)
         with self.lock:
-            sparse = keyword_hits(self.db, query, limit)
+            sparse = keyword_hits(self.db, expanded_query(query), limit)
             dense = []
             if self.index is not None:
                 try:
                     dense = self.vector_hits(query, limit)
                 except Exception:
                     self.vector_status = "向量查询失败，本次只使用关键词"
-            return merge_hits(sparse, dense, top_k)
+            fused = merge_hits(sparse, dense, limit * 2)
+            return rerank(query, fused, top_k)
 
     def get_status(self):
         return {"is_ready": self.is_ready, "rag_available": True,

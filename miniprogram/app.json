@@ -1,6 +1,7 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/records/records",
     "pages/chat/chat",
     "pages/medication/medication",
     "pages/health/health"

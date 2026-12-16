@@ -1,0 +1,90 @@
+// 用 Node 模拟微信事件，访问测试脚本创建的临时后端，不连接开发者或生产环境。
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const url = process.argv[2];
+assert.match(url, /^http:\/\/127\.0\.0\.1:\d+$/);
+let app, page, navigation, lastRequest, notice;
+global.App = config => { app = config; };
+global.getApp = () => app;
+global.Page = config => {
+  page = config;
+  page.setData = fields => {
+    for (const [path, value] of Object.entries(fields)) {
+      const parts = path.split('.');
+      const target = parts.slice(0,-1).reduce((obj,k) => obj[k], page.data);
+      target[parts.at(-1)] = value;
+    }
+  };
+};
+global.wx = {
+  request(opts) {
+    const method = opts.method || 'GET';
+    const query = method === 'GET' ? '?' + new URLSearchParams(opts.data) : '';
+    const body = method === 'GET' ? undefined : JSON.stringify(opts.data);
+    lastRequest = fetch(opts.url + query, {method, headers: opts.header, body})
+      .then(async r => opts.success({statusCode:r.status, data:await r.json(), header:Object.fromEntries(r.headers)}))
+      .catch(opts.fail);
+  },
+  showModal(opts) { notice = opts.title; if (opts.success) opts.success({confirm:true}); },
+  navigateTo(opts) { navigation = opts.url; },
+  setNavigationBarTitle() {}, showToast() {}, pageScrollTo() {}
+};
+require('../miniprogram/app.js');
+app.globalData.baseUrl = url;
+require('../miniprogram/pages/records/records.js');
+const event = dataset => ({currentTarget:{dataset}});
+async function main() {
+  await page.onShow();
+  assert.ok(app.globalData.sessionToken);
+  assert.equal(page.data.unlocked,false);
+  const user = {name:randomUUID(), password:randomUUID()};
+  page.setData(user);
+  await page.auth(event({action:'create'}));
+  assert.equal(page.data.unlocked,true);
+  assert.equal(page.data.password,'');
+  for (const [day,value] of [['2024-01-01','35'],['2024-05-01','28']]) {
+    page.setData({day,report:'ALT '+value+' U/L 7-40'});
+    await page.preview();
+    assert.equal(page.data.pending[0].value,value);
+    assert.equal(page.data.confirmed,false);
+    page.confirm({detail:{value:['ok']}});
+    await page.save();
+  }
+  assert.equal(page.data.records.length,2);
+  assert.match(page.data.change,/-7 U\/L/);
+  page.select(event({index:0}));
+  page.select(event({index:1}));
+  await page.sendDraft();
+  assert.ok(navigation.endsWith('mode=agent'));
+  const old = page;
+  require('../miniprogram/pages/chat/chat.js');
+  page.onLoad({mode:'agent'});
+  assert.ok(page.data.formData.question.includes('35 U/L'));
+  assert.equal(page.data.messages.length,0);
+  page.setData({'formData.question':'HbA1c'});
+  await page.lookupKnowledge();
+  assert.match(page.data.matches[0].question,/糖化/);
+  const chat = page;
+  page = old;
+  await page.auth(event({action:'lock'}));
+  page = chat;
+  page.onShow();
+  assert.deepEqual(page.data.formData, {});
+  assert.deepEqual(page.data.matches, []);
+  page = old;
+  assert.equal(page.data.records.length,0);
+  page.setData(user);
+  await page.auth(event({action:'unlock'}));
+  assert.equal(page.data.records.length,2);
+  await page.erase(event({index:0}));
+  assert.equal(page.data.records.length,1);
+  require('../miniprogram/pages/health/health.js');
+  page.setData({'healthData.basic.age': '30', 'healthData.basic.genderIndex': 0});
+  page.generateReport();
+  await lastRequest;
+  assert.equal(notice, '未生成报告');
+  assert.equal(page.data.isGenerating, false);
+  assert.deepEqual(page.data.reportHistory, []);
+  console.log('小程序模拟事件、真实 Flask 后端、录入和锁定、对比预填、检索、删除、失败不写报告均通过');
+}
+main().catch(err => { console.error(err.message); process.exitCode = 1; });

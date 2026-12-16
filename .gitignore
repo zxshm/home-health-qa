@@ -46,6 +46,9 @@ uploads/
 *.safetensors
 *.pt
 *.sqlite*
+*.onnx
+*.db-wal
+*.db-shm
 *.db
 *.csv
 *.jsonl

@@ -387,7 +387,7 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
 - advice: 健康建议（100-200字）
 - warnings: 注意事项（50-100字）`;
 
-    wx.request({
+    app.backendRequest({
       url: app.globalData.baseUrl + '/api/chat',
       method: 'POST',
       header: {
@@ -399,37 +399,20 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
       },
       success: (res) => {
         try {
-          let report;
-          const content = res.data.response;
-
-          if (!content) {
-            report = {
-              basicAnalysis: '正在分析您的基本健康状况...',
-              trendAnalysis: '正在评估您的健康趋势...',
-              advice: '建议保持规律作息，健康饮食，适量运动。',
-              warnings: '请关注身体异常变化，必要时就医。'
-            };
-          } else {
-            const jsonMatch = content.match(/\{[\s\S]*\}/);
-            if (jsonMatch) {
-              try {
-                report = JSON.parse(jsonMatch[0]);
-              } catch {
-                report = {
-                  basicAnalysis: content.slice(0, 100),
-                  trendAnalysis: content.slice(0, 150),
-                  advice: content,
-                  warnings: '请咨询医生获得专业建议。'
-                };
-              }
-            } else {
-              report = {
-                basicAnalysis: content.slice(0, 100),
-                trendAnalysis: content.slice(0, 150),
-                advice: content,
-                warnings: '请咨询医生获得专业建议。'
-              };
-            }
+          const content = res.data && res.data.response;
+          if (!res.data || !res.data.success || !content || ['invalid', 'urgent'].includes(res.data.evidence)) {
+            this.setData({ isGenerating: false });
+            wx.showModal({ title: '未生成报告', showCancel: false,
+              content: content || (res.data && res.data.error) || '模型未返回有效结果，请重试。' });
+            return;
+          }
+          const jsonMatch = content.match(/\{[\s\S]*\}/);
+          if (!jsonMatch) throw new Error('缺少结构化报告');
+          const parsed = JSON.parse(jsonMatch[0]);
+          const report = {};
+          for (const field of ['basicAnalysis', 'trendAnalysis', 'advice', 'warnings']) {
+            if (typeof parsed[field] !== 'string' || !parsed[field].trim()) throw new Error('报告字段不完整');
+            report[field] = parsed[field];
           }
 
           const reportDate = this.formatDate(new Date());
@@ -551,7 +534,7 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
 
 请回答用户的健康相关问题。`;
 
-    wx.request({
+    app.backendRequest({
       url: app.globalData.baseUrl + '/api/chat',
       method: 'POST',
       header: {

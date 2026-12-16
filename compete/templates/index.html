@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>医疗AI助手 - 智能预问诊与健康咨询</title>
-    <meta name="referrer" content="no-referrer">
-    <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.3.3/dist/purify.min.js"></script>
+    <meta name="referrer" content="same-origin">
+    <meta name="health-view" content="{{ g.client.view }}">
+    <script src="/static/session.js"></script>
     <style>
         * {
             margin: 0;
@@ -88,6 +88,10 @@
             color: var(--gray-600);
         }
 
+        .records-link { text-decoration:none; background:#eef2ff; color:#4338ca; }
+        .agent-refs details { margin-top:6px; font-size:13px; color:#526079; cursor:pointer; }
+        .agent-refs details p { color:#334155; line-height:1.65; }
+        .evidence-note { margin-top:10px; padding:8px; background:#fff7ed; color:#854d0e; font-size:13px; border-radius:8px; }
         .menu-item:hover {
             background: var(--gray-100);
             color: var(--primary);
@@ -699,6 +703,7 @@
     </style>
 </head>
 <body>
+    <textarea id="record-draft" hidden>{{ record_draft|default('') }}</textarea>
     <div id="context-menu" class="context-menu"></div>
 
     <div class="container">
@@ -706,6 +711,7 @@
             <div class="sidebar-header">
                 <h2>🏥 医疗AI助手</h2>
             </div>
+            <a class="menu-item records-link" href="/records"><span class="icon">▥</span><span>健康档案与趋势</span></a>
             <div class="menu-item" data-mode="agent" onclick="switchMode('agent')">
                 <span class="icon">✦</span><span>健康智能体</span>
             </div>
@@ -787,19 +793,14 @@
     </div>
 
     <script>
-        // 屏蔽回答里的外部图片和可执行内容。离线时以纯文本展示。
+        // 先转义所有原文，只生成固定的本地排版标签，不加载外部脚本或图片。
         function renderAnswer(text) {
-            if (window.marked && window.DOMPurify) {
-                return DOMPurify.sanitize(marked.parse(text), {
-                    ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'blockquote', 'ul', 'ol', 'li',
-                        'code', 'pre', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr',
-                        'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'del', 'a'],
-                    ALLOWED_ATTR: ['href', 'title']
-                });
-            }
             const node = document.createElement('span');
             node.textContent = text;
-            return node.innerHTML;
+            return node.innerHTML.replace(/^#{1,4} (.+)$/gm, '<strong>$1</strong>')
+                .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+                .replace(/\x60([^\x60\n]+)\x60/g, '<code>$1</code>')
+                .replace(/^[-*] /gm, '• ').replace(/\n/g, '<br>');
         }
 
         let currentMode = 'triage';
@@ -1004,7 +1005,19 @@
         };
 
         function init() {
+            const draft = document.getElementById('record-draft');
+            if (draft.value) {
+                currentMode = 'agent';
+                document.querySelectorAll('.menu-item').forEach(item => item.classList.toggle('active', item.dataset.mode === 'agent'));
+                document.getElementById('mode-title').textContent = modeForms.agent.title;
+            }
             renderForm(currentMode);
+            if (draft.value) {
+                document.getElementById('question').value = draft.value;
+                document.querySelector('.subtitle').textContent = '档案已预填，请核对。点击开始任务后才会发送给配置的模型。';
+                draft.remove();
+                history.replaceState(null, '', '/');
+            }
         }
 
         function renderForm(mode) {
@@ -1054,7 +1067,7 @@
             button.disabled = true;
             results.textContent = '正在查询知识库…';
             try {
-                const response = await fetch('/api/rag/search', {
+                const response = await healthFetch('/api/rag/search', {
                     method: 'POST', headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({query, top_k: 3})
                 });
@@ -1126,7 +1139,7 @@
 
             try {
                 const sid = getSessionId(mode);
-                const res = await fetch(`/api/history?session_id=${sid}`);
+                const res = await healthFetch(`/api/history?session_id=${sid}`);
                 const data = await res.json();
                 if (mode !== currentMode) return;
 
@@ -1164,7 +1177,7 @@
 
             try {
                 const sid = getSessionId(currentMode);
-                const res = await fetch(`/api/history?session_id=${sid}`);
+                const res = await healthFetch(`/api/history?session_id=${sid}`);
                 const data = await res.json();
 
                 const container = document.getElementById('chat-messages');
@@ -1363,11 +1376,17 @@
             node.appendChild(button);
         }
 
-        function showReferences(node, refs) {
+        function showReferences(node, refs, evidence) {
+            if (evidence === 'insufficient' || evidence === 'invalid') {
+                const hint = document.createElement('div');
+                hint.className = 'evidence-note';
+                hint.textContent = evidence === 'invalid' ? '引用核对失败，以下仅为检索候选。' : '本轮知识库未找到足够依据。请核对原始资料。';
+                node.appendChild(hint);
+            }
             if (!refs || !refs.length) return;
             const panel = document.createElement('div');
             panel.className = 'agent-refs';
-            panel.textContent = '本轮检索资料 · 点击核对原文';
+            panel.textContent = evidence === 'numbered' ? '本轮资料 · 编号已核对，仍需确认内容' : '检索候选 · 不代表回答已获证实';
             refs.forEach((ref, i) => {
                 const link = ref.url && ref.url.startsWith('https://');
                 const item = document.createElement(link ? 'a' : 'span');
@@ -1378,6 +1397,15 @@
                     item.rel = 'noopener noreferrer';
                 }
                 panel.appendChild(item);
+                if (ref.answer) {
+                    const detail = document.createElement('details');
+                    const summary = document.createElement('summary');
+                    summary.textContent = '查看本次参考片段';
+                    const quote = document.createElement('p');
+                    quote.textContent = ref.answer;
+                    detail.append(summary, quote);
+                    panel.appendChild(detail);
+                }
             });
             node.appendChild(panel);
             scrollToBottom();
@@ -1386,14 +1414,16 @@
         function restoreMessage(msg) {
             const node = addMessage(msg.content, msg.role === 'user' ? 'user' : 'ai', false);
             (msg.steps || []).forEach(step => showAgentStep(node, step));
-            showReferences(node, msg.references);
+            showReferences(node, msg.references, msg.evidence);
             showDraft(node, msg.draft);
         }
 
         async function streamSendMessage(message) {
             isStreaming = true;
             const sendBtn = document.getElementById('send-btn');
-            sendBtn.disabled = true;
+            const controller = new AbortController();
+            sendBtn.textContent = '停止';
+            sendBtn.onclick = () => controller.abort();
 
             const lockedMode = currentMode;
             const sessionId = getSessionId(lockedMode);
@@ -1402,7 +1432,8 @@
             if (lockedMode === 'agent') contentDiv.textContent = '正在处理任务…';
 
             try {
-                const response = await fetch('/api/chat/stream', {
+                const response = await healthFetch('/api/chat/stream', {
+                    signal: controller.signal,
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({
@@ -1424,7 +1455,7 @@
                 const reader = response.body.getReader();
                 const decoder = new TextDecoder();
                 let fullText = '';
-                let buffer = '';
+                let buffer = '', completed = false;
 
                 while (true) {
                     const { done, value } = await reader.read();
@@ -1452,15 +1483,16 @@
                                 if (data.step) showAgentStep(contentDiv, data.step);
 
                                 if (data.content) {
-                                    fullText += data.content;
+                                    fullText = data.replace ? data.content : fullText + data.content;
                                     contentDiv.innerHTML = renderAnswer(fullText);
                                     contentDiv.classList.add('typing');
                                     scrollToBottom();
                                 }
 
                                 if (data.done) {
+                                    completed = true;
                                     contentDiv.closest('.message-wrapper').dataset.content = fullText;
-                                    showReferences(contentDiv, data.references);
+                                    showReferences(contentDiv, data.references, data.evidence);
                                     showDraft(contentDiv, data.draft);
                                     if (data.session_id && sessionStore[lockedMode]) {
                                         sessionStore[lockedMode].id = data.session_id;
@@ -1470,12 +1502,13 @@
                                     scrollToBottom();
                                 }
                             } catch (e) {
-                                // ignore parse errors
+                                throw new Error('回复事件格式异常');
                             }
                         }
                     }
                 }
 
+                if (!completed) throw new Error('回复未结束');
                 if (!fullText) {
                     contentDiv.innerHTML = renderAnswer('抱歉，AI未返回有效回复，请重试。');
                 }
@@ -1483,41 +1516,12 @@
                 contentDiv.classList.remove('typing');
 
             } catch (e) {
-                if (lockedMode === 'agent') {
-                    contentDiv.classList.remove('typing');
-                    contentDiv.textContent = '连接中断，请检查对话记录后再重试。';
-                    return;
-                }
-                console.error('流式请求失败，尝试普通请求:', e);
                 contentDiv.classList.remove('typing');
-
-                try {
-                    const res = await fetch('/api/chat', {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify({
-                            message: message,
-                            mode: lockedMode,
-                            session_id: sessionId
-                        })
-                    });
-
-                    const data = await res.json();
-                    if (data.success) {
-                        if (data.session_id && sessionStore[lockedMode]) {
-                            sessionStore[lockedMode].id = data.session_id;
-                            sessionStore[lockedMode].hasHistory = true;
-                        }
-                        contentDiv.innerHTML = renderAnswer(data.response);
-                        showReferences(contentDiv, data.references);
-                    } else {
-                        contentDiv.innerHTML = renderAnswer('抱歉，发生错误：' + (data.error || '未知错误'));
-                    }
-                } catch (e2) {
-                    contentDiv.innerHTML = renderAnswer('请求失败：' + e2.message);
-                }
+                contentDiv.textContent = e.name === 'AbortError' ? '已停止接收回复。' : '连接中断，请检查对话记录后再重试。';
             } finally {
                 isStreaming = false;
+                sendBtn.textContent = '发送 ➤';
+                sendBtn.onclick = sendMessage;
                 sendBtn.disabled = false;
                 scrollToBottom();
             }
@@ -1605,19 +1609,19 @@
             let menuHtml = '';
             if (sender === 'user') {
                 menuHtml = `
-                    <div class="context-menu-item" onclick="editMessage(${index}, '${encodeURIComponent(content)}')">
+                    <div class="context-menu-item" onclick="editMessage(${index}, '${encodeURIComponent(content).replace(/\x27/g, "%27")}')">
                         <span class="icon">✏️</span><span>修改</span>
                     </div>
-                    <div class="context-menu-item" onclick="copyMessage('${encodeURIComponent(content)}')">
+                    <div class="context-menu-item" onclick="copyMessage('${encodeURIComponent(content).replace(/\x27/g, "%27")}')">
                         <span class="icon">📋</span><span>复制</span>
                     </div>
                 `;
             } else {
                 menuHtml = `
-                    <div class="context-menu-item" onclick="replyToMessage(${index}, '${encodeURIComponent(content.substring(0, 100))}')">
+                    <div class="context-menu-item" onclick="replyToMessage(${index}, '${encodeURIComponent(content.substring(0, 100)).replace(/\x27/g, "%27")}')">
                         <span class="icon">↩️</span><span>回复</span>
                     </div>
-                    <div class="context-menu-item" onclick="copyMessage('${encodeURIComponent(content)}')">
+                    <div class="context-menu-item" onclick="copyMessage('${encodeURIComponent(content).replace(/\x27/g, "%27")}')">
                         <span class="icon">📋</span><span>复制</span>
                     </div>
                 `;
@@ -1765,7 +1769,7 @@
 
             const sessionId = getSessionId(currentMode);
             try {
-                const res = await fetch('/api/message/edit', {
+                const res = await healthFetch('/api/message/edit', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({
@@ -1874,7 +1878,7 @@
 
             try {
                 const sessionId = getSessionId(currentMode);
-                const res = await fetch('/api/clear', {
+                const res = await healthFetch('/api/clear', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ session_id: sessionId })

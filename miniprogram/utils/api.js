@@ -11,6 +11,7 @@ function getBaseUrl() {
  */
 function request(options) {
   return new Promise((resolve, reject) => {
+    const app = getApp();
     const baseUrl = getBaseUrl();
 
     // 构建请求头
@@ -19,7 +20,7 @@ function request(options) {
       ...options.header
     };
 
-    wx.request({
+    app.backendRequest({
       url: baseUrl + options.url,
       timeout: options.data && options.data.mode === 'agent' ? 105000 : 60000,
       method: options.method || 'GET',
@@ -71,7 +72,7 @@ function streamChatMessage(message, mode, sessionId, onData, onComplete, onError
   };
 
 
-  wx.request({
+  getApp().backendRequest({
     url: url,
     method: 'POST',
     data: {

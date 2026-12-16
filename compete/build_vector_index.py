@@ -33,10 +33,15 @@ def build_index(documents, model):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--keyword-only", action="store_true", help="只构建关键词索引，跳过模型下载")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--onnx", action="store_true", help="使用轻量多语言量化模型和 FAISS")
+    modes.add_argument("--keyword-only", action="store_true", help="只构建关键词索引，跳过模型下载")
+    parser.add_argument("--public-only", action="store_true", help="仅构建内置公开问答，忽略个人语料")
     opts = parser.parse_args()
-    inputs = [PUBLIC, ROOT.parent / "data/knowledge.json", ROOT.parent / "huatuo_data/huatuo_clean.json",
-              ROOT.parent / "huatuo26m_data/huatuo26m_lite.json"]
+    inputs = [PUBLIC]
+    if not opts.public_only:
+        inputs.extend([ROOT.parent / "data/knowledge.json", ROOT.parent / "huatuo_data/huatuo_clean.json",
+                       ROOT.parent / "huatuo26m_data/huatuo26m_lite.json"])
     docs = [doc for path in inputs if path.is_file() for doc in load_docs(path)]
     print(f"共 {len(docs)} 条问答，正在建立索引。")
     INDEX_DIR.mkdir(exist_ok=True)
@@ -47,11 +52,18 @@ def main():
             create_store(db, docs)
             if not opts.keyword_only:
                 import faiss
-                from sentence_transformers import SentenceTransformer
-                index = build_index(docs, SentenceTransformer(MODEL))
-                faiss.write_index(index, str(staging / "vectors.bin"))
+                if opts.onnx:
+                    from embedding import OnnxEncoder
+                    model = OnnxEncoder(download=True)
+                else:
+                    from sentence_transformers import SentenceTransformer
+                    model = SentenceTransformer(MODEL)
+                index = build_index(docs, model)
+                # 由 Python 打开文件，兼容 Windows 中文路径，并避免整份索引复制到内存。
+                with (staging / "vectors.bin").open("wb") as stream:
+                    faiss.write_index(index, faiss.PyCallbackIOWriter(stream.write))
                 db.executemany("INSERT INTO metadata VALUES (?,?)",
-                               [("vector", "1"), ("model", MODEL),
+                               [("vector", "1"), ("model", MODEL), ("encoder", "onnx" if opts.onnx else "native"),
                                 ("sha256", digest(staging / "vectors.bin"))])
                 db.commit()
         finally:

@@ -12,6 +12,10 @@
 
     <!-- 菜单网格 -->
     <view class="menu-grid">
+      <navigator url="/pages/records/records" class="menu-item agent-entry">
+        <text class="menu-text">健康档案与趋势</text>
+        <text class="agent-caption">加密档案 · 提取报告 · 选择两次记录对比</text>
+      </navigator>
       <view class="menu-item agent-entry" bindtap="goToChat" data-mode="agent">
         <text class="menu-text">✦ 健康智能体</text>
         <text class="agent-caption">计算指标 · 查询资料 · 准备提醒</text>
