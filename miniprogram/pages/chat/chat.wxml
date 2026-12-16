@@ -207,6 +207,18 @@
           💬 直接进入对话
         </button>
 
+        <block wx:if="{{mode === 'agent' || mode === 'qa'}}">
+          <button class="direct-chat-btn" bindtap="lookupKnowledge" disabled="{{searching}}">只查知识库 · 不调用大模型</button>
+          <view wx:if="{{lookupStatus}}" class="lookup-results">
+            <text>{{lookupStatus}}</text>
+            <view wx:for="{{matches}}" wx:key="question" class="lookup-card">
+              <view class="lookup-title">{{item.question}}</view>
+              <view>{{item.answer}}</view>
+              <view class="agent-ref" bindtap="copyReference" data-url="{{item.url}}">{{item.source}} {{item.url ? '· 复制原文链接' : ''}}</view>
+            </view>
+          </view>
+        </block>
+
         <!-- 合规提示 -->
         <view class="compliance-tip">
           <text class="tip-icon">⚠️</text>
@@ -226,6 +238,9 @@
           {{item.role === 'user' ? '👤' : '🏥'}}
         </view>
         <view class="message-content">
+          <view wx:for="{{item.steps}}" wx:key="index" wx:for-item="step" class="agent-step {{step.ok ? '' : 'failed'}}">
+            {{step.ok ? '✓' : '！'}} {{step.label}} · {{step.summary}}
+          </view>
           <block wx:if="{{item.role === 'assistant' && item.formatted && item.formatted.length > 0}}">
             <block wx:for="{{item.formatted}}" wx:key="index" wx:for-index="blockIdx" wx:for-item="block">
               <view wx:if="{{block.type === 'text'}}" class="md-text">
@@ -281,6 +296,16 @@
           </block>
 
           <view wx:else class="md-text">{{item.content}}</view>
+          <view wx:if="{{item.references && item.references.length}}" class="agent-refs">
+            <text>本轮检索资料</text>
+            <view wx:for="{{item.references}}" wx:for-item="ref" wx:for-index="refIndex" wx:key="question"
+              bindtap="copyReference" data-url="{{ref.url}}" class="agent-ref">
+              [{{refIndex + 1}}] {{ref.question}} · {{ref.source}} {{ref.url ? '复制链接' : ''}}
+            </view>
+          </view>
+          <button wx:if="{{item.draft}}" class="agent-draft" data-when="{{item.draft}}" bindtap="confirmDraft">
+            添加健康记录提醒 · {{item.draft}}
+          </button>
         </view>
       </view>
 
@@ -413,6 +438,13 @@
     <text class="menu-popup-close" bindtap="closeMenu">✕</text>
   </view>
   <view class="menu-popup-list">
+    <view class="menu-popup-item {{mode === 'agent' ? 'active' : ''}}" bindtap="switchToFunction" data-mode="agent">
+      <text class="menu-popup-icon">✦</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">健康智能体</text>
+        <text class="menu-popup-desc">按需调用工具完成任务</text>
+      </view>
+    </view>
     <view
       class="menu-popup-item {{mode === 'triage' ? 'active' : ''}}"
       bindtap="switchToFunction"

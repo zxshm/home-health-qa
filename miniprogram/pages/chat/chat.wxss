@@ -776,6 +776,14 @@
   color: white;
 }
 
+.lookup-results { margin-top: 24rpx; color: #475569; font-size: 26rpx; text-align: left; line-height: 1.6; }
+.lookup-card { background: #f8fafc; padding: 24rpx; border-radius: 20rpx; margin: 16rpx 0; }
+.lookup-title { font-weight: 600; margin-bottom: 8rpx; }
+.agent-refs { margin-top: 20rpx; border-top: 1px solid #e2e8f0; padding-top: 16rpx; font-size: 24rpx; }
+.agent-ref { margin-top: 12rpx; color: #4338ca; }
+.agent-step { font-size: 24rpx; color: #116450; margin-bottom: 12rpx; }
+.agent-step.failed { color: #87480d; }
+.agent-draft { font-size: 24rpx; color: #4338ca; margin-top: 18rpx; }
 .message-content {
   max-width: 70%;
   padding: 28rpx 36rpx;

@@ -223,6 +223,24 @@
             box-shadow: 0 2px 8px rgba(0,0,0,0.05);
         }
 
+        .lookup-button { width: 100%; padding: 12px; margin-top: 10px; border-radius: 12px;
+            border: 1px solid #c7d2fe; color: #4338ca; background: #eef2ff; cursor: pointer; }
+        #lookup-results:not(:empty) { margin-top: 14px; font-size: .92rem; color: #475569; }
+        #lookup-results article { padding: 16px; margin: 10px 0; background: white; border-radius: 12px;
+            line-height: 1.6; border: 1px solid #e2e8f0; overflow-wrap: anywhere; }
+        #lookup-results a { color: #4338ca; }
+        #lookup-results p { margin: 6px 0; }
+        .agent-step {
+            margin: 0 0 8px 52px; padding: 7px 12px; width: fit-content;
+            background: #e7f8f2; color: #116450; border-radius: 9px; font-size: .86rem;
+        }
+        .agent-refs { margin-top: 14px; padding-top: 10px; border-top: 1px solid #e2e8f0;
+            color: #475569; font-size: .83rem; }
+        .agent-refs a, .agent-refs span { display: block; margin-top: 5px; overflow-wrap: anywhere; }
+        .agent-refs a { color: #4338ca; text-underline-offset: 3px; }
+        .agent-step.failed { background: #fff4df; color: #87480d; }
+        .agent-draft { display: block; margin-top: 12px; color: var(--primary); }
+        .menu-item[data-mode="agent"] { flex-basis: 100%; }
         .message-content p { margin: 8px 0; }
         .message-content ul, .message-content ol { margin: 8px 0; padding-left: 20px; }
         .message-content strong { color: var(--primary); }
@@ -688,6 +706,9 @@
             <div class="sidebar-header">
                 <h2>🏥 医疗AI助手</h2>
             </div>
+            <div class="menu-item" data-mode="agent" onclick="switchMode('agent')">
+                <span class="icon">✦</span><span>健康智能体</span>
+            </div>
             <div class="menu-item active" data-mode="triage" onclick="switchMode('triage')">
                 <span class="icon">🤒</span><span>智能预问诊</span>
             </div>
@@ -801,6 +822,17 @@
         }
 
         const modeForms = {
+            agent: {
+                title: '✦ 健康智能体',
+                subtitle: '根据问题选择工具，逐步显示执行结果。请使用虚构数据，回答仅供科普。',
+                fields: [{
+                    label: '你想完成什么任务？',
+                    type: 'textarea', id: 'question',
+                    placeholder: '可同时计算 BMI、对比指标或检索资料。生成提醒请写明当地时间 YYYY-MM-DD HH:MM。',
+                    quickTags: ['身高 180 cm，体重从 85 kg 变为 81 kg，算一下 BMI 和变化量。', '请查本地知识库，什么是睡眠节律？']
+                }],
+                submitText: '开始任务'
+            },
             triage: {
                 title: '🤒 智能预问诊',
                 subtitle: '描述您的症状，AI将为您分析并提供建议',
@@ -962,6 +994,7 @@
         };
 
         const welcomeMessages = {
+            agent: '可以告诉我身高和两次体重，我会计算 BMI 和变化量。需要提醒时，请写明时间，例如 2030-06-01 09:00。',
             triage: `欢迎使用智能预问诊！\n\n我可以帮助您：\n- 分析症状可能的原因\n- 建议应该挂号的科室\n- 判断是否需要紧急就医\n- 提供自我护理建议\n\n请描述您的症状，例如：头痛、发热、咳嗽等，我会为您分析。`,
             qa: `欢迎使用医学问答！\n\n我可以为您解答：\n- 常见疾病的预防和治疗\n- 体检报告解读\n- 健康生活方式建议\n- 药物使用注意事项\n\n有什么医学问题都可以问我，我会用通俗易懂的语言为您解答。`,
             report: `欢迎使用检查报告解读！\n\n我可以帮您：\n- 解读血常规、尿常规、生化检查等检验报告\n- 分析CT、MRI、X光等影像报告\n- 解释各项指标的正常范围\n- 提示需要注意的异常项\n\n请直接粘贴您的报告内容，我会为您详细解读。\n\n⚠️ 注意：报告解读仅供参考，请以医生诊断为准。`,
@@ -1007,7 +1040,52 @@
 
             html += `<button class="submit-btn" onclick="submitForm()">${config.submitText}</button>`;
             html += `<button class="action-btn" style="width:100%;margin-top:10px;justify-content:center;background:var(--gray-100);" onclick="switchToChat()">💬 直接进入对话（不提交表单）</button>`;
+            if (mode === 'agent' || mode === 'qa') {
+                html += '<button class="lookup-button" onclick="lookupKnowledge(this)">只查知识库 · 不调用大模型</button>';
+                html += '<div id="lookup-results" aria-live="polite"></div>';
+            }
             panel.innerHTML = html;
+        }
+
+        async function lookupKnowledge(button) {
+            const query = document.getElementById('question').value.trim();
+            if (!query) return showToast('请输入要查找的关键词');
+            const results = document.getElementById('lookup-results');
+            button.disabled = true;
+            results.textContent = '正在查询知识库…';
+            try {
+                const response = await fetch('/api/rag/search', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({query, top_k: 3})
+                });
+                const data = await response.json();
+                if (!data.success) {
+                    results.textContent = data.error || '检索失败';
+                    return;
+                }
+                results.textContent = data.total ? '检索到 ' + data.total + ' 条参考问答' : '没有匹配资料，试试其他指标名称或缩写。';
+                for (const hit of data.results) {
+                    const card = document.createElement('article');
+                    const title = document.createElement('strong');
+                    title.textContent = hit.question;
+                    const answer = document.createElement('p');
+                    answer.textContent = hit.answer;
+                    const link = document.createElement(hit.url ? 'a' : 'span');
+                    link.textContent = hit.source + (hit.url ? ' · 查看原文 ↗' : '');
+                    if (hit.url && hit.url.startsWith('https://')) {
+                        link.href = hit.url;
+                        link.target = '_blank';
+                        link.rel = 'noopener noreferrer';
+                    }
+                    card.append(title, answer, link);
+                    results.appendChild(card);
+                }
+                results.scrollIntoView({block: 'nearest'});
+            } catch {
+                results.textContent = '无法连接知识库，请检查后端服务。';
+            } finally {
+                button.disabled = false;
+            }
         }
 
         function renderField(field) {
@@ -1050,6 +1128,7 @@
                 const sid = getSessionId(mode);
                 const res = await fetch(`/api/history?session_id=${sid}`);
                 const data = await res.json();
+                if (mode !== currentMode) return;
 
                 if (data.success && data.history && data.history.length > 0) {
                     chatStarted = true;
@@ -1063,9 +1142,7 @@
                     container.innerHTML = '';
                     messageIndex = 0;
                     cancelReply();
-                    data.history.forEach(msg => {
-                        addMessage(msg.content, msg.role === 'user' ? 'user' : 'ai', false);
-                    });
+                    data.history.forEach(restoreMessage);
                 } else {
                     sessionStore[mode].hasHistory = false;
                     renderForm(mode);
@@ -1094,9 +1171,7 @@
                 container.innerHTML = '';
 
                 if (data.success && data.history && data.history.length > 0) {
-                    data.history.forEach(msg => {
-                        addMessage(msg.content, msg.role === 'user' ? 'user' : 'ai', false);
-                    });
+                    data.history.forEach(restoreMessage);
                 } else {
                     const welcomeMsg = welcomeMessages[currentMode];
                     addMessage(welcomeMsg || '你好！请直接输入您的问题，我会为您解答。', 'ai', false);
@@ -1110,6 +1185,7 @@
         }
 
         function switchToForm() {
+            if (isStreaming) return;
             renderForm(currentMode);
             showInitPanel();
         }
@@ -1155,7 +1231,7 @@
                 const history = document.getElementById('history')?.value;
                 if (!symptoms) return showToast('请描述您的症状');
                 message = `症状：${symptoms}，持续时间：${duration || '未说明'}，既往病史：${history || '无'}`;
-            } else if (currentMode === 'qa') {
+            } else if (currentMode === 'qa' || currentMode === 'agent') {
                 const question = document.getElementById('question')?.value;
                 if (!question) return showToast('请输入问题');
                 message = question;
@@ -1253,6 +1329,67 @@
             await streamSendMessage(message);
         }
 
+        function showAgentStep(node, step) {
+            const row = document.createElement('div');
+            row.className = 'agent-step' + (step.ok ? '' : ' failed');
+            row.textContent = (step.ok ? '✓ ' : '！') + step.label + ' · ' + step.summary;
+            const wrapper = node.closest('.message-wrapper');
+            wrapper.insertBefore(row, wrapper.querySelector('.message'));
+            scrollToBottom();
+        }
+
+        function showDraft(node, when) {
+            if (!when || !/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(when)) return;
+            const button = document.createElement('button');
+            button.className = 'action-btn agent-draft';
+            button.textContent = '导出健康记录提醒 · ' + when;
+            button.onclick = async () => {
+                const date = new Date(when.replace(' ', 'T'));
+                if (!(date.getTime() > Date.now())) return showToast('请选择未来的有效时间');
+                if (!await showConfirm('按本机时间 ' + when + ' 导出“健康记录”日历文件？下载后需自行导入日历。')) return;
+                const utc = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+                const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Health QA//ZH',
+                    'BEGIN:VEVENT', 'UID:health-' + date.getTime() + '@health-qa.invalid',
+                    'DTSTAMP:' + utc(new Date()), 'DTSTART:' + utc(date),
+                    'DTEND:' + utc(new Date(date.getTime() + 600000)), 'SUMMARY:健康记录',
+                    'BEGIN:VALARM', 'TRIGGER:PT0S', 'ACTION:DISPLAY', 'DESCRIPTION:健康记录',
+                    'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar;charset=utf-8' }));
+                link.download = 'health-reminder.ics';
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+            };
+            node.appendChild(button);
+        }
+
+        function showReferences(node, refs) {
+            if (!refs || !refs.length) return;
+            const panel = document.createElement('div');
+            panel.className = 'agent-refs';
+            panel.textContent = '本轮检索资料 · 点击核对原文';
+            refs.forEach((ref, i) => {
+                const link = ref.url && ref.url.startsWith('https://');
+                const item = document.createElement(link ? 'a' : 'span');
+                item.textContent = '[' + (i + 1) + '] ' + ref.question + ' · ' + ref.source;
+                if (link) {
+                    item.href = ref.url;
+                    item.target = '_blank';
+                    item.rel = 'noopener noreferrer';
+                }
+                panel.appendChild(item);
+            });
+            node.appendChild(panel);
+            scrollToBottom();
+        }
+
+        function restoreMessage(msg) {
+            const node = addMessage(msg.content, msg.role === 'user' ? 'user' : 'ai', false);
+            (msg.steps || []).forEach(step => showAgentStep(node, step));
+            showReferences(node, msg.references);
+            showDraft(node, msg.draft);
+        }
+
         async function streamSendMessage(message) {
             isStreaming = true;
             const sendBtn = document.getElementById('send-btn');
@@ -1262,6 +1399,7 @@
             const sessionId = getSessionId(lockedMode);
 
             const contentDiv = addMessage('', 'ai', true);
+            if (lockedMode === 'agent') contentDiv.textContent = '正在处理任务…';
 
             try {
                 const response = await fetch('/api/chat/stream', {
@@ -1311,6 +1449,8 @@
                                     return;
                                 }
 
+                                if (data.step) showAgentStep(contentDiv, data.step);
+
                                 if (data.content) {
                                     fullText += data.content;
                                     contentDiv.innerHTML = renderAnswer(fullText);
@@ -1319,6 +1459,9 @@
                                 }
 
                                 if (data.done) {
+                                    contentDiv.closest('.message-wrapper').dataset.content = fullText;
+                                    showReferences(contentDiv, data.references);
+                                    showDraft(contentDiv, data.draft);
                                     if (data.session_id && sessionStore[lockedMode]) {
                                         sessionStore[lockedMode].id = data.session_id;
                                         sessionStore[lockedMode].hasHistory = true;
@@ -1340,6 +1483,11 @@
                 contentDiv.classList.remove('typing');
 
             } catch (e) {
+                if (lockedMode === 'agent') {
+                    contentDiv.classList.remove('typing');
+                    contentDiv.textContent = '连接中断，请检查对话记录后再重试。';
+                    return;
+                }
                 console.error('流式请求失败，尝试普通请求:', e);
                 contentDiv.classList.remove('typing');
 
@@ -1361,6 +1509,7 @@
                             sessionStore[lockedMode].hasHistory = true;
                         }
                         contentDiv.innerHTML = renderAnswer(data.response);
+                        showReferences(contentDiv, data.references);
                     } else {
                         contentDiv.innerHTML = renderAnswer('抱歉，发生错误：' + (data.error || '未知错误'));
                     }
@@ -1714,6 +1863,7 @@
         }
 
         async function clearChat() {
+            if (isStreaming) return;
             if (!chatStarted) {
                 showToast('当前没有对话可以清空');
                 return;

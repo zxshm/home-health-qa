@@ -35,6 +35,7 @@ App({
     baseUrl: 'http://127.0.0.1:5000',
     sessionId: null,
     modeConfigs: {
+      agent: { name: '健康智能体', icon: '✦', color: '#4f46e5', page: 'chat' },
       triage: { name: '智能预问诊', icon: '🤒', color: '#4f46e5', page: 'triage' },
       qa: { name: '医学科普', icon: '📚', color: '#10b981', page: 'qa' },
       report: { name: '检查报告', icon: '📋', color: '#f59e0b', page: 'report' },

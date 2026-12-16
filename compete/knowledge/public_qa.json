@@ -1,0 +1,184 @@
+[
+  {
+    "question": "高血压没有症状需要测血压吗？",
+    "answer": "高血压可能没有明显症状。判断血压情况需要实际测量，不能只靠头痛或头晕等感觉。",
+    "keywords": "高血压 血压测量 无症状",
+    "source": "世界卫生组织",
+    "url": "https://www.who.int/zh/news-room/fact-sheets/detail/hypertension"
+  },
+  {
+    "question": "哪些习惯有助于预防 2 型糖尿病？",
+    "answer": "均衡饮食、规律运动、维持适宜体重和不吸烟有助于降低风险或延缓发病。",
+    "keywords": "二型糖尿病 2型糖尿病 预防糖尿病",
+    "source": "世界卫生组织",
+    "url": "https://www.who.int/zh/news-room/fact-sheets/detail/diabetes"
+  },
+  {
+    "question": "规律运动有哪些好处？",
+    "answer": "身体活动有助于维护心血管健康，也有益于情绪和认知。运动量宜根据个人条件调整。",
+    "keywords": "运动锻炼 身体活动 体育锻炼",
+    "source": "世界卫生组织",
+    "url": "https://www.who.int/zh/news-room/fact-sheets/detail/physical-activity"
+  },
+  {
+    "question": "健康饮食有哪些基本原则？",
+    "answer": "一日饮食要覆盖所需营养，兼顾食物种类和摄入量。选择少加工的食物，注意控制游离糖、不健康脂肪和钠。",
+    "keywords": "均衡饮食 膳食营养 健康饮食",
+    "source": "世界卫生组织",
+    "url": "https://www.who.int/zh/news-room/fact-sheets/detail/healthy-diet"
+  },
+  {
+    "question": "如何理解肥胖的成因？",
+    "answer": "体重受生物因素、行为、环境和社会条件共同影响，评估时需要结合个人情况。",
+    "keywords": "肥胖 超重",
+    "source": "世界卫生组织",
+    "url": "https://www.who.int/zh/news-room/fact-sheets/detail/obesity-and-overweight"
+  },
+  {
+    "question": "心血管疾病有哪些可改变的危险因素？",
+    "answer": "吸烟、活动不足、不健康饮食和有害饮酒都会影响心血管风险。",
+    "keywords": "心血管病 心血管疾病 危险因素",
+    "source": "世界卫生组织",
+    "url": "https://www.who.int/zh/news-room/fact-sheets/detail/cardiovascular-diseases-(cvds)"
+  },
+  {
+    "question": "贫血一定是缺铁引起的吗？",
+    "answer": "血红蛋白偏低可能提示贫血。缺铁是常见原因之一，遗传性血液疾病等也可能引起贫血，需要查明原因。",
+    "keywords": "贫血 血红蛋白 缺铁 HGB",
+    "source": "世界卫生组织",
+    "url": "https://www.who.int/zh/news-room/fact-sheets/detail/anaemia"
+  },
+  {
+    "question": "季节性流感如何传播和预防？",
+    "answer": "流感病毒可在咳嗽和打喷嚏时传播。接种流感疫苗是重要的预防措施。",
+    "keywords": "流感 流感疫苗 季节性流感",
+    "source": "世界卫生组织",
+    "url": "https://www.who.int/zh/news-room/fact-sheets/detail/influenza-(seasonal)"
+  },
+  {
+    "question": "成年人每天摄入的钠和食盐有什么关系？",
+    "answer": "世界卫生组织建议一般成年人每天摄入的钠少于 2000 毫克，约相当于 5 克食盐。应计入加工食品和调味品中的钠。",
+    "keywords": "减盐 限盐 食盐 钠摄入 高钠 钠盐",
+    "source": "世界卫生组织",
+    "url": "https://www.who.int/zh/news-room/fact-sheets/detail/sodium-reduction"
+  },
+  {
+    "question": "怎样改善睡眠习惯？",
+    "answer": "尽量每天在相近时间上床和起床。卧室保持安静舒适，睡前减少电子设备使用并避免大量进食和饮酒。",
+    "keywords": "睡眠质量 睡眠卫生 作息 入睡 失眠",
+    "source": "美国 CDC",
+    "url": "https://www.cdc.gov/sleep/about/index.html"
+  },
+  {
+    "question": "体质指数 BMI 有什么局限？",
+    "answer": "BMI 根据身高、体重计算，适合初步筛查。它无法区分肌肉、骨骼与脂肪的重量，也不能反映脂肪分布。",
+    "keywords": "BMI 身体质量指数 体重指数 体质指数",
+    "source": "美国 CDC",
+    "url": "https://www.cdc.gov/bmi/about/index.html"
+  },
+  {
+    "question": "糖化血红蛋白 HbA1c 反映多长时间的血糖？",
+    "answer": "这项检测大致反映过去两到三个月的平均血糖水平，单次血糖检测反映的时间范围更短。",
+    "keywords": "HbA1c A1C 糖化血红蛋白 平均血糖",
+    "source": "MedlinePlus",
+    "url": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/"
+  },
+  {
+    "question": "血脂检查中的 LDL 和 HDL 是什么？",
+    "answer": "LDL 表示低密度脂蛋白，HDL 表示高密度脂蛋白。常见的血脂检查还包括总胆固醇和甘油三酯。",
+    "keywords": "LDL LDL-C HDL HDL-C 血脂 胆固醇 甘油三酯 低密度脂蛋白 高密度脂蛋白",
+    "source": "MedlinePlus",
+    "url": "https://medlineplus.gov/lab-tests/cholesterol-levels/"
+  },
+  {
+    "question": "血常规 CBC 主要检查什么？",
+    "answer": "血常规包括红细胞、白细胞和血小板等项目，还可提供血红蛋白等信息。具体结果要结合报告的参考范围。",
+    "keywords": "CBC 血常规 白细胞 WBC 红细胞 RBC 血小板 PLT",
+    "source": "MedlinePlus",
+    "url": "https://medlineplus.gov/lab-tests/complete-blood-count-cbc/"
+  },
+  {
+    "question": "如何比较两份检验报告的参考范围？",
+    "answer": "先核对项目、单位和各自实验室给出的参考区间。检测方法不同会影响比较，单项超出范围也不能单独确定疾病。",
+    "keywords": "参考范围 参考值 参考区间 化验单 检验报告 体检报告",
+    "source": "MedlinePlus",
+    "url": "https://medlineplus.gov/lab-tests/how-to-understand-your-lab-results/"
+  },
+  {
+    "question": "血糖检测测量的是什么？",
+    "answer": "血糖检测测量血液中的葡萄糖水平。胰岛素帮助葡萄糖进入细胞，供细胞利用。",
+    "keywords": "血糖检测 葡萄糖 GLU 胰岛素",
+    "source": "MedlinePlus",
+    "url": "https://medlineplus.gov/lab-tests/blood-glucose-test/"
+  },
+  {
+    "question": "什么是睡眠节律和生物钟？",
+    "answer": "昼夜节律是身体约 24 小时循环的生理变化。光照和黑暗会影响内部时钟，睡眠和清醒的时间也会随之变化。",
+    "keywords": "昼夜节律 睡眠节律 生物钟 作息规律",
+    "source": "美国 NIGMS",
+    "url": "https://www.nigms.nih.gov/education/fact-sheets/Pages/circadian-rhythms.aspx"
+  },
+  {
+    "question": "肌酐与肾功能有什么关系？",
+    "answer": "肌肉代谢产生肌酐，肾脏通常会把它从血液中过滤并经尿液排出。血肌酐是评估肾功能的指标之一。",
+    "keywords": "肌酐 血肌酐 Scr 肾功能",
+    "source": "MedlinePlus",
+    "url": "https://medlineplus.gov/lab-tests/creatinine-test/"
+  },
+  {
+    "question": "ALT 谷丙转氨酶来自哪里？",
+    "answer": "丙氨酸氨基转移酶主要存在于肝脏。肝细胞受损可使血中 ALT 升高，判读需要结合其他检查。",
+    "keywords": "ALT GPT 谷丙转氨酶 丙氨酸氨基转移酶 肝功能",
+    "source": "MedlinePlus",
+    "url": "https://medlineplus.gov/lab-tests/alt-blood-test/"
+  },
+  {
+    "question": "促甲状腺激素 TSH 是什么？",
+    "answer": "TSH 是促甲状腺激素，抽血可以测量其水平。偏高或偏低可能提示甲状腺功能异常，需结合其他结果判断。",
+    "keywords": "TSH 促甲状腺激素 甲状腺功能 甲功",
+    "source": "MedlinePlus",
+    "url": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/"
+  },
+  {
+    "question": "C 反应蛋白 CRP 能说明什么？",
+    "answer": "炎症反应时肝脏会产生 C 反应蛋白。CRP 可提示炎症，但单凭数值无法确定炎症的位置和原因。",
+    "keywords": "CRP C反应蛋白 炎症指标",
+    "source": "MedlinePlus",
+    "url": "https://medlineplus.gov/lab-tests/c-reactive-protein-crp-test/"
+  },
+  {
+    "question": "尿酸是怎样产生和排出的？",
+    "answer": "身体分解嘌呤会产生尿酸，部分尿酸通过肾脏过滤后随尿液排出。血液和尿液都可以检测尿酸。",
+    "keywords": "尿酸 血尿酸 嘌呤 UA",
+    "source": "MedlinePlus",
+    "url": "https://medlineplus.gov/lab-tests/uric-acid-test/"
+  },
+  {
+    "question": "1 型糖尿病与 2 型糖尿病的预防有何不同？",
+    "answer": "1 型糖尿病的预防方法目前尚不明确。针对 2 型糖尿病的生活方式预防建议不能直接套用在 1 型糖尿病上。",
+    "keywords": "1型糖尿病 一型糖尿病",
+    "source": "世界卫生组织",
+    "url": "https://www.who.int/zh/news-room/fact-sheets/detail/diabetes"
+  },
+  {
+    "question": "哪些因素会增加患高血压的风险？",
+    "answer": "盐摄入过多、运动不足、吸烟、饮酒和超重等都会影响风险。年龄、家族史和其他疾病也应纳入评估。",
+    "keywords": "高血压风险因素 高血压危险因素",
+    "source": "世界卫生组织",
+    "url": "https://www.who.int/zh/news-room/fact-sheets/detail/hypertension"
+  },
+  {
+    "question": "普通感冒和流感有何区别？",
+    "answer": "二者由不同的病毒引起，症状会重叠。普通感冒往往较轻，仅凭症状有时难以区分。",
+    "keywords": "普通感冒 流感",
+    "source": "美国 CDC",
+    "url": "https://www.cdc.gov/flu/about/coldflu.html"
+  },
+  {
+    "question": "空腹血糖 FPG 一般如何检测？",
+    "answer": "空腹血糖通常要求抽血前至少 8 小时不进食，期间可饮白水。具体准备要求以开单医生和检验科的指引为准。",
+    "keywords": "空腹血糖 FPG FBG FBS",
+    "source": "MedlinePlus",
+    "url": "https://medlineplus.gov/lab-tests/blood-glucose-test/"
+  }
+]

@@ -45,11 +45,22 @@ Page({
       title: modeConfig.name
     });
 
-    this.loadHistory();
+    if (this.data.sessionId) this.loadHistory();
   },
 
   getFormConfig(mode) {
     const configs = {
+      agent: {
+          title: '✦ 健康智能体',
+          subtitle: '根据问题选择工具，完成后显示工具记录。请使用虚构数据，回答仅供科普。',
+          fields: [{
+              label: '你想完成什么任务？',
+              type: 'textarea', id: 'question',
+              placeholder: '可同时计算 BMI、对比指标或检索资料。生成提醒请写明当地时间 YYYY-MM-DD HH:MM。',
+              quickTags: ['身高 180 cm，体重从 85 kg 变为 81 kg，算一下 BMI 和变化量。', '请查本地知识库，什么是睡眠节律？']
+          }],
+          submitText: '开始任务'
+      },
       triage: {
         title: '🤒 智能预问诊',
         subtitle: '描述您的症状，AI将为您分析并提供建议',
@@ -467,6 +478,9 @@ Page({
         const formattedMessages = res.history.map(msg => ({
           role: msg.role,
           content: msg.content,
+          steps: msg.steps || [],
+          references: msg.references || [],
+          draft: msg.draft || '',
           formatted: this.formatMessageForDisplay(msg.content)
         }));
 
@@ -550,6 +564,20 @@ Page({
     this.setData({ reportType: type });
   },
 
+  async lookupKnowledge() {
+    const query = (this.data.formData.question || '').trim();
+    if (!query) return wx.showToast({ title: '请输入关键词', icon: 'none' });
+    this.setData({ searching: true, matches: [], lookupStatus: '正在查询…' });
+    try {
+      const res = await api.request({ url: '/api/rag/search', method: 'POST', data: { query, top_k: 3 } });
+      this.setData({ matches: res.results, lookupStatus: res.total ? '检索到 ' + res.total + ' 条参考问答' : '没有匹配资料，请换个关键词' });
+    } catch (e) {
+      this.setData({ lookupStatus: (e.data && e.data.error) || '无法连接知识库' });
+    } finally {
+      this.setData({ searching: false });
+    }
+  },
+
   submitForm() {
     let message = '';
     const mode = this.data.mode;
@@ -564,7 +592,7 @@ Page({
         return;
       }
       message = `症状：${symptoms}，持续时间：${duration || '未说明'}，既往病史：${history || '无'}`;
-    } else if (mode === 'qa') {
+    } else if (mode === 'qa' || mode === 'agent') {
       const question = formData['question'];
       if (!question) {
         wx.showToast({ title: '请输入问题', icon: 'none' });
@@ -652,6 +680,7 @@ Page({
   switchToChat() {
     if (!this.data.chatStarted) {
       const welcomeMessages = {
+        agent: '告诉我身高和两次体重，就能计算 BMI 和变化量。生成提醒请写明日期和时间。',
         triage: '欢迎使用智能预问诊！\n\n我可以帮助您：\n- 分析症状可能的原因\n- 建议应该挂号的科室\n- 判断是否需要紧急就医\n- 提供自我护理建议\n\n请描述您的症状，例如：头痛、发热、咳嗽等，我会为您分析。',
         qa: '欢迎使用医学科普！\n\n我可以为您讲解：\n- 常见疾病的预防和治疗知识\n- 健康生活方式指南\n- 医学常识和科普知识\n- 检查指标的含义\n\n有什么医学知识想了解，都可以问我，我会用通俗易懂的语言为您解答。',
         report: '欢迎使用检查报告解读！\n\n我可以帮您：\n- 解读血常规、尿常规、生化检查等检验报告\n- 分析CT、MRI、X光等影像报告\n- 解释各项指标的正常范围\n- 提示需要注意的异常项\n\n请直接粘贴您的报告内容，我会为您详细解读。',
@@ -672,8 +701,10 @@ Page({
   },
 
   switchToForm() {
+    if (this.data.isLoading) return;
     this.setData({
       chatStarted: false,
+      matches: [], lookupStatus: '',
       formData: {},
       selectedTags: {}
     });
@@ -731,6 +762,9 @@ Page({
         const aiMessage = {
           role: 'assistant',
           content: res.response,
+          steps: res.steps || [],
+          references: res.references || [],
+          draft: res.draft || '',
           formatted: this.formatMessageForDisplay(res.response)
         };
         const newMessages = [...this.data.messages, aiMessage];
@@ -749,21 +783,59 @@ Page({
         this.setData({ isLoading: false });
       }
     } catch (e) {
-      console.error('发送失败:');
-      wx.showToast({ title: '网络错误，请重试', icon: 'none' });
+      wx.showToast({ title: (e.data && e.data.error) || '网络错误，请重试', icon: 'none' });
       this.setData({ isLoading: false });
     }
   },
 
+  copyReference(e) {
+    const url = e.currentTarget.dataset.url;
+    if (url && url.startsWith('https://')) wx.setClipboardData({ data: url });
+  },
+
+  confirmDraft(e) {
+    const when = e.currentTarget.dataset.when;
+    const date = new Date(when.replace(/-/g, '/'));
+    if (!(date.getTime() > Date.now())) {
+      wx.showToast({ title: '请选择未来的有效时间', icon: 'none' });
+      return;
+    }
+    if (!wx.canIUse('addPhoneCalendar')) {
+      wx.showToast({ title: '当前设备不支持日历', icon: 'none' });
+      return;
+    }
+    wx.showModal({
+      title: '确认写入日历',
+      content: '按本机时间 ' + when + ' 添加“健康记录”提醒？',
+      success: result => {
+        if (!result.confirm) return;
+        const startTime = Math.floor(date.getTime() / 1000);
+        wx.addPhoneCalendar({
+          title: '健康记录', startTime, endTime: startTime + 600, alarm: true, alarmOffset: 0,
+          success: () => wx.showToast({ title: '已添加提醒' }),
+          fail: () => wx.showToast({ title: '未能添加提醒', icon: 'none' })
+        });
+      }
+    });
+  },
+
   clearChat() {
+    if (this.data.isLoading) return;
     wx.showModal({
       title: '确认清空',
       content: '确定要清空当前对话吗？',
-      success: (res) => {
+      success: async (res) => {
         if (res.confirm) {
+          try {
+            if (this.data.sessionId) await api.clearSession(this.data.sessionId);
+          } catch (err) {
+            wx.showToast({ title: '服务端清除失败，请重试', icon: 'none' });
+            return;
+          }
           app.setSessionId(this.data.mode, null);
           this.setData({
             messages: [],
+            matches: [], lookupStatus: '',
             chatStarted: false,
             formData: {},
             selectedTags: {},

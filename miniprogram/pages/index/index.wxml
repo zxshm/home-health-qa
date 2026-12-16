@@ -12,6 +12,11 @@
 
     <!-- 菜单网格 -->
     <view class="menu-grid">
+      <view class="menu-item agent-entry" bindtap="goToChat" data-mode="agent">
+        <text class="menu-text">✦ 健康智能体</text>
+        <text class="agent-caption">计算指标 · 查询资料 · 准备提醒</text>
+      </view>
+
       <view class="menu-item" bindtap="goToChat" data-mode="triage">
         <text class="menu-icon">🤒</text>
         <text class="menu-text">智能预问诊</text>
@@ -59,8 +64,8 @@
 <!-- 底部状态栏 -->
 <view class="status-bar">
   <view class="status-item">
-    <view class="status-dot"></view>
-    <text>AI服务已就绪</text>
+    <view wx:if="{{connected}}" class="status-dot"></view>
+    <text>{{statusText}}</text>
   </view>
-  <text>Powered by DeepSeek-R1</text>
+  <text>{{engine}}</text>
 </view>

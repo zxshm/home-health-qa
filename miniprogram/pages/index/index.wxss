@@ -54,6 +54,15 @@
   overflow: hidden;
 }
 
+.menu-item.agent-entry {
+  grid-column: 1 / -1;
+  background: #eef2ff;
+  padding: 28rpx;
+}
+.agent-entry .menu-text { color: #4338ca; font-size: 32rpx; }
+.agent-caption { color: #475569; font-size: 24rpx; z-index: 1; }
+.agent-entry:active .agent-caption { color: white; }
+
 .menu-item::before {
   content: '';
   position: absolute;

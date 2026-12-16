@@ -21,6 +21,7 @@ function request(options) {
 
     wx.request({
       url: baseUrl + options.url,
+      timeout: options.data && options.data.mode === 'agent' ? 105000 : 60000,
       method: options.method || 'GET',
       data: options.data || {},
       header: header,
