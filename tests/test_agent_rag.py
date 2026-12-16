@@ -59,6 +59,7 @@ class AgentTests(unittest.TestCase):
         self.client.post("/api/clear", json={"session_id": sid})
         self.assertFalse(self.client.get("/api/history", query_string={"session_id": sid}).json["history"])
 
+    @patch.object(app, 'REVIEW_ENABLED', False)
     def test_sse_references(self):
         replies = [{"tool_calls": [call("search_knowledge", "a", query="HbA1c")]},
                    {"content": "参考 [1]"}]

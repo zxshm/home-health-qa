@@ -6,7 +6,7 @@ import pickle
 import sqlite3
 import threading
 
-from evidence import expanded_query, rerank
+from evidence import expanded_query, rerank, subqueries
 from rag_store import (MODEL, PUBLIC, STORE, create_store, get_doc,
                        keyword_hits, load_docs, merge_hits)
 
@@ -86,17 +86,35 @@ class RAGService:
         if type(top_k) is not int or not 1 <= top_k <= 10:
             raise ValueError("top_k 必须是 1 到 10 的整数")
         query = query.strip()[:2000]
-        limit = max(12, top_k * 4)
         with self.lock:
-            sparse = keyword_hits(self.db, expanded_query(query), limit)
-            dense = []
-            if self.index is not None:
-                try:
-                    dense = self.vector_hits(query, limit)
-                except Exception:
-                    self.vector_status = "向量查询失败，本次只使用关键词"
-            fused = merge_hits(sparse, dense, limit * 2)
-            return rerank(query, fused, top_k)
+            whole = self._rank(query, top_k)
+            parts = subqueries(query) if whole and top_k > 1 else []
+            if not parts:
+                return whole
+            # 整句首条固定，各子问题优先一个位置，余量按整句顺序补齐。
+            chosen = {whole[0]["question"]: whole[0]}
+            for part in parts:
+                if len(chosen) >= top_k:
+                    break
+                for item in self._rank(part, top_k)[:1]:
+                    chosen.setdefault(item["question"], item)
+            for item in whole:
+                chosen.setdefault(item["question"], item)
+            return list(chosen.values())[:top_k]
+
+    def _rank(self, query, top_k):
+        limit = max(12, top_k * 4)
+        sparse = keyword_hits(self.db, expanded_query(query), limit)
+        dense = []
+        if self.index is not None:
+            try:
+                dense = self.vector_hits(query, limit)
+            except Exception:
+                self.vector_status = "向量查询失败，本次只使用关键词"
+        fused = merge_hits(sparse, dense, limit * 2)
+        # 同一融合分下，强语义匹配优先于仅因通用词命中的候选。
+        fused.sort(key=lambda row: (row["score"], row.get("cosine", 0) >= 0.75), reverse=True)
+        return rerank(query, fused, top_k)
 
     def get_status(self):
         return {"is_ready": self.is_ready, "rag_available": True,

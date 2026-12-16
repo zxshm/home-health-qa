@@ -299,7 +299,12 @@
           <view wx:if="{{item.evidence === 'insufficient'}}" class="agent-step failed">知识库未找到足够依据。</view>
           <view wx:if="{{item.evidence === 'invalid'}}" class="agent-step failed">引用编号核对失败，请核对原文。</view>
           <view wx:if="{{item.references && item.references.length}}" class="agent-refs">
-            <text>{{item.evidence === 'numbered' ? '本轮资料 · 引用编号已核对' : '检索候选 · 请核对原文'}}</text>
+            <text wx:if="{{item.evidence === 'comparison'}}">陈述核对 · 请对照资料原文</text>
+            <text wx:elif="{{item.evidence === 'excerpt'}}">内置资料原文 · 未调用模型</text>
+            <text wx:elif="{{item.evidence === 'reviewed'}}">已对照资料 · 展示原文，仍需自行核实</text>
+            <text wx:elif="{{item.evidence === 'partial'}}">仅部分内容有依据 · 展示对应原文</text>
+            <text wx:elif="{{item.evidence === 'review_failed'}}">核验未完成 · 以下仅为检索候选</text>
+            <text wx:else>{{item.evidence === 'numbered' ? '本轮资料 · 引用编号已核对' : '检索候选 · 请核对原文'}}</text>
             <view wx:for="{{item.references}}" wx:for-item="ref" wx:for-index="refIndex" wx:key="question"
               bindtap="copyReference" data-url="{{ref.url}}" class="agent-ref">
               [{{refIndex + 1}}] {{ref.question}} · {{ref.source}} {{ref.url ? '复制链接' : ''}}

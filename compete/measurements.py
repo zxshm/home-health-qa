@@ -18,8 +18,10 @@ FIRST = re.compile(r"(?:上次|前次|之前|上回|上月|原来|去年|先前|
 LAST = re.compile(r"(?:这次|本次|当前|最新|今天|现在|此次|本月|今年|这回)")
 ORDER = re.compile(FIRST.pattern + "|" + LAST.pattern)
 TRANSITION = re.compile(r"从.+(?:到|变为|降至|升至)|→|->")
-PERSON = re.compile(r"妈妈|爸爸|父亲|母亲|哥哥|姐姐|儿子|女儿|弟弟|妹妹|朋友|同事|孩子|他(?:的|是)|她(?:的|是)")
-CONDITIONS = re.compile(r"餐后|空腹|饭后|餐前|饭前|随机")
+FAMILY = re.compile(r"妈妈|爸爸|父亲|母亲|哥哥|姐姐|儿子|女儿|弟弟|妹妹|孩子|爷爷|奶奶|丈夫|妻子")
+PERSON = re.compile(r"朋友|同事|同学|室友|舍友|他(?:的|是|身高|体重)|她(?:的|是|身高|体重)|另一个人|别人|两个人")
+CONDITIONS = re.compile(r"(餐后|空腹|饭后|餐前|饭前|随机)\s*(?:(\d+(?:\.\d+)?|[一二两三四五六七八九十半])\s*(个?小时|分钟))?")
+DATE = re.compile(r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)")
 
 
 def readings(message):
@@ -35,7 +37,9 @@ def readings(message):
         if re.search(r"[<≤≥\-+~/>]\s*$|(?<![升降])至\s*$|参考(?:范围|区间|值)?[ :]*$|\d,\s*$", prefix.replace("->", "→")):
             previous_code = ""
             continue
-        label = [c for i, j, c in labels if j <= match.start() and i >= match.start()-len(prefix)]
+        # 不把上一句的任务名（如“请计算 BMI。”）当作本句第一个测量值的指标。
+        clause = re.split(r"[。！？;\n]", prefix)[-1]
+        label = [c for i, j, c in labels if j <= match.start() and i >= match.start()-len(clause)]
         num, unit = Decimal(match[1]), match[2]
         if unit in ("cm", "厘米", "m", "米"):
             code = "HEIGHT"
@@ -68,7 +72,15 @@ def readings(message):
 
 
 def check_person(message):
-    if PERSON.search(message):
+    relatives = list(FAMILY.finditer(message))
+    mixed = False
+    if relatives:
+        # 仅在首个数值前已指明同一位家人且没有其他归属时允许代算。
+        first = VALUE.search(normalize(message))
+        remainder = FAMILY.sub("", re.sub(r"(?:我|我的)(?=" + FAMILY.pattern + r")", "", message))
+        mixed = (len({m[0] for m in relatives}) != 1 or (first and first.start() < relatives[0].start())
+                 or re.search(r"本人|自己|我的|我(?:身高|体重|上次|本次|这次|是|有|的)|两位|分别|俩", remainder))
+    if mixed or PERSON.search(message):
         raise MeasurementError("请只提供同一个人的测量数据，并标明每次的指标和单位。")
 
 
@@ -91,6 +103,46 @@ def verify_bmi(message, args):
         raise MeasurementError("无法核对本次体重，请确认数值和单位。")
 
 
+def sampling_conditions(message):
+    tags = set()
+    numbers = dict(zip("一二两三四五六七八九十半", "1 2 2 3 4 5 6 7 8 9 10 0.5".split()))
+    for kind, amount, unit in CONDITIONS.findall(normalize(message)):
+        minutes = None
+        if amount:
+            minutes = Decimal(numbers.get(amount, amount)) * (60 if "小时" in unit else 1)
+        tags.add((kind.replace("饭", "餐"), minutes))
+    return tags
+
+
+def dated_order(message, code, matches):
+    """仅接受两个日期各自紧跟一条同项目读数，避免把其他日期当采样时间。"""
+    text = normalize(message)
+    # 同一任务可以同时比较两次测量值并建立未来提醒。提醒时间不属于测量日期。
+    dates = [d for d in DATE.finditer(text)
+             if not (re.match(r"\s+\d{2}:\d{2}", text[d.end():])
+                     and re.search(r"日历|待办|闹钟|提醒", text[max(0, d.start()-12):d.end()+20]))]
+    if not dates:
+        return matches
+    error = MeasurementError("请分别核实两次测量日期与对应数值。")
+    if len(dates) != 2 or VALUE.search(text[:dates[0].start()]):
+        raise error
+    try:
+        days = [date.fromisoformat(d[0]) for d in dates]
+    except ValueError:
+        raise error from None
+    if days[0] == days[1] or max(days) > date.today():
+        raise error
+    ordered = []
+    for i, (value, unit, rank) in enumerate(matches):
+        section = text[dates[i].end():dates[1].start() if i == 0 else len(text)]
+        local = [(n, u) for c, n, u, _ in readings(section) if c == code]
+        expected = -1 if days[i] < days[1-i] else 1
+        if local != [(value, unit)] or rank not in (0, expected):
+            raise error
+        ordered.append((value, unit, expected))
+    return ordered
+
+
 def verify_pair(message, args):
     check_person(message)
     previous = args["previous_code"].upper().strip()
@@ -102,11 +154,12 @@ def verify_pair(message, args):
         after = canonical_unit(current, args["current_unit"])
     except ValueError:
         raise MeasurementError("单位与指标不匹配，请核对原报告。") from None
-    if before != after or len(set(CONDITIONS.findall(message))) > 1:
+    if before != after or len(sampling_conditions(message)) > 1:
         raise MeasurementError("检测条件或单位不同，不能直接比较。")
     matches = [(n, u, rank) for code, n, u, rank in readings(message) if code == previous]
     if len(matches) != 2 or any(u != before for _, u, _ in matches):
         raise MeasurementError("请在一条消息中标明同一项目两次的数值和单位，例如上次 ALT 30 U/L，本次 ALT 32 U/L。")
+    matches = dated_order(message, previous, matches)
     if matches[0][2] == matches[1][2] != 0:
         raise MeasurementError("两次记录的先后顺序不清楚，请标明上次和本次。")
     if not any(r for _, _, r in matches) and not TRANSITION.search(message):

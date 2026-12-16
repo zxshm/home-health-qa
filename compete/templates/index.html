@@ -1377,16 +1377,20 @@
         }
 
         function showReferences(node, refs, evidence) {
-            if (evidence === 'insufficient' || evidence === 'invalid') {
+            if (evidence === 'insufficient' || evidence === 'invalid' || evidence === 'review_failed') {
                 const hint = document.createElement('div');
                 hint.className = 'evidence-note';
-                hint.textContent = evidence === 'invalid' ? '引用核对失败，以下仅为检索候选。' : '本轮知识库未找到足够依据。请核对原始资料。';
+                hint.textContent = evidence === 'review_failed' ? '核验未完成，未发布草稿。' : evidence === 'invalid' ? '引用核对失败，以下仅为检索候选。' : '本轮知识库未找到足够依据。请核对原始资料。';
                 node.appendChild(hint);
             }
             if (!refs || !refs.length) return;
             const panel = document.createElement('div');
             panel.className = 'agent-refs';
-            panel.textContent = evidence === 'numbered' ? '本轮资料 · 编号已核对，仍需确认内容' : '检索候选 · 不代表回答已获证实';
+            panel.textContent = evidence === 'comparison' ? '陈述核对 · 请对照资料原文' :
+                evidence === 'excerpt' ? '内置资料原文 · 未调用模型' :
+                evidence === 'reviewed' ? '已对照资料 · 展示原文，仍需自行核实' :
+                evidence === 'partial' ? '仅部分内容有依据 · 展示对应原文' :
+                evidence === 'numbered' ? '本轮资料 · 编号已核对，仍需确认内容' : '检索候选 · 不代表回答已获证实';
             refs.forEach((ref, i) => {
                 const link = ref.url && ref.url.startsWith('https://');
                 const item = document.createElement(link ? 'a' : 'span');
@@ -1480,6 +1484,7 @@
                                     return;
                                 }
 
+                                if (data.progress) contentDiv.textContent = data.progress;
                                 if (data.step) showAgentStep(contentDiv, data.step);
 
                                 if (data.content) {

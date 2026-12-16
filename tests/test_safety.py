@@ -119,6 +119,7 @@ class SafetyTests(unittest.TestCase):
             self.assertEqual(output, "资料")
             self.assertEqual(verify_citations(reply["content"], [None, None])[1], "invalid")
 
+    @patch.object(app, 'REVIEW_ENABLED', False)
     def test_unknown_reference_is_never_saved(self):
         with patch.object(app, "call_deepseek_api", return_value=ModelEvents("回答", "[9", "9]")):
             res = self.post_stream().get_data(as_text=True)
@@ -138,6 +139,7 @@ class SafetyTests(unittest.TestCase):
         self.assertEqual(json.loads(tools[0]["function"]["arguments"])["weight_kg"], 81)
         self.assertEqual(json.loads(tools[1]["function"]["arguments"]), {"query": "BMI"})
 
+    @patch.object(app, 'REVIEW_ENABLED', False)
     def test_interrupted_and_cancelled_stream(self):
         for source in (ModelEvents("没有尾帧", done=False), ModelEvents("<think>隐藏</think>"), ModelEvents("")):
             with patch.object(app, "call_deepseek_api", return_value=source):
@@ -164,7 +166,7 @@ class SafetyTests(unittest.TestCase):
 
     def test_empty_json_reply_does_not_commit(self):
         with patch.object(app, "call_deepseek_api", return_value="<think>只有思考"):
-            res = self.client.post("/api/qa", json={"question": "体重", "session_id": "stream"})
+            res = self.client.post("/api/qa", json={"question": "HbA1c", "session_id": "stream"})
             self.assertFalse(res.json["success"])
             self.assertFalse(self.history())
 

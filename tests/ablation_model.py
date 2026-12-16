@@ -61,7 +61,8 @@ def prepare(plain=False):
         trials.append(item)
 
     try:
-        with patch.object(rag, "rag_service", svc):
+        # 仅捕获原始生成请求。离线准备阶段严禁触发新的复核请求。
+        with patch.object(rag, "rag_service", svc), patch.object(app, "REVIEW_ENABLED", False, create=True):
             for config in QUESTIONS:
                 with variant(svc, FULL if config == "none" else config):
                     for i, row in enumerate(cases):

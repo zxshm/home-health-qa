@@ -9,13 +9,14 @@ import json
 import time
 import uuid
 from datetime import datetime
-from functools import partial
+from functools import lru_cache, partial
 from model_stream import consume
+from answer_review import DRAFT_RULE, answer_parts, compare_statement, is_statement, review_answer, separate_questions
 from flask import Flask, request, jsonify, render_template, Response, stream_with_context
 import requests
 
 from health_agent import AgentError, run_agent
-from evidence import INSUFFICIENT, as_reference, constraints, urgent_notice, verify_citations
+from evidence import INSUFFICIENT, as_reference, constraints, detail_required, urgent_notice, verify_citations
 from profiles import profiles, sessions, session_meta, medication_plans
 
 # 模型接口只从服务端环境读取。可选组件按需加载，避免首次启动就下载模型。
@@ -24,6 +25,8 @@ BASE_URL = os.getenv("LLM_BASE_URL", "").strip().rstrip("/")
 MODEL_ID = os.getenv("LLM_MODEL", "DeepSeek-R1-0528-Qwen3-8B").strip()
 RAG_ENABLED = os.getenv("ENABLE_RAG", "public") != "0"
 LOCAL_OCR_ENABLED = os.getenv("ENABLE_OCR", "0") == "1"
+# 核验只复用现有模型服务，不会将材料发送给新服务商。
+REVIEW_ENABLED = os.getenv("EVIDENCE_REVIEW", "auto").strip().lower() != "off"
 
 if RAG_ENABLED:
     from rag_service import get_rag_service, build_rag_prompt, search_knowledge_base
@@ -133,7 +136,7 @@ def call_deepseek_api(messages, stream=False):
     data = {
         "model": MODEL_ID,
         "messages": messages,
-        "temperature": 0.7,
+        "temperature": 0.1 if DRAFT_RULE in messages[0]["content"] else 0.7,
         "max_tokens": 2048,
         "stream": stream
     }
@@ -249,6 +252,7 @@ def health_check():
         "model_configured": bool(BASE_URL and MODEL_ID),
         "agent_mode": "agent",
         "rag_enabled": RAG_ENABLED,
+        "evidence_review": "auto" if RAG_ENABLED and REVIEW_ENABLED else "off",
         "rag_status": rag_status,
         "ocr_enabled": LOCAL_OCR_ENABLED,
         "ocr_status": ocr_status,
@@ -282,6 +286,23 @@ def agent_completion(messages, tools, timeout, stream=False):
     return choice["message"]
 
 
+def review_completion(messages, timeout):
+    if not BASE_URL or not MODEL_ID:
+        raise ValueError("尚未配置模型服务")
+    payload = dict(model=MODEL_ID, messages=messages, temperature=0, stream=False, max_tokens=512)
+    if MODEL_ID.lower().startswith("qwen"):
+        payload.update(enable_thinking=False, response_format={"type": "json_object"})
+    headers = {"Authorization": f"Bearer {API_KEY}"} if API_KEY else {}
+    with requests.post(f"{BASE_URL}/chat/completions", headers=headers, json=payload,
+                       timeout=timeout, allow_redirects=False) as response:
+        if response.status_code != 200:
+            raise ValueError("复核请求失败")
+        choice = response.json()["choices"][0]
+        if choice.get("finish_reason") != "stop":
+            raise ValueError("复核响应不完整")
+        return choice["message"]["content"]
+
+
 def agent_chat(data, stream=False):
     message = data.get("message")
     sid = data.get("session_id") or str(uuid.uuid4())
@@ -296,7 +317,8 @@ def agent_chat(data, stream=False):
     message = message.strip()
 
     fixed = urgent_notice(message)
-    checked = RAG_ENABLED and data.get('use_rag', True) is True and bool(constraints(message))
+    checked = (RAG_ENABLED and data.get("use_rag", True) is True
+               and (constraints(message) or (REVIEW_ENABLED and detail_required(message))))
     if not fixed and checked and not search_knowledge_base(message, top_k=3):
         fixed = INSUFFICIENT
     if not fixed and (not BASE_URL or not MODEL_ID):
@@ -309,7 +331,8 @@ def agent_chat(data, stream=False):
             if RAG_ENABLED and data.get("use_rag", True) is True and get_rag_service().is_ready:
                 search = search_knowledge_base
             model = partial(agent_completion, stream=True) if stream else agent_completion
-            iterator = run_agent(list(history), message, model, search) if not fixed else [
+            review = review_completion if REVIEW_ENABLED and search else None
+            iterator = run_agent(list(history), message, model, search, review) if not fixed else [
                 {"response": fixed, "evidence": "insufficient" if fixed == INSUFFICIENT else "urgent",
                  "draft": None, "references": [], "published": ""}
             ]
@@ -326,7 +349,7 @@ def agent_chat(data, stream=False):
                 add_to_session(sid, "user", message)
                 add_to_session(sid, "assistant", event["response"])
                 history[-1].update(steps=steps, draft=event["draft"], references=event["references"],
-                                   evidence=event["evidence"])
+                                   evidence=event["evidence"], review=event.get("review", {}))
                 if not stream:
                     event.pop("published", None)
                 yield {"success": True, "mode": "agent", "session_id": sid,
@@ -348,11 +371,19 @@ def agent_chat(data, stream=False):
                 if event["published"].strip() != event["response"]:
                     yield sse({"content": event["response"], "replace": bool(event["published"])})
                 event = {"done": True, "session_id": sid, "draft": event["draft"],
-                         "references": event["references"], "evidence": event["evidence"]}
+                         "references": event["references"], "evidence": event["evidence"],
+                         "review": event.get("review", {})}
             yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 
     return Response(stream_with_context(generate()), mimetype="text/event-stream",
                     headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+@lru_cache(maxsize=1)
+def public_answers():
+    """快捷回答只认内置资料的完整标题与原文，不能被自建索引的同名条目替换。"""
+    from rag_store import PUBLIC, load_docs
+    return {doc["question"].rstrip("？?"): as_reference(doc) for doc in load_docs(PUBLIC)}
 
 
 def _evidence_result(text, refs, retrieved):
@@ -381,44 +412,77 @@ def _chat(data, stream=False, fixed_mode=None):
         return jsonify(success=False, error="请切换到独立会话"), 409
     fixed = urgent_notice(message)
     retrieved = not fixed and RAG_ENABLED and data.get("use_rag", True) is True and get_rag_service().is_ready
-    enhanced, hits = build_rag_prompt(message, mode) if retrieved else (message, [])
+    direct = (public_answers().get(message.rstrip("？?"))
+              if REVIEW_ENABLED and retrieved and mode == "qa" and not history
+              and get_rag_service().builtin_only and get_rag_service().documents is None else None)
+    if direct:
+        enhanced, hits = message, [direct]
+        fixed = direct["answer"] + " [1]"
+    else:
+        enhanced, hits = build_rag_prompt(message, mode) if retrieved else (message, [])
     refs = [as_reference(hit) for hit in hits]
     # 本轮获得回复后再提交历史，避免失败、断流或取消留下孤立问题。
     messages = build_messages(SYSTEM_PROMPTS[mode], history + [{"role": "user", "content": message}], enhanced)
-    if not fixed and retrieved and not refs and mode == "qa" and constraints(message):
+    reviewing = bool(REVIEW_ENABLED and mode == "qa" and refs and not fixed)
+    comparing = reviewing and not history and is_statement(message)
+    questions = separate_questions(message) if reviewing and not history and not comparing else []
+    if reviewing:
+        messages[0]["content"] += "\n" + DRAFT_RULE
+    if not fixed and retrieved and not refs and mode == "qa" and (constraints(message) or REVIEW_ENABLED):
         fixed = INSUFFICIENT
-    if fixed:
+    if fixed and not direct:
         refs = []
         hits = []
     if retrieved and not refs:
         messages[0]["content"] += "\n本轮未找到直接资料。请说明局限，不要伪造引用。"
 
+    review = {}
+
     def save(text):
         if sessions.get(sid) is not history:
             raise ValueError("会话已被清空或编辑")
-        checked, status = _evidence_result(clean_think_tags(text), refs, retrieved)
-        if fixed and fixed != INSUFFICIENT:
+        if questions:
+            checked, status, info = answer_parts(questions, refs, review_completion)
+            review.update(info)
+        elif comparing:
+            checked, status, info = compare_statement(message, refs, review_completion)
+            review.update(info)
+        else:
+            checked, status = _evidence_result(clean_think_tags(text), refs, retrieved)
+            if reviewing and status != "invalid":
+                checked, status, info = review_answer(message, checked, refs, review_completion)
+                review.update(info)
+        if sessions.get(sid) is not history:
+            raise ValueError("会话已被清空或编辑")
+        if direct:
+            status = "excerpt"
+        elif fixed and fixed != INSUFFICIENT:
             status = "urgent"
         add_to_session(sid, "user", message)
         add_to_session(sid, "assistant", checked)
-        history[-1].update(references=refs, evidence=status)
+        history[-1].update(references=refs, evidence=status, review=review)
         return checked, status
 
     if not stream:
         try:
-            result, status = save(fixed or call_deepseek_api(messages))
+            result, status = save(None if comparing or questions else fixed or call_deepseek_api(messages))
             extra = dict(references=refs, rag_sources=hits, rag_used=True) if refs else {}
-            return jsonify(success=True, response=result, mode=mode, session_id=sid, evidence=status, **extra)
+            return jsonify(success=True, response=result, mode=mode, session_id=sid, evidence=status, review=review, **extra)
         except Exception:
             return jsonify(success=False, error=service_error()), 500
 
     def generate():
         try:
             published = ""
-            if fixed:
+            if comparing or questions:
+                yield sse({"progress": "正在逐项对照资料原文…"})
+                text = None
+            elif fixed:
                 text = fixed
             else:
-                parts = consume(call_deepseek_api(messages, stream=True), refs)
+                if reviewing:
+                    yield sse({"progress": "正在核对本轮资料，核验后显示回答…"})
+                parts = consume(call_deepseek_api(messages, stream=True), refs, publish=not reviewing)
                 try:
                     while True:
                         yield sse(next(parts))
@@ -429,12 +493,12 @@ def _chat(data, stream=False, fixed_mode=None):
                     published = done.value["published"]
                 finally:
                     parts.close()
-            if not text:
+            if not text and not (comparing or questions):
                 raise RuntimeError("模型返回空结果")
             text, status = save(text)
             if published.strip() != text:
                 yield sse({"content": text, "replace": bool(published)})
-            yield sse({"done": True, "session_id": sid, "references": refs, "evidence": status})
+            yield sse({"done": True, "session_id": sid, "references": refs, "evidence": status, "review": review})
         except Exception:
             yield sse({"error": service_error()})
 
