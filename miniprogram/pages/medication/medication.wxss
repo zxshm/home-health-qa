@@ -1,0 +1,1591 @@
+/* ==================== 用药建议和提醒页面样式 ==================== */
+
+/* ==================== 容器布局 ==================== */
+.container {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4f46e5 100%);
+}
+
+/* ==================== 顶部导航栏 ==================== */
+.nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 24rpx;
+  background: white;
+  border-bottom: 2rpx solid #e5e7eb;
+  border-top-left-radius: 40rpx;
+  border-top-right-radius: 40rpx;
+  min-height: 80rpx;
+  box-sizing: border-box;
+  width: 100%;
+  overflow: hidden;
+}
+
+.back-to-home-btn {
+  width: 140rpx !important;
+  min-width: 140rpx !important;
+  max-width: 140rpx !important;
+  height: 70rpx !important;
+  min-height: 70rpx !important;
+  max-height: 70rpx !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f3f4f6;
+  color: #4b5563;
+  border: none;
+  border-radius: 12rpx;
+  font-size: 26rpx;
+  flex-shrink: 0;
+  padding: 0 12rpx !important;
+  line-height: 1;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.back-to-home-btn::after {
+  border: none;
+}
+
+.menu-toggle-btn {
+  width: 140rpx !important;
+  min-width: 140rpx !important;
+  max-width: 140rpx !important;
+  height: 70rpx !important;
+  min-height: 70rpx !important;
+  max-height: 70rpx !important;
+  padding: 0 12rpx !important;
+  background: #f3f4f6;
+  border: none;
+  border-radius: 12rpx;
+  font-size: 26rpx;
+  color: #4b5563;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  flex-shrink: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.menu-toggle-btn::after {
+  border: none;
+}
+
+/* ==================== 页面内标签栏 ==================== */
+.tab-bar {
+  display: flex;
+  background: #f9fafb;
+  padding: 20rpx 30rpx;
+  gap: 16rpx;
+}
+
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: 20rpx 0;
+  transition: all 0.3s;
+  border-radius: 24rpx;
+  margin: 0;
+  background: white;
+  gap: 8rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.1);
+}
+
+.tab-item.active {
+  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+  color: white;
+}
+
+.tab-icon {
+  font-size: 32rpx;
+  margin-bottom: 0;
+}
+
+.tab-text {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.tab-item.active .tab-text {
+  color: white;
+}
+
+/* ==================== Tab内容区域 ==================== */
+.tab-content {
+  flex: 1;
+  padding: 0 30rpx 30rpx 30rpx;
+  box-sizing: border-box;
+  background: #f9fafb;
+}
+
+/* ==================== 药品查询 ==================== */
+.search-section {
+  margin-bottom: 30rpx;
+  background: white;
+  border-radius: 40rpx;
+  padding: 30rpx;
+  box-shadow: 0 20rpx 80rpx rgba(0, 0, 0, 0.2);
+}
+
+.search-box {
+  display: flex;
+  gap: 16rpx;
+}
+
+.search-input {
+  flex: 1;
+  padding: 24rpx 30rpx;
+  background: #f9fafb;
+  border: 4rpx solid #e5e7eb;
+  border-radius: 28rpx;
+  font-size: 28rpx;
+  color: #1f2937;
+}
+
+.search-btn {
+  padding: 0 40rpx;
+  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+  color: white;
+  border: none;
+  border-radius: 28rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 80rpx;
+  min-width: 120rpx;
+}
+
+.search-btn::after {
+  border: none;
+}
+
+.quick-search-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-top: 20rpx;
+}
+
+.quick-tag {
+  padding: 14rpx 28rpx;
+  background: #f9fafb;
+  border: 2rpx solid #e5e7eb;
+  border-radius: 40rpx;
+  font-size: 26rpx;
+  color: #4b5563;
+}
+
+/* ==================== 药品结果 ==================== */
+.medicine-result {
+  background: white;
+  border-radius: 40rpx;
+  padding: 30rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 20rpx 80rpx rgba(0, 0, 0, 0.2);
+}
+
+.result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24rpx;
+  padding-bottom: 20rpx;
+  border-bottom: 2rpx solid #e5e7eb;
+}
+
+.medicine-name {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.add-to-plan-btn {
+  padding: 16rpx 28rpx;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  border: none;
+  border-radius: 30rpx;
+  font-size: 26rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 60rpx;
+  min-width: 140rpx;
+}
+
+.add-to-plan-btn::after {
+  border: none;
+}
+
+.info-section {
+  margin-bottom: 24rpx;
+}
+
+.info-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #4f46e5;
+  margin-bottom: 12rpx;
+}
+
+.info-content {
+  font-size: 28rpx;
+  color: #4b5563;
+  line-height: 1.8;
+}
+
+.info-content.warning {
+  color: #f59e0b;
+  background: #fffbeb;
+  padding: 16rpx;
+  border-radius: 16rpx;
+}
+
+.info-content.danger {
+  color: #ef4444;
+  background: #fef2f2;
+  padding: 16rpx;
+  border-radius: 16rpx;
+}
+
+/* ==================== 用药计划 ==================== */
+.plans-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24rpx;
+  background: white;
+  border-radius: 40rpx;
+  padding: 30rpx;
+  box-shadow: 0 20rpx 80rpx rgba(0, 0, 0, 0.2);
+}
+
+.plans-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.add-plan-btn {
+  padding: 16rpx 28rpx;
+  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+  color: white;
+  border: none;
+  border-radius: 30rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 60rpx;
+  min-width: 140rpx;
+}
+
+.add-plan-btn::after {
+  border: none;
+}
+
+.plan-card {
+  background: white;
+  border-radius: 40rpx;
+  padding: 30rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 20rpx 80rpx rgba(0, 0, 0, 0.2);
+}
+
+.plan-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 2rpx solid #e5e7eb;
+}
+
+.plan-title-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.plan-name {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.plan-status {
+  font-size: 22rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 20rpx;
+}
+
+.plan-status.active {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.plan-status.finished {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.plan-actions {
+  display: flex;
+  gap: 16rpx;
+}
+
+.action-btn {
+  font-size: 28rpx;
+  padding: 8rpx;
+}
+
+.plan-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20rpx;
+  margin-bottom: 20rpx;
+}
+
+.detail-item {
+  font-size: 26rpx;
+  color: #4b5563;
+  background: #f9fafb;
+  padding: 12rpx 20rpx;
+  border-radius: 12rpx;
+}
+
+.detail-label {
+  color: #9ca3af;
+}
+
+.detail-value {
+  color: #1f2937;
+  font-weight: 500;
+}
+
+.plan-progress {
+  margin-bottom: 20rpx;
+  background: #f9fafb;
+  padding: 20rpx;
+  border-radius: 16rpx;
+}
+
+.progress-bar {
+  height: 12rpx;
+  background: #e5e7eb;
+  border-radius: 6rpx;
+  overflow: hidden;
+  margin-bottom: 8rpx;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+  border-radius: 6rpx;
+  transition: width 0.3s;
+}
+
+.progress-text {
+  font-size: 24rpx;
+  color: #6b7280;
+}
+
+.plan-reminder-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 16rpx;
+  border-top: 2rpx solid #e5e7eb;
+}
+
+.reminder-label {
+  font-size: 28rpx;
+  color: #4b5563;
+}
+
+/* ==================== 今日日程 ==================== */
+.schedule-top-row {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+}
+
+.schedule-header {
+  flex: 1;
+  text-align: center;
+  background: white;
+  border-radius: 40rpx;
+  padding: 20rpx 16rpx;
+  box-shadow: 0 20rpx 80rpx rgba(0, 0, 0, 0.2);
+  margin-bottom: 0;
+}
+
+.schedule-date {
+  display: block;
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #1f2937;
+  margin-bottom: 8rpx;
+}
+
+.schedule-summary {
+  font-size: 26rpx;
+  color: #6b7280;
+}
+
+.schedule-progress-card {
+  flex: 1;
+  background: white;
+  border-radius: 40rpx;
+  padding: 12rpx 20rpx;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 0;
+  box-shadow: 0 20rpx 80rpx rgba(0, 0, 0, 0.2);
+}
+
+.progress-circle {
+  text-align: center;
+}
+
+.progress-number {
+  display: block;
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #10b981;
+  margin-bottom: 2rpx;
+}
+
+.progress-label {
+  font-size: 20rpx;
+  color: #6b7280;
+}
+
+.schedule-item {
+  display: flex;
+  align-items: center;
+  background: white;
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+  gap: 20rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.1);
+}
+
+.schedule-item.taken {
+  opacity: 0.6;
+  background: #f0fdf4;
+}
+
+.schedule-item.missed {
+  background: #fef2f2;
+}
+
+.schedule-time {
+  text-align: center;
+  min-width: 100rpx;
+}
+
+.time-value {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.time-period {
+  font-size: 22rpx;
+  color: #6b7280;
+}
+
+.schedule-info {
+  flex: 1;
+}
+
+.schedule-name {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 4rpx;
+}
+
+.schedule-dose {
+  font-size: 26rpx;
+  color: #6b7280;
+}
+
+.schedule-action {
+  min-width: 140rpx;
+}
+
+.taken-badge {
+  background: #dcfce7;
+  color: #16a34a;
+  padding: 12rpx 20rpx;
+  border-radius: 20rpx;
+  font-size: 24rpx;
+  text-align: center;
+}
+
+.taken-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4rpx;
+}
+
+.taken-time-text {
+  font-size: 22rpx;
+  color: #6b7280;
+}
+
+.undo-take-btn {
+  font-size: 22rpx;
+  color: #4f46e5;
+  padding: 4rpx 8rpx;
+}
+
+.take-btn {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  border: none;
+  border-radius: 30rpx;
+  padding: 16rpx 24rpx;
+  font-size: 26rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 60rpx;
+  min-width: 120rpx;
+}
+
+.take-btn::after {
+  border: none;
+}
+
+.supplement-btn {
+  background: #f59e0b;
+  color: white;
+  border: none;
+  border-radius: 30rpx;
+  padding: 16rpx 24rpx;
+  font-size: 26rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 60rpx;
+  min-width: 100rpx;
+}
+
+.supplement-btn::after {
+  border: none;
+}
+
+.missed-alert {
+  background: white;
+  border: 2rpx solid #fecaca;
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin-top: 20rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.1);
+}
+
+.alert-header {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 12rpx;
+}
+
+.alert-icon {
+  font-size: 32rpx;
+}
+
+.alert-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #dc2626;
+}
+
+.alert-text {
+  font-size: 26rpx;
+  color: #991b1b;
+  margin-bottom: 16rpx;
+}
+
+.view-missed-btn {
+  background: #dc2626;
+  color: white;
+  border: none;
+  border-radius: 20rpx;
+  font-size: 26rpx;
+  padding: 16rpx 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 60rpx;
+  min-width: 140rpx;
+}
+
+.view-missed-btn::after {
+  border: none;
+}
+
+/* ==================== 空状态 ==================== */
+.empty-state {
+  text-align: center;
+  padding: 60rpx 0;
+  background: white;
+  border-radius: 40rpx;
+  box-shadow: 0 20rpx 80rpx rgba(0, 0, 0, 0.2);
+}
+
+.empty-icon {
+  font-size: 80rpx;
+  display: block;
+  margin-bottom: 20rpx;
+}
+
+.empty-text {
+  font-size: 32rpx;
+  color: #1f2937;
+  margin-bottom: 8rpx;
+}
+
+.empty-hint {
+  font-size: 26rpx;
+  color: #6b7280;
+}
+
+/* ==================== 合规提示 ==================== */
+.compliance-tip {
+  display: flex;
+  gap: 12rpx;
+  padding: 20rpx;
+  background: #fef3c7;
+  border-radius: 16rpx;
+  margin-top: 20rpx;
+}
+
+.tip-icon {
+  font-size: 28rpx;
+  flex-shrink: 0;
+}
+
+.tip-text {
+  font-size: 24rpx;
+  color: #92400e;
+  line-height: 1.6;
+}
+
+/* ==================== 加载状态 ==================== */
+.loading-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 60rpx;
+  background: white;
+  border-radius: 40rpx;
+  box-shadow: 0 20rpx 80rpx rgba(0, 0, 0, 0.2);
+}
+
+.loading-spinner {
+  width: 60rpx;
+  height: 60rpx;
+  border: 4rpx solid #e5e7eb;
+  border-top: 4rpx solid #4f46e5;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 20rpx;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* ==================== 弹窗基础 ==================== */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s;
+}
+
+.modal-overlay.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.modal-content {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  background: white;
+  border-radius: 40rpx 40rpx 0 0;
+  z-index: 1001;
+  transform: translateY(100%);
+  transition: transform 0.3s;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+}
+
+.modal-content.show {
+  transform: translateY(0);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 30rpx 40rpx;
+  border-bottom: 2rpx solid #e5e7eb;
+  flex-shrink: 0;
+}
+
+.modal-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.modal-close {
+  font-size: 32rpx;
+  color: #6b7280;
+  padding: 8rpx;
+  width: 40rpx;
+  height: 40rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f3f4f6;
+  border-radius: 8rpx;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.modal-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 30rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.modal-footer {
+  display: flex;
+  gap: 20rpx;
+  padding: 20rpx 30rpx;
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  border-top: 2rpx solid #e5e7eb;
+  flex-shrink: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.cancel-btn {
+  flex: 1;
+  padding: 24rpx;
+  background: #f3f4f6;
+  color: #4b5563;
+  border: none;
+  border-radius: 16rpx;
+  font-size: 30rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 80rpx;
+}
+
+.cancel-btn::after {
+  border: none;
+}
+
+.confirm-btn {
+  flex: 1;
+  padding: 24rpx;
+  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+  color: white;
+  border: none;
+  border-radius: 16rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 80rpx;
+}
+
+.confirm-btn::after {
+  border: none;
+}
+
+/* ==================== 重构后的表单样式 ==================== */
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 28rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.form-item {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.form-label-row {
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+}
+
+.form-label {
+  font-size: 28rpx;
+  color: #374151;
+  font-weight: 600;
+}
+
+.form-required {
+  font-size: 28rpx;
+  color: #ef4444;
+  font-weight: 700;
+}
+
+.form-hint {
+  font-size: 24rpx;
+  color: #9ca3af;
+  font-weight: 400;
+}
+
+.form-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 24rpx 28rpx;
+  border: 3rpx solid #e5e7eb;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  background: #f9fafb;
+  color: #1f2937;
+  transition: border-color 0.2s;
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+}
+
+.form-input:focus {
+  border-color: #4f46e5;
+  background: white;
+}
+
+.form-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 20rpx 24rpx;
+  border: 3rpx solid #e5e7eb;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  background: #f9fafb;
+  color: #1f2937;
+  min-height: 120rpx;
+  transition: border-color 0.2s;
+}
+
+.char-count {
+  font-size: 22rpx;
+  color: #9ca3af;
+  text-align: right;
+}
+
+/* ==================== 剂量行 ==================== */
+.dose-row {
+  display: flex;
+  gap: 16rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.dose-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.unit-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  padding: 20rpx 24rpx;
+  border: 3rpx solid #e5e7eb;
+  border-radius: 16rpx;
+  background: #f9fafb;
+  min-width: 160rpx;
+  height: 80rpx;
+  box-sizing: border-box;
+}
+
+.unit-text {
+  font-size: 28rpx;
+  color: #1f2937;
+}
+
+.unit-arrow {
+  font-size: 20rpx;
+  color: #9ca3af;
+}
+
+/* ==================== 用药周期行 ==================== */
+.cycle-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.cycle-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ==================== 日期选择器 ==================== */
+.picker-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 20rpx 24rpx;
+  border: 3rpx solid #e5e7eb;
+  border-radius: 16rpx;
+  background: #f9fafb;
+}
+
+.picker-text {
+  font-size: 28rpx;
+  color: #1f2937;
+}
+
+.picker-arrow {
+  font-size: 20rpx;
+  color: #9ca3af;
+}
+
+/* ==================== 服药时间网格 ==================== */
+.time-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.time-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20rpx 8rpx;
+  background: #f9fafb;
+  border: 3rpx solid #e5e7eb;
+  border-radius: 16rpx;
+  position: relative;
+  transition: all 0.2s;
+  min-height: 120rpx;
+  box-sizing: border-box;
+}
+
+.time-card.selected {
+  background: rgba(79, 70, 229, 0.06);
+  border-color: #4f46e5;
+  box-shadow: 0 4rpx 16rpx rgba(79, 70, 229, 0.15);
+}
+
+.time-card-icon {
+  font-size: 32rpx;
+  margin-bottom: 6rpx;
+}
+
+.time-card-label {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.time-card-desc {
+  font-size: 20rpx;
+  color: #9ca3af;
+  margin-top: 2rpx;
+}
+
+.time-card-check {
+  position: absolute;
+  top: 8rpx;
+  right: 8rpx;
+  width: 32rpx;
+  height: 32rpx;
+  background: #4f46e5;
+  color: white;
+  border-radius: 50%;
+  font-size: 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* ==================== 服用时机选择 ==================== */
+.relation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.relation-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 20rpx;
+  background: #f9fafb;
+  border-radius: 12rpx;
+  border: 2rpx solid #e5e7eb;
+}
+
+.relation-left {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.relation-icon {
+  font-size: 28rpx;
+}
+
+.relation-name {
+  font-size: 28rpx;
+  color: #1f2937;
+  font-weight: 500;
+}
+
+.relation-btns {
+  display: flex;
+  gap: 12rpx;
+}
+
+.relation-btn {
+  padding: 10rpx 28rpx;
+  font-size: 26rpx;
+  border-radius: 20rpx;
+  background: white;
+  border: 2rpx solid #e5e7eb;
+  color: #6b7280;
+  transition: all 0.2s;
+}
+
+.relation-btn.active {
+  background: #4f46e5;
+  color: white;
+  border-color: #4f46e5;
+}
+
+.relation-tag {
+  padding: 10rpx 20rpx;
+  font-size: 24rpx;
+  background: #ede9fe;
+  color: #4f46e5;
+  border-radius: 20rpx;
+  font-weight: 500;
+}
+
+/* ==================== 自定义时间 ==================== */
+.custom-time-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.custom-time-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.custom-time-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  min-width: 0;
+  padding: 20rpx 24rpx;
+  border: 3rpx solid #e5e7eb;
+  border-radius: 16rpx;
+  background: #f9fafb;
+  box-sizing: border-box;
+}
+
+.custom-time-value {
+  font-size: 28rpx;
+  color: #1f2937;
+}
+
+.custom-time-arrow {
+  font-size: 20rpx;
+  color: #9ca3af;
+}
+
+.remove-time-btn {
+  padding: 12rpx 16rpx;
+  color: #ef4444;
+  font-size: 28rpx;
+  flex-shrink: 0;
+}
+
+.add-time-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  padding: 20rpx;
+  background: #f3f4f6;
+  border: 3rpx dashed #d1d5db;
+  border-radius: 16rpx;
+  font-size: 26rpx;
+  color: #6b7280;
+}
+
+.add-time-btn::after {
+  border: none;
+}
+
+.add-time-icon {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #4f46e5;
+}
+
+.add-time-text {
+  font-size: 26rpx;
+  color: #6b7280;
+}
+
+/* ==================== 菜单弹窗 ==================== */
+.menu-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s;
+}
+
+.menu-overlay.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.menu-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.9);
+  background: white;
+  border-radius: 32rpx;
+  width: 90%;
+  max-width: 600rpx;
+  z-index: 1001;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s;
+  overflow: hidden;
+  box-shadow: 0 20rpx 60rpx rgba(0, 0, 0, 0.3);
+}
+
+.menu-popup.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.menu-popup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 30rpx 40rpx;
+  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+}
+
+.menu-popup-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: white;
+}
+
+.menu-popup-close {
+  font-size: 32rpx;
+  color: white;
+  padding: 8rpx;
+  width: 40rpx;
+  height: 40rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 8rpx;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.menu-popup-list {
+  padding: 20rpx;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.menu-popup-item {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  padding: 30rpx 20rpx;
+  border-radius: 20rpx;
+  margin-bottom: 12rpx;
+  background: #f9fafb;
+  transition: all 0.3s;
+}
+
+.menu-popup-item:active {
+  transform: scale(0.98);
+}
+
+.menu-popup-item.active {
+  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+  box-shadow: 0 4rpx 20rpx rgba(79, 70, 229, 0.4);
+}
+
+.menu-popup-icon {
+  font-size: 56rpx;
+  flex-shrink: 0;
+}
+
+.menu-popup-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.menu-popup-name {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.menu-popup-item.active .menu-popup-name {
+  color: white;
+}
+
+.menu-popup-desc {
+  font-size: 24rpx;
+  color: #6b7280;
+}
+
+.menu-popup-item.active .menu-popup-desc {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* ==================== 表单提示 ==================== */
+.form-tip {
+  font-size: 22rpx;
+  color: #9ca3af;
+  margin-top: 8rpx;
+}
+
+/* ==================== 日历添加确认弹窗 ==================== */
+.calendar-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 999;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s;
+}
+
+.calendar-modal-overlay.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.calendar-modal-content {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.9);
+  width: 88%;
+  max-width: 650rpx;
+  background: white;
+  border-radius: 24rpx;
+  box-shadow: 0 20rpx 40rpx rgba(0, 0, 0, 0.2);
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s;
+  display: flex;
+  flex-direction: column;
+  max-height: 75vh;
+  overflow: hidden;
+}
+
+.calendar-modal-content.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.calendar-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24rpx 30rpx;
+  border-bottom: 1rpx solid #e5e7eb;
+  flex-shrink: 0;
+}
+
+.calendar-modal-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #1f2937;
+}
+
+.calendar-modal-close {
+  width: 50rpx;
+  height: 50rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f3f4f6;
+  border-radius: 50%;
+  font-size: 28rpx;
+  color: #6b7280;
+}
+
+.calendar-modal-body {
+  padding: 30rpx;
+  overflow-y: auto;
+  flex: 1;
+  max-height: calc(75vh - 200rpx);
+  box-sizing: border-box;
+}
+
+.calendar-progress-info {
+  margin-bottom: 30rpx;
+}
+
+.calendar-progress-text {
+  font-size: 28rpx;
+  color: #374151;
+  font-weight: 500;
+  display: block;
+  margin-bottom: 12rpx;
+}
+
+.calendar-progress-bar {
+  width: 100%;
+  height: 16rpx;
+  background: #e5e7eb;
+  border-radius: 8rpx;
+  overflow: hidden;
+}
+
+.calendar-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981, #059669);
+  transition: width 0.3s;
+}
+
+.calendar-next-event {
+  margin-bottom: 30rpx;
+}
+
+.calendar-event-label {
+  font-size: 24rpx;
+  color: #6b7280;
+  margin-bottom: 12rpx;
+}
+
+.calendar-event-card {
+  background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+  border: 2rpx solid #bae6fd;
+  border-radius: 16rpx;
+  padding: 20rpx;
+  box-sizing: border-box;
+}
+
+.event-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 16rpx;
+}
+
+.event-icon {
+  font-size: 32rpx;
+}
+
+.event-name {
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #0c4a6e;
+}
+
+.event-detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.event-detail {
+  font-size: 26rpx;
+  color: #475569;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.calendar-tap-hint {
+  text-align: center;
+  padding: 20rpx;
+  background: #fef3c7;
+  border-radius: 12rpx;
+}
+
+.tap-hint-text {
+  font-size: 24rpx;
+  color: #b45309;
+  font-weight: 500;
+}
+
+.calendar-modal-footer {
+  display: flex;
+  gap: 20rpx;
+  padding: 24rpx 30rpx;
+  border-top: 1rpx solid #e5e7eb;
+  flex-shrink: 0;
+}
+
+.calendar-skip-btn {
+  flex: 1;
+  background: #f3f4f6;
+  color: #6b7280;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  padding: 0;
+  margin: 0;
+  height: 80rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  box-shadow: none;
+}
+
+.calendar-skip-btn::after {
+  border: none;
+}
+
+.calendar-add-btn {
+  flex: 2;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+  border-radius: 12rpx;
+  font-size: 30rpx;
+  font-weight: bold;
+  padding: 0;
+  margin: 0;
+  height: 80rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  box-shadow: 0 4rpx 12rpx rgba(16, 185, 129, 0.3);
+}
+
+.calendar-add-btn::after {
+  border: none;
+}
+
+/* ==================== 状态栏 ==================== */
+.status-bar {
+  padding: 20rpx 30rpx;
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  background: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 24rpx;
+  color: #6b7280;
+  border-top: 2rpx solid #e5e7eb;
+  border-bottom-left-radius: 40rpx;
+  border-bottom-right-radius: 40rpx;
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.status-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #10b981;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}

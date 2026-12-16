@@ -1,0 +1,66 @@
+<!--首页 - 复刻index.html侧边栏风格-->
+<view class="container">
+  <!-- 侧边栏卡片 -->
+  <view class="sidebar-card">
+    <!-- 侧边栏头部 -->
+    <view class="sidebar-header">
+      <view class="sidebar-title">
+        <text>🏥</text>
+        <text>医疗AI助手</text>
+      </view>
+    </view>
+
+    <!-- 菜单网格 -->
+    <view class="menu-grid">
+      <view class="menu-item" bindtap="goToChat" data-mode="triage">
+        <text class="menu-icon">🤒</text>
+        <text class="menu-text">智能预问诊</text>
+      </view>
+
+      <view class="menu-item" bindtap="goToChat" data-mode="qa">
+        <text class="menu-icon">📚</text>
+        <text class="menu-text">医学科普</text>
+      </view>
+
+      <view class="menu-item" bindtap="goToChat" data-mode="report">
+        <text class="menu-icon">📋</text>
+        <text class="menu-text">检查报告</text>
+      </view>
+
+      <view class="menu-item" bindtap="goToChat" data-mode="medicine">
+        <text class="menu-icon">💊</text>
+        <text class="menu-text">用药建议和提醒</text>
+      </view>
+
+      <view class="menu-item" bindtap="goToChat" data-mode="hospital">
+        <text class="menu-icon">🏥</text>
+        <text class="menu-text">医院咨询</text>
+      </view>
+
+      <view class="menu-item" bindtap="goToChat" data-mode="health">
+        <text class="menu-icon">📊</text>
+        <text class="menu-text">健康管理</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 提示卡片 -->
+  <view class="tip-card">
+    <view class="tip-header">
+      <text class="tip-icon">⚠️</text>
+      <text class="tip-title">重要提示</text>
+    </view>
+    <view class="tip-content">
+      AI仅提供健康咨询和参考建议，不能替代专业医生的诊断。如有不适请及时就医。
+    </view>
+  </view>
+</view>
+
+<!-- 底部状态栏 -->
+<view class="status-bar">
+  <view class="status-item">
+    <view class="status-dot"></view>
+    <text>AI服务已就绪</text>
+  </view>
+  <text>Powered by DeepSeek-R1</text>
+</view>

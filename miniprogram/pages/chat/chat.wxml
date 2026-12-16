@@ -1,0 +1,483 @@
+<view class="container">
+  <view class="action-bar" wx:if="{{chatStarted}}">
+    <button class="action-btn" bindtap="clearChat">
+      清除对话记录
+    </button>
+    <button class="action-btn primary" bindtap="switchToForm">
+      重新提问表单
+    </button>
+    <button class="action-btn" bindtap="toggleMenu">
+      切换功能
+    </button>
+  </view>
+
+  <!-- 顶部导航栏（初始状态） -->
+  <view class="nav-bar" wx:if="{{!chatStarted}}">
+    <button class="back-to-home-btn" bindtap="goToHome">
+      主页
+    </button>
+    <button class="menu-toggle-btn" bindtap="toggleMenu">
+      切换功能
+    </button>
+  </view>
+
+  <scroll-view
+    class="main-scroll"
+    scroll-y
+    scroll-into-view="{{scrollToView}}"
+    scroll-with-animation
+  >
+    <view class="init-panel" wx:if="{{!chatStarted}}">
+      <view class="panel-header">
+        <text class="panel-title">{{formConfig.title}}</text>
+        <text class="panel-subtitle">{{formConfig.subtitle}}</text>
+      </view>
+
+      <view class="form-content">
+        <block wx:for="{{formConfig.fields}}" wx:key="id">
+          <view wx:if="{{item.type === 'reportType'}}" class="report-type-selector">
+            <view
+              wx:for="{{item.options}}"
+              wx:for-item="opt"
+              wx:key="value"
+              class="report-type-btn {{reportType === opt.value ? 'active' : ''}}"
+              bindtap="selectReportType"
+              data-type="{{opt.value}}"
+            >
+              <text class="report-icon">{{opt.icon}}</text>
+              <text class="report-label">{{opt.label}}</text>
+              <text class="report-desc">{{opt.desc}}</text>
+            </view>
+          </view>
+
+          <!-- 图片上传组件 -->
+          <view wx:elif="{{item.type === 'imageUpload'}}" class="form-group">
+            <view class="form-group-label">{{item.label}}</view>
+            <view class="image-upload-area">
+              <view class="upload-btns">
+                <button class="upload-btn camera" bindtap="chooseImage" data-source="camera">
+                  <text class="upload-icon">📷</text>
+                  <text class="upload-text">拍照</text>
+                </button>
+                <button class="upload-btn album" bindtap="chooseImage" data-source="album">
+                  <text class="upload-icon">🖼️</text>
+                  <text class="upload-text">相册</text>
+                </button>
+              </view>
+              <view wx:if="{{reportImage}}" class="image-preview">
+                <image src="{{reportImage}}" mode="aspectFit" class="preview-img" />
+                <view class="remove-image" bindtap="removeImage">✕</view>
+              </view>
+              <view wx:if="{{ocrLoading}}" class="ocr-loading">
+                <view class="loading-spinner small"></view>
+                <text>正在识别报告内容...</text>
+              </view>
+            </view>
+          </view>
+
+          <view wx:elif="{{item.type === 'formRow'}}" class="form-row">
+            <view class="form-group" wx:for="{{item.fields}}" wx:for-item="field" wx:key="id">
+              <view class="form-group-label">{{field.label}}</view>
+              <input
+                wx:if="{{field.type === 'input'}}"
+                class="input-field"
+                type="text"
+                placeholder="{{field.placeholder}}"
+                value="{{formData[field.id]}}"
+                bindinput="onFieldInput"
+                data-field-id="{{field.id}}"
+              />
+              <picker
+                wx:elif="{{field.type === 'select'}}"
+                mode="selector"
+                range="{{field.options}}"
+                value="{{formData[field.id] ? field.options.indexOf(formData[field.id]) : 0}}"
+                bindchange="onPickerChange"
+                data-field-id="{{field.id}}"
+              >
+                <view class="picker-field">
+                  {{formData[field.id] || field.options[0] || '请选择'}}
+                </view>
+              </picker>
+            </view>
+          </view>
+
+          <view wx:else class="form-group" style="{{item.style}}">
+            <view class="form-group-label">{{item.label}}</view>
+
+            <!-- 快速模板按钮 -->
+            <view wx:if="{{item.quickTags}}" class="quick-tags">
+              <view
+                wx:for="{{item.quickTags}}"
+                wx:for-item="tag"
+                wx:key="*this"
+                class="quick-tag"
+                bindtap="applyTemplate"
+                data-field-id="{{item.id}}"
+                data-template="{{tag}}"
+              >
+                {{tag}}
+              </view>
+            </view>
+
+            <input
+              wx:if="{{item.type === 'input'}}"
+              class="input-field"
+              type="text"
+              placeholder="{{item.placeholder}}"
+              value="{{formData[item.id]}}"
+              bindinput="onFieldInput"
+              data-field-id="{{item.id}}"
+            />
+
+            <textarea
+              wx:elif="{{item.type === 'textarea'}}"
+              class="textarea-field"
+              placeholder="{{item.placeholder}}"
+              value="{{formData[item.id]}}"
+              bindinput="onFieldInput"
+              data-field-id="{{item.id}}"
+              auto-height
+              maxlength="2000"
+            />
+
+            <!-- 药品搜索组件 -->
+            <view wx:elif="{{item.type === 'medicineSearch'}}" class="medicine-search">
+              <view class="search-input-row">
+                <input
+                  class="input-field medicine-input"
+                  placeholder="{{item.placeholder}}"
+                  value="{{formData[item.id]}}"
+                  bindinput="onFieldInput"
+                  data-field-id="{{item.id}}"
+                />
+                <button class="camera-btn" bindtap="scanMedicine">
+                  <text class="camera-icon">📷</text>
+                </button>
+              </view>
+            </view>
+
+            <!-- 功能选择器 -->
+            <view wx:elif="{{item.type === 'functionSelector'}}" class="function-selector">
+              <view
+                wx:for="{{item.options}}"
+                wx:for-item="opt"
+                wx:key="value"
+                class="function-btn {{medicineFunction === opt.value ? 'active' : ''}}"
+                bindtap="selectMedicineFunction"
+                data-value="{{opt.value}}"
+              >
+                <text class="function-icon">{{opt.icon}}</text>
+                <view class="function-text">
+                  <text class="function-name">{{opt.label}}</text>
+                  <text class="function-desc">{{opt.desc}}</text>
+                </view>
+              </view>
+            </view>
+
+            <picker
+              wx:elif="{{item.type === 'select'}}"
+              mode="selector"
+              range="{{item.options}}"
+              value="{{formData[item.id] ? item.options.indexOf(formData[item.id]) : 0}}"
+              bindchange="onPickerChange"
+              data-field-id="{{item.id}}"
+            >
+              <view class="picker-field">
+                {{formData[item.id] || item.options[0] || '请选择'}}
+              </view>
+            </picker>
+          </view>
+        </block>
+      </view>
+
+      <!-- 用药计划管理入口 -->
+      <view wx:if="{{mode === 'medicine'}}" class="medication-plan-entry">
+        <button class="plan-manage-btn" bindtap="showMedicationPlans">
+          <text class="plan-icon">📋</text>
+          <text>查看我的用药计划</text>
+        </button>
+      </view>
+
+      <view class="form-actions">
+        <button class="submit-btn" bindtap="submitForm">
+          {{formConfig.submitText}}
+        </button>
+        <button class="direct-chat-btn" bindtap="switchToChat">
+          💬 直接进入对话
+        </button>
+
+        <!-- 合规提示 -->
+        <view class="compliance-tip">
+          <text class="tip-icon">⚠️</text>
+          <text class="tip-text">AI建议仅供参考，不能替代专业医生的诊断和处方。如有不适请及时就医。</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="chat-messages" wx:else>
+      <view
+        wx:for="{{messages}}"
+        wx:key="index"
+        class="message {{item.role}}"
+        id="msg-{{index}}"
+      >
+        <view class="message-avatar">
+          {{item.role === 'user' ? '👤' : '🏥'}}
+        </view>
+        <view class="message-content">
+          <block wx:if="{{item.role === 'assistant' && item.formatted && item.formatted.length > 0}}">
+            <block wx:for="{{item.formatted}}" wx:key="index" wx:for-index="blockIdx" wx:for-item="block">
+              <view wx:if="{{block.type === 'text'}}" class="md-text">
+                <block wx:if="{{block.parts && block.parts.length > 0}}">
+                  <block wx:for="{{block.parts}}" wx:key="index" wx:for-index="partIdx" wx:for-item="part">
+                    <text wx:if="{{part.type === 'text'}}">{{part.content}}</text>
+                    <text wx:elif="{{part.type === 'strong'}}" class="md-strong">{{part.content}}</text>
+                    <text wx:elif="{{part.type === 'em'}}" class="md-em">{{part.content}}</text>
+                    <text wx:elif="{{part.type === 'code'}}" class="md-code">{{part.content}}</text>
+                  </block>
+                </block>
+                <block wx:else>{{block.content}}</block>
+              </view>
+
+              <view wx:elif="{{block.type === 'heading'}}" class="md-heading md-heading-{{block.level}}">
+                {{block.content}}
+              </view>
+
+              <view wx:elif="{{block.type === 'quote'}}" class="md-quote">
+                <block wx:if="{{block.parts && block.parts.length > 0}}">
+                  <block wx:for="{{block.parts}}" wx:key="index" wx:for-index="partIdx" wx:for-item="part">
+                    <text wx:if="{{part.type === 'text'}}">{{part.content}}</text>
+                    <text wx:elif="{{part.type === 'strong'}}" class="md-strong">{{part.content}}</text>
+                    <text wx:elif="{{part.type === 'em'}}" class="md-em">{{part.content}}</text>
+                    <text wx:elif="{{part.type === 'code'}}" class="md-code">{{part.content}}</text>
+                  </block>
+                </block>
+                <block wx:else>{{block.content}}</block>
+              </view>
+
+              <view wx:elif="{{block.type === 'list'}}" class="md-list">
+                <view class="md-list-item">
+                  <text wx:if="{{block.marker}}" class="md-list-marker">{{block.marker}}</text>
+                  <text wx:else class="md-list-marker">•</text>
+                  <view class="md-list-content">
+                    <block wx:if="{{block.parts && block.parts.length > 0}}">
+                      <block wx:for="{{block.parts}}" wx:key="index" wx:for-index="partIdx" wx:for-item="part">
+                        <text wx:if="{{part.type === 'text'}}">{{part.content}}</text>
+                        <text wx:elif="{{part.type === 'strong'}}" class="md-strong">{{part.content}}</text>
+                        <text wx:elif="{{part.type === 'em'}}" class="md-em">{{part.content}}</text>
+                        <text wx:elif="{{part.type === 'code'}}" class="md-code">{{part.content}}</text>
+                      </block>
+                    </block>
+                    <block wx:else>{{block.content}}</block>
+                  </view>
+                </view>
+              </view>
+
+              <view wx:elif="{{block.type === 'code'}}" class="md-pre">
+                {{block.content}}
+              </view>
+            </block>
+          </block>
+
+          <view wx:else class="md-text">{{item.content}}</view>
+        </view>
+      </view>
+
+      <view class="message assistant" wx:if="{{isLoading}}">
+        <view class="message-avatar">🏥</view>
+        <view class="message-content thinking-box">
+          <view class="thinking-header">
+            <text class="thinking-icon">🧠</text>
+            <text class="thinking-text">AI正在思考中</text>
+          </view>
+          <view class="thinking-dots">
+            <view class="thinking-dot"></view>
+            <view class="thinking-dot"></view>
+            <view class="thinking-dot"></view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="chat-input-area" wx:if="{{chatStarted}}">
+    <view class="input-wrapper">
+      <textarea
+        class="chat-input"
+        placeholder="请输入..."
+        value="{{inputText}}"
+        bindinput="onInput"
+        auto-height
+        maxlength="500"
+      ></textarea>
+      <button
+        class="send-btn {{!inputText || isLoading ? 'disabled' : ''}}"
+        bindtap="sendMessage"
+        disabled="{{!inputText || isLoading}}"
+      >
+        {{isLoading ? '发送中' : '发送'}}
+      </button>
+    </view>
+  </view>
+
+  <view class="status-bar" wx:if="{{!chatStarted}}">
+    <view class="status-item">
+      <view class="status-dot"></view>
+      <text>AI服务已就绪</text>
+    </view>
+    <view class="status-item">Powered by DeepSeek-R1</view>
+  </view>
+</view>
+
+
+<!-- 用药计划弹窗 -->
+<view class="medication-overlay {{showMedicationPlan ? 'show' : ''}}" bindtap="closeMedicationPlan"></view>
+<view class="medication-popup {{showMedicationPlan ? 'show' : ''}}">
+  <view class="medication-popup-header">
+    <text class="medication-popup-title">📋 我的用药计划</text>
+    <text class="medication-popup-close" bindtap="closeMedicationPlan">✕</text>
+  </view>
+
+  <scroll-view class="medication-list" scroll-y>
+    <view wx:if="{{medicationPlans.length === 0}}" class="empty-plans">
+      <text class="empty-icon">💊</text>
+      <text class="empty-text">暂无用药计划</text>
+      <text class="empty-hint">点击下方按钮添加新计划</text>
+    </view>
+
+    <view wx:for="{{medicationPlans}}" wx:key="id" class="plan-item">
+      <view class="plan-header">
+        <text class="plan-name">{{item.name}}</text>
+        <text class="plan-delete" bindtap="deleteMedicationPlan" data-id="{{item.id}}">🗑️</text>
+      </view>
+      <view class="plan-info">
+        <text class="plan-dose">剂量: {{item.dose}}</text>
+        <text class="plan-time">时间: {{item.times}}</text>
+        <text class="plan-cycle">周期: {{item.cycle}}</text>
+      </view>
+      <view class="plan-status">
+        <text class="plan-reminder {{item.reminder ? 'on' : 'off'}}">
+          {{item.reminder ? '🔔 提醒已开启' : '🔕 提醒已关闭'}}
+        </text>
+        <switch checked="{{item.reminder}}" bindchange="togglePlanReminder" data-id="{{item.id}}" />
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 添加用药计划表单 -->
+  <view class="add-plan-form">
+    <view class="form-title">添加新计划</view>
+
+    <view class="form-item">
+      <text class="form-label">药品名称</text>
+      <input class="form-input" placeholder="如：阿莫西林" value="{{newPlan.name}}" bindinput="onNewPlanInput" data-field="name" />
+    </view>
+
+    <view class="form-row-inline">
+      <view class="form-item half">
+        <text class="form-label">剂量</text>
+        <input class="form-input" placeholder="如：1片" value="{{newPlan.dose}}" bindinput="onNewPlanInput" data-field="dose" />
+      </view>
+      <view class="form-item half">
+        <text class="form-label">周期</text>
+        <input class="form-input" placeholder="如：7天" value="{{newPlan.cycle}}" bindinput="onNewPlanInput" data-field="cycle" />
+      </view>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">服药时间</text>
+      <view class="time-selector">
+        <view
+          wx:for="{{['早餐后', '午餐后', '晚餐后', '睡前', '空腹']}}"
+          wx:for-item="time"
+          wx:key="*this"
+          class="time-tag {{newPlan.times && newPlan.times.includes(time) ? 'selected' : ''}}"
+          bindtap="togglePlanTime"
+          data-time="{{time}}"
+        >
+          {{time}}
+        </view>
+      </view>
+    </view>
+
+    <button class="add-plan-btn" bindtap="saveMedicationPlan">添加计划</button>
+  </view>
+</view>
+
+<!-- 功能切换菜单 -->
+<view class="menu-overlay {{showMenu ? 'show' : ''}}" bindtap="closeMenu"></view>
+<view class="menu-popup {{showMenu ? 'show' : ''}}">
+  <view class="menu-popup-header">
+    <text class="menu-popup-title">选择功能</text>
+    <text class="menu-popup-close" bindtap="closeMenu">✕</text>
+  </view>
+  <view class="menu-popup-list">
+    <view
+      class="menu-popup-item {{mode === 'triage' ? 'active' : ''}}"
+      bindtap="switchToFunction"
+      data-mode="triage"
+    >
+      <text class="menu-popup-icon">🤒</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">智能预问诊</text>
+        <text class="menu-popup-desc">分析症状，提供诊疗建议</text>
+      </view>
+    </view>
+    <view
+      class="menu-popup-item {{mode === 'qa' ? 'active' : ''}}"
+      bindtap="switchToFunction"
+      data-mode="qa"
+    >
+      <text class="menu-popup-icon">📚</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">医学科普</text>
+        <text class="menu-popup-desc">了解医学知识，掌握健康之道</text>
+      </view>
+    </view>
+    <view
+      class="menu-popup-item {{mode === 'report' ? 'active' : ''}}"
+      bindtap="switchToFunction"
+      data-mode="report"
+    >
+      <text class="menu-popup-icon">📋</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">检查报告解读</text>
+        <text class="menu-popup-desc">分析检验和影像报告</text>
+      </view>
+    </view>
+    <view
+      class="menu-popup-item {{mode === 'medicine' ? 'active' : ''}}"
+      bindtap="switchToFunction"
+      data-mode="medicine"
+    >
+      <text class="menu-popup-icon">💊</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">用药建议和提醒</text>
+        <text class="menu-popup-desc">药品查询、用药计划、服药提醒</text>
+      </view>
+    </view>
+    <view
+      class="menu-popup-item {{mode === 'hospital' ? 'active' : ''}}"
+      bindtap="switchToFunction"
+      data-mode="hospital"
+    >
+      <text class="menu-popup-icon">🏥</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">医院咨询</text>
+        <text class="menu-popup-desc">医院信息、科室选择、就医指导</text>
+      </view>
+    </view>
+    <view
+      class="menu-popup-item {{mode === 'health' ? 'active' : ''}}"
+      bindtap="switchToFunction"
+      data-mode="health"
+    >
+      <text class="menu-popup-icon">📊</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">健康管理</text>
+        <text class="menu-popup-desc">健康评估、生活方式指导</text>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,582 @@
+<!--用药建议和提醒页面-->
+<view class="container">
+  <!-- 顶部导航栏 -->
+  <view class="nav-bar">
+    <button class="back-to-home-btn" bindtap="goToHome">
+      主页
+    </button>
+    <button class="menu-toggle-btn" bindtap="toggleMenu">
+      切换功能
+    </button>
+  </view>
+
+  <!-- 页面内标签切换 -->
+  <view class="tab-bar">
+    <view class="tab-item {{currentTab === 'search' ? 'active' : ''}}" bindtap="switchTab" data-tab="search">
+      <text class="tab-icon">🔍</text>
+      <text class="tab-text">药品查询</text>
+    </view>
+    <view class="tab-item {{currentTab === 'plans' ? 'active' : ''}}" bindtap="switchTab" data-tab="plans">
+      <text class="tab-icon">📅</text>
+      <text class="tab-text">我的计划</text>
+    </view>
+    <view class="tab-item {{currentTab === 'schedule' ? 'active' : ''}}" bindtap="switchTab" data-tab="schedule">
+      <text class="tab-icon">📋</text>
+      <text class="tab-text">今日日程</text>
+    </view>
+  </view>
+
+  <!-- 药品查询 Tab -->
+  <scroll-view wx:if="{{currentTab === 'search'}}" class="tab-content" scroll-y>
+    <view class="search-section">
+      <view class="search-box">
+        <input
+          class="search-input"
+          placeholder="输入药品名称查询..."
+          value="{{searchKeyword}}"
+          bindinput="onSearchInput"
+          bindconfirm="searchMedicine"
+        />
+        <button class="search-btn" bindtap="searchMedicine">搜索</button>
+      </view>
+
+      <!-- 快速搜索标签 -->
+      <view class="quick-search-tags">
+        <view class="quick-tag" bindtap="quickSearch" data-keyword="阿莫西林">阿莫西林</view>
+        <view class="quick-tag" bindtap="quickSearch" data-keyword="布洛芬">布洛芬</view>
+        <view class="quick-tag" bindtap="quickSearch" data-keyword="头孢">头孢</view>
+        <view class="quick-tag" bindtap="quickSearch" data-keyword="维生素">维生素</view>
+        <view class="quick-tag" bindtap="quickSearch" data-keyword="感冒药">感冒药</view>
+      </view>
+    </view>
+
+    <!-- 搜索结果 -->
+    <view wx:if="{{searchLoading}}" class="loading-section">
+      <view class="loading-spinner"></view>
+      <text>正在查询药品信息...</text>
+    </view>
+
+    <view wx:if="{{medicineInfo && !searchLoading}}" class="medicine-result">
+      <view class="result-header">
+        <text class="medicine-name">{{medicineInfo.name}}</text>
+        <button class="add-to-plan-btn" bindtap="addToPlanFromSearch">
+          <text>➕ 加入计划</text>
+        </button>
+      </view>
+
+      <view class="info-section">
+        <view class="info-title">📖 药品简介</view>
+        <view class="info-content">{{medicineInfo.introduction}}</view>
+      </view>
+
+      <view class="info-section">
+        <view class="info-title">✅ 适应症</view>
+        <view class="info-content">{{medicineInfo.indication}}</view>
+      </view>
+
+      <view class="info-section">
+        <view class="info-title">💊 用法用量</view>
+        <view class="info-content">{{medicineInfo.dosage}}</view>
+      </view>
+
+      <view class="info-section">
+        <view class="info-title">⚠️ 不良反应</view>
+        <view class="info-content warning">{{medicineInfo.sideEffects}}</view>
+      </view>
+
+      <view class="info-section">
+        <view class="info-title">🚫 禁忌症</view>
+        <view class="info-content danger">{{medicineInfo.contraindications}}</view>
+      </view>
+
+      <view class="info-section">
+        <view class="info-title">📝 注意事项</view>
+        <view class="info-content">{{medicineInfo.precautions}}</view>
+      </view>
+    </view>
+
+    <!-- 空状态 -->
+    <view wx:if="{{!medicineInfo && !searchLoading && hasSearched}}" class="empty-state">
+      <text class="empty-icon">💊</text>
+      <text class="empty-text">未找到相关药品信息</text>
+      <text class="empty-hint">请尝试其他关键词</text>
+    </view>
+
+    <!-- 合规提示 -->
+    <view class="compliance-tip">
+      <text class="tip-icon">⚠️</text>
+      <text class="tip-text">药品信息仅供参考，具体用药请遵医嘱或咨询药师。</text>
+    </view>
+  </scroll-view>
+
+  <!-- 我的计划 Tab -->
+  <scroll-view wx:if="{{currentTab === 'plans'}}" class="tab-content" scroll-y>
+    <view class="plans-header">
+      <text class="plans-title">用药计划列表</text>
+      <button class="add-plan-btn" bindtap="showAddPlanModal">
+        <text>➕ 添加计划</text>
+      </button>
+    </view>
+
+    <view wx:if="{{plans.length === 0}}" class="empty-state">
+      <text class="empty-icon">📭</text>
+      <text class="empty-text">暂无用药计划</text>
+      <text class="empty-hint">点击上方按钮添加新计划</text>
+    </view>
+
+    <view wx:for="{{plans}}" wx:key="id" class="plan-card">
+      <view class="plan-header">
+        <view class="plan-title-row">
+          <text class="plan-name">{{item.name}}</text>
+          <text class="plan-status {{item.status}}">{{item.status === 'active' ? '进行中' : '已结束'}}</text>
+        </view>
+        <view class="plan-actions">
+          <text class="action-btn edit" bindtap="editPlan" data-id="{{item.id}}">✏️</text>
+          <text class="action-btn delete" bindtap="deletePlan" data-id="{{item.id}}">🗑️</text>
+        </view>
+      </view>
+
+      <view class="plan-details">
+        <view class="detail-item">
+          <text class="detail-label">剂量：</text>
+          <text class="detail-value">{{item.dose}}</text>
+        </view>
+        <view class="detail-item">
+          <text class="detail-label">周期：</text>
+          <text class="detail-value">{{item.cycle}}</text>
+        </view>
+        <view class="detail-item">
+          <text class="detail-label">服药时间：</text>
+          <text class="detail-value">{{item.times}}</text>
+        </view>
+        <view wx:if="{{item.startDate}}" class="detail-item">
+          <text class="detail-label">开始日期：</text>
+          <text class="detail-value">{{item.startDate}}</text>
+        </view>
+      </view>
+
+      <view class="plan-progress">
+        <view class="progress-bar">
+          <view class="progress-fill" style="width: {{item.progress}}%"></view>
+        </view>
+        <text class="progress-text">已完成 {{item.takenDays}}/{{item.totalDays}} 天</text>
+      </view>
+
+      <view class="plan-reminder-toggle">
+        <text class="reminder-label">⏰ 提醒通知</text>
+        <switch checked="{{item.reminder}}" bindchange="toggleReminder" data-id="{{item.id}}" color="#10b981" />
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 今日日程 Tab -->
+  <scroll-view wx:if="{{currentTab === 'schedule'}}" class="tab-content" scroll-y>
+    <view class="schedule-top-row">
+      <view class="schedule-header">
+        <text class="schedule-date">{{todayDate}}</text>
+        <text class="schedule-summary">今日共 {{todaySchedules.length}} 次用药</text>
+      </view>
+
+      <view class="schedule-progress-card">
+        <view class="progress-circle">
+          <text class="progress-number">{{takenCount}}/{{todaySchedules.length}}</text>
+          <text class="progress-label">已完成</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{todaySchedules.length === 0}}" class="empty-state">
+      <text class="empty-icon">🎉</text>
+      <text class="empty-text">今日暂无用药安排</text>
+    </view>
+
+    <view wx:for="{{todaySchedules}}" wx:key="id" class="schedule-item {{item.taken ? 'taken' : ''}} {{item.missed ? 'missed' : ''}}">
+      <view class="schedule-time">
+        <text class="time-value">{{item.time}}</text>
+        <text class="time-period">{{item.period}}</text>
+      </view>
+
+      <view class="schedule-info">
+        <text class="schedule-name">{{item.name}}</text>
+        <text class="schedule-dose">{{item.dose}}</text>
+      </view>
+
+      <view class="schedule-action">
+        <view wx:if="{{item.taken}}" class="taken-status">
+          <view class="taken-badge">✓ 已服用</view>
+          <text class="taken-time-text">{{item.takenTime}}</text>
+          <text class="undo-take-btn" bindtap="unmarkTaken" data-id="{{item.id}}">撤销</text>
+        </view>
+        <button wx:elif="{{item.missed}}" class="supplement-btn" bindtap="markAsTaken" data-id="{{item.id}}">
+          补服
+        </button>
+        <button wx:else class="take-btn" bindtap="markAsTaken" data-id="{{item.id}}">
+          确认服用
+        </button>
+      </view>
+    </view>
+
+    <!-- 漏服提醒 -->
+    <view wx:if="{{missedCount > 0}}" class="missed-alert">
+      <view class="alert-header">
+        <text class="alert-icon">⚠️</text>
+        <text class="alert-title">漏服提醒</text>
+      </view>
+      <text class="alert-text">您有 {{missedCount}} 次用药未按时服用，请查看药品说明书或咨询医生、药师。</text>
+      <button class="view-missed-btn" bindtap="viewMissedAdvice">查看补服建议</button>
+    </view>
+  </scroll-view>
+
+  <view class="status-bar">
+    <view class="status-item">
+      <view class="status-dot"></view>
+      <text>AI服务已就绪</text>
+    </view>
+    <view class="status-item">Powered by DeepSeek-R1</view>
+  </view>
+</view>
+
+<!-- ==================== 重构后的添加计划弹窗 ==================== -->
+<view class="modal-overlay {{showAddModal ? 'show' : ''}}" bindtap="hideAddPlanModal"></view>
+<view class="modal-content {{showAddModal ? 'show' : ''}}">
+  <view class="modal-header">
+    <text class="modal-title">{{editingPlan ? '编辑计划' : '添加用药计划'}}</text>
+    <text class="modal-close" bindtap="hideAddPlanModal">✕</text>
+  </view>
+
+  <scroll-view class="modal-body" scroll-y>
+    <view class="form-section">
+
+      <!-- 药品名称 -->
+      <view class="form-item">
+        <view class="form-label-row">
+          <text class="form-label">药品名称</text>
+          <text class="form-required">*</text>
+        </view>
+        <input
+          class="form-input"
+          placeholder="请输入药品名称"
+          value="{{newPlan.name}}"
+          bindinput="onPlanInput"
+          data-field="name"
+        />
+      </view>
+
+      <!-- 剂量 + 单位 -->
+      <view class="form-item">
+        <view class="form-label-row">
+          <text class="form-label">剂量</text>
+          <text class="form-required">*</text>
+        </view>
+        <view class="dose-row">
+          <input
+            class="form-input dose-input"
+            placeholder="如：1、2、10"
+            type="digit"
+            value="{{newPlan.dose}}"
+            bindinput="onPlanInput"
+            data-field="dose"
+          />
+          <picker
+            mode="selector"
+            range="{{unitList}}"
+            value="{{unitIndex}}"
+            bindchange="onUnitChange"
+          >
+            <view class="unit-picker">
+              <text class="unit-text">{{newPlan.unit || '选择单位'}}</text>
+              <text class="unit-arrow">▼</text>
+            </view>
+          </picker>
+        </view>
+      </view>
+
+      <!-- 用药周期 -->
+      <view class="form-item">
+        <view class="form-label-row">
+          <text class="form-label">用药周期</text>
+          <text class="form-required">*</text>
+        </view>
+        <view class="cycle-row">
+          <input
+            class="form-input cycle-input"
+            placeholder="{{cyclePlaceholder}}"
+            type="number"
+            value="{{newPlan.cycleDays}}"
+            bindinput="onPlanInput"
+            data-field="cycleDays"
+          />
+          <picker
+            mode="selector"
+            range="{{cycleUnitList}}"
+            value="{{cycleUnitIndex}}"
+            bindchange="onCycleUnitChange"
+          >
+            <view class="unit-picker">
+              <text class="unit-text">{{newPlan.cycleUnit || '选择单位'}}</text>
+              <text class="unit-arrow">▼</text>
+            </view>
+          </picker>
+        </view>
+      </view>
+
+      <!-- 开始日期 -->
+      <view class="form-item">
+        <view class="form-label-row">
+          <text class="form-label">开始日期</text>
+        </view>
+        <picker
+          mode="date"
+          value="{{newPlan.startDate}}"
+          start="{{today}}"
+          bindchange="onDateChange"
+        >
+          <view class="picker-field">
+            <text class="picker-text">{{newPlan.startDate || '选择日期'}}</text>
+            <text class="picker-arrow">▼</text>
+          </view>
+        </picker>
+      </view>
+
+      <!-- 服药时间选择 -->
+      <view class="form-item">
+        <view class="form-label-row">
+          <text class="form-label">服药时间</text>
+          <text class="form-required">*</text>
+          <text class="form-hint">（可多选）</text>
+        </view>
+        <view class="time-grid">
+          <view
+            wx:for="{{timeOptions}}"
+            wx:key="value"
+            class="time-card {{item.selected ? 'selected' : ''}}"
+            bindtap="toggleTime"
+            data-value="{{item.value}}"
+          >
+            <text class="time-card-icon">{{item.icon}}</text>
+            <text class="time-card-label">{{item.label}}</text>
+            <text class="time-card-desc">{{item.time}}</text>
+            <view wx:if="{{item.selected}}" class="time-card-check">✓</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 已选时间的餐前/餐后选择 -->
+      <view wx:if="{{selectedTimeDetails.length > 0}}" class="form-item">
+        <view class="form-label-row">
+          <text class="form-label">服用时机</text>
+        </view>
+        <view class="relation-list">
+          <view wx:for="{{selectedTimeDetails}}" wx:key="key" class="relation-card">
+            <view class="relation-left">
+              <text class="relation-icon">{{item.icon}}</text>
+              <text class="relation-name">{{item.label}}</text>
+            </view>
+            <view wx:if="{{item.key !== 'custom' && item.key !== 'beforeSleep'}}" class="relation-btns">
+              <view
+                class="relation-btn {{item.relation === 'before' ? 'active' : ''}}"
+                bindtap="selectRelation"
+                data-time="{{item.key}}"
+                data-relation="before"
+              >餐前</view>
+              <view
+                class="relation-btn {{item.relation === 'after' ? 'active' : ''}}"
+                bindtap="selectRelation"
+                data-time="{{item.key}}"
+                data-relation="after"
+              >餐后</view>
+            </view>
+            <view wx:elif="{{item.key === 'beforeSleep'}}" class="relation-tag">睡前服用</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 自定义时间设置 -->
+      <view wx:if="{{isCustomSelected}}" class="form-item">
+        <view class="form-label-row">
+          <text class="form-label">自定义时间</text>
+        </view>
+        <view class="custom-time-list">
+          <view wx:for="{{newPlan.timeDetails.custom || []}}" wx:key="index" class="custom-time-row">
+            <picker mode="time" value="{{item}}" bindchange="onCustomTimeChange" data-index="{{index}}">
+              <view class="custom-time-picker">
+                <text class="custom-time-value">{{item || '选择时间'}}</text>
+                <text class="custom-time-arrow">▼</text>
+              </view>
+            </picker>
+            <text class="remove-time-btn" bindtap="removeCustomTime" data-index="{{index}}">✕</text>
+          </view>
+          <view class="add-time-btn" bindtap="addCustomTime">
+            <text class="add-time-icon">+</text>
+            <text class="add-time-text">添加时间点</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 提醒时间 -->
+      <view class="form-item">
+        <view class="form-label-row">
+          <text class="form-label">日历提醒</text>
+        </view>
+        <picker
+          mode="selector"
+          range="{{alarmOffsetList}}"
+          range-key="label"
+          value="{{alarmOffsetIndex}}"
+          bindchange="onAlarmOffsetChange"
+        >
+          <view class="picker-field">
+            <text class="picker-text">{{alarmOffsetList[alarmOffsetIndex].label}}</text>
+            <text class="picker-arrow">▼</text>
+          </view>
+        </picker>
+        <view class="form-tip">将添加到系统日历，到时间自动提醒</view>
+      </view>
+
+      <!-- 备注 -->
+      <view class="form-item">
+        <view class="form-label-row">
+          <text class="form-label">备注</text>
+        </view>
+        <textarea
+          class="form-textarea"
+          placeholder="其他注意事项..."
+          value="{{newPlan.notes}}"
+          bindinput="onPlanInput"
+          data-field="notes"
+          maxlength="200"
+        />
+        <text class="char-count">{{notesCharCount}}/200</text>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="modal-footer">
+    <button class="cancel-btn" bindtap="hideAddPlanModal">取消</button>
+    <button class="confirm-btn" bindtap="savePlan">{{editingPlan ? '保存修改' : '添加计划'}}</button>
+  </view>
+</view>
+
+<!-- ==================== 日历添加确认弹窗 ==================== -->
+<view class="calendar-modal-overlay {{showCalendarConfirm ? 'show' : ''}}" bindtap="hideCalendarConfirm"></view>
+<view class="calendar-modal-content {{showCalendarConfirm ? 'show' : ''}}">
+  <view class="calendar-modal-header">
+    <text class="calendar-modal-title">添加日历提醒</text>
+    <text class="calendar-modal-close" bindtap="hideCalendarConfirm">✕</text>
+  </view>
+
+  <scroll-view class="calendar-modal-body" scroll-y>
+    <!-- 进度信息 -->
+    <view class="calendar-progress-info">
+      <text class="calendar-progress-text">
+        已添加 {{calendarAddedCount}}/{{calendarTotalEvents}} 个日程
+      </text>
+      <view class="calendar-progress-bar">
+        <view class="calendar-progress-fill" style="width: {{calendarTotalEvents > 0 ? (calendarAddedCount / calendarTotalEvents * 100) : 0}}%"></view>
+      </view>
+    </view>
+
+    <!-- 即将添加的日程信息 -->
+    <view wx:if="{{calendarPlan && calendarTotalTimes[calendarCurrentTimeIdx]}}" class="calendar-next-event">
+      <view class="calendar-event-label">下一个日程：</view>
+      <view class="calendar-event-card">
+        <view class="event-title-row">
+          <text class="event-icon">💊</text>
+          <text class="event-name">{{calendarPlan.name}}</text>
+        </view>
+        <view class="event-detail-row">
+          <text class="event-detail">时间：{{calendarTotalTimes[calendarCurrentTimeIdx].time}}</text>
+          <text class="event-detail">时机：{{calendarTotalTimes[calendarCurrentTimeIdx].periodName}}</text>
+          <text class="event-detail">日期：{{calendarCurrentEventDate}}</text>
+          <text class="event-detail">第 {{calendarCurrentDay + 1}} / {{calendarCycleDays}} 天</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="calendar-tap-hint">
+      <text class="tap-hint-text">点击下方按钮添加当前日程</text>
+    </view>
+  </scroll-view>
+
+  <view class="calendar-modal-footer">
+    <button class="calendar-skip-btn" bindtap="hideCalendarConfirm">跳过剩余</button>
+    <button class="calendar-add-btn" bindtap="onAddNextCalendarTap">添加下一个</button>
+  </view>
+</view>
+
+<!-- 功能切换菜单 -->
+<view class="menu-overlay {{showMenu ? 'show' : ''}}" bindtap="closeMenu"></view>
+<view class="menu-popup {{showMenu ? 'show' : ''}}">
+  <view class="menu-popup-header">
+    <text class="menu-popup-title">选择功能</text>
+    <text class="menu-popup-close" bindtap="closeMenu">✕</text>
+  </view>
+  <view class="menu-popup-list">
+    <view
+      class="menu-popup-item {{false}}"
+      bindtap="switchToFunction"
+      data-mode="triage"
+    >
+      <text class="menu-popup-icon">🤒</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">智能预问诊</text>
+        <text class="menu-popup-desc">分析症状，提供诊疗建议</text>
+      </view>
+    </view>
+    <view
+      class="menu-popup-item {{false}}"
+      bindtap="switchToFunction"
+      data-mode="qa"
+    >
+      <text class="menu-popup-icon">📚</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">医学科普</text>
+        <text class="menu-popup-desc">了解医学知识，掌握健康之道</text>
+      </view>
+    </view>
+    <view
+      class="menu-popup-item {{false}}"
+      bindtap="switchToFunction"
+      data-mode="report"
+    >
+      <text class="menu-popup-icon">📋</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">检查报告解读</text>
+        <text class="menu-popup-desc">分析检验和影像报告</text>
+      </view>
+    </view>
+    <view
+      class="menu-popup-item {{true}}"
+      bindtap="switchToFunction"
+      data-mode="medicine"
+    >
+      <text class="menu-popup-icon">💊</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">用药建议和提醒</text>
+        <text class="menu-popup-desc">药品查询、用药计划、服药提醒</text>
+      </view>
+    </view>
+    <view
+      class="menu-popup-item {{false}}"
+      bindtap="switchToFunction"
+      data-mode="hospital"
+    >
+      <text class="menu-popup-icon">🏥</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">医院咨询</text>
+        <text class="menu-popup-desc">医院信息、科室选择、就医指导</text>
+      </view>
+    </view>
+    <view
+      class="menu-popup-item {{false}}"
+      bindtap="switchToFunction"
+      data-mode="health"
+    >
+      <text class="menu-popup-icon">📊</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">健康管理</text>
+        <text class="menu-popup-desc">健康评估、生活方式指导</text>
+      </view>
+    </view>
+  </view>
+</view>

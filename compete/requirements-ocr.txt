@@ -1,0 +1,5 @@
+-r requirements.txt
+paddlepaddle>=2.6.2,<3
+paddleocr>=2.7,<3
+Pillow>=10
+numpy>=1.26,<2

@@ -1,0 +1,471 @@
+<view class="container">
+  <view class="nav-bar">
+    <button class="back-to-home-btn" bindtap="goToHome">
+      主页
+    </button>
+    <button class="menu-toggle-btn" bindtap="toggleMenu">
+      切换功能
+    </button>
+  </view>
+
+  <scroll-view class="main-scroll {{activeTab === 'chat' ? 'hidden' : ''}}" scroll-y>
+    <view class="init-panel">
+      <view class="panel-header">
+        <text class="panel-title">📊 健康数据管理</text>
+        <text class="panel-subtitle">记录您的健康指标，AI为您生成个性化健康报告</text>
+      </view>
+
+      <view class="tab-selector">
+        <view class="tab-item {{activeTab === 'data' ? 'active' : ''}}" bindtap="switchTab" data-tab="data">
+          <text class="tab-icon">📈</text>
+          <text class="tab-text">数据记录</text>
+        </view>
+        <view class="tab-item {{activeTab === 'chart' ? 'active' : ''}}" bindtap="switchTab" data-tab="chart">
+          <text class="tab-icon">📊</text>
+          <text class="tab-text">趋势图表</text>
+        </view>
+        <view class="tab-item {{activeTab === 'report' ? 'active' : ''}}" bindtap="switchTab" data-tab="report">
+          <text class="tab-icon">📋</text>
+          <text class="tab-text">健康报告</text>
+        </view>
+        <view class="tab-item {{activeTab === 'chat' ? 'active' : ''}}" bindtap="switchTab" data-tab="chat">
+          <text class="tab-icon">💬</text>
+          <text class="tab-text">AI咨询</text>
+        </view>
+      </view>
+
+      <view class="tab-content">
+        <view class="tab-panel" wx:if="{{activeTab === 'data'}}">
+        <view class="form-content">
+          <view class="data-section">
+            <view class="section-header">
+              <text class="section-icon">📝</text>
+              <text class="section-title">基础信息</text>
+            </view>
+            <view class="form-row">
+              <view class="form-item half">
+                <text class="form-label">年龄</text>
+                <input class="form-input" type="number" placeholder="请输入年龄" value="{{healthData.basic.age}}" bindinput="updateBasicInfo" data-field="age" />
+              </view>
+              <view class="form-item half">
+                <text class="form-label">性别</text>
+                <picker mode="selector" range="{{genderOptions}}" value="{{healthData.basic.genderIndex}}" bindchange="updateGender">
+                  <view class="picker-field">
+                    <text>{{healthData.basic.genderIndex >= 0 ? genderOptions[healthData.basic.genderIndex] : '请选择'}}</text>
+                    <text class="picker-arrow">▼</text>
+                  </view>
+                </picker>
+              </view>
+            </view>
+            <view class="form-row">
+              <view class="form-item half">
+                <text class="form-label">身高 (cm)</text>
+                <input class="form-input" type="digit" placeholder="请输入身高" value="{{healthData.basic.height}}" bindinput="updateBasicInfo" data-field="height" />
+              </view>
+              <view class="form-item half">
+                <text class="form-label">体重 (kg)</text>
+                <input class="form-input" type="digit" placeholder="请输入体重" value="{{healthData.basic.weight}}" bindinput="updateBasicInfo" data-field="weight" />
+              </view>
+            </view>
+          </view>
+
+          <view class="data-section">
+            <view class="section-header">
+              <text class="section-icon">❤️</text>
+              <text class="section-title">今日身体指标</text>
+            </view>
+            <view class="preset-input-grid">
+              <view class="preset-input-item" wx:for="{{presetTypes}}" wx:key="id">
+                <view class="preset-input-header">
+                  <text class="preset-icon">{{item.icon}}</text>
+                  <text class="preset-name">{{item.name}}</text>
+                  <text class="preset-unit">({{item.unit}})</text>
+                </view>
+                <input class="preset-input" type="digit" placeholder="输入数值" value="{{todayData[item.id] || ''}}" bindinput="updateTodayData" data-type="{{item.id}}" />
+              </view>
+            </view>
+          </view>
+
+          <view class="data-section">
+            <view class="section-header">
+              <text class="section-icon">➕</text>
+              <text class="section-title">自定义数据</text>
+            </view>
+            <view class="add-custom-btn" bindtap="showCustomDataType">
+              <text class="add-icon">+</text>
+              <text>添加自定义指标</text>
+            </view>
+            <view class="custom-types-list" wx:if="{{healthData.customTypes.length > 0}}">
+              <view class="custom-type-item" wx:for="{{healthData.customTypes}}" wx:key="id">
+                <view class="type-info">
+                  <text class="type-icon">{{item.icon}}</text>
+                  <text class="type-name">{{item.name}}</text>
+                  <text class="type-unit">({{item.unit}})</text>
+                </view>
+                <text class="delete-type" bindtap="deleteCustomType" data-id="{{item.id}}">✕</text>
+              </view>
+              <view class="custom-data-inputs">
+                <view class="data-input-item" wx:for="{{healthData.customTypes}}" wx:key="id">
+                  <text class="data-label">{{item.icon}} {{item.name}} ({{item.unit}})</text>
+                  <input class="form-input" type="digit" placeholder="请输入" value="{{todayData[item.id] || ''}}" bindinput="updateTodayData" data-type="{{item.id}}" />
+                </view>
+              </view>
+            </view>
+          </view>
+
+          <button class="save-data-btn" bindtap="saveTodayData">💾 保存今日数据</button>
+
+          <view class="data-section">
+            <view class="section-header">
+              <text class="section-icon">📜</text>
+              <text class="section-title">历史数据</text>
+            </view>
+            <view class="history-list">
+              <view class="history-item" wx:for="{{healthHistory}}" wx:key="date">
+                <text class="history-date">{{item.date}}</text>
+                <view class="history-values">
+                  <text class="history-value" wx:for="{{item.values}}" wx:for-item="val" wx:key="type">
+                    {{val.name}}: {{val.value}}{{val.unit}}
+                  </text>
+                </view>
+              </view>
+              <view class="empty-history" wx:if="{{healthHistory.length === 0}}">
+                <text class="empty-icon">📭</text>
+                <text class="empty-text">暂无历史数据</text>
+                <text class="empty-hint">填写上方数据并保存即可开始记录</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+        <view class="tab-panel" wx:if="{{activeTab === 'chart'}}">
+          <view class="form-content">
+            <view class="section-header">
+              <text class="section-icon">📈</text>
+              <text class="section-title">趋势图表</text>
+            </view>
+
+            <view class="chart-type-selector" wx:if="{{allChartsData.length > 0}}">
+              <view
+                class="chart-type-btn {{selectedChart === item.id ? 'active' : ''}}"
+                wx:for="{{allChartsData}}" wx:key="id"
+                bindtap="selectChart"
+                data-id="{{item.id}}"
+              >
+                <text class="chart-type-icon">{{item.icon}}</text>
+                <text class="chart-type-text">{{item.name}}</text>
+              </view>
+            </view>
+
+            <view class="all-charts-container">
+              <view class="chart-display" wx:for="{{allChartsData}}" wx:key="id" wx:if="{{selectedChart === item.id}}">
+                <view class="chart-header">
+                  <text class="chart-title">
+                    <text class="chart-icon-text">{{item.icon}}</text>
+                    {{item.name}}趋势图
+                  </text>
+                  <text class="chart-unit">单位: {{item.unit}}</text>
+                </view>
+                <view class="chart-bars">
+                  <view class="bar-item" wx:for="{{item.data}}" wx:for-item="bar" wx:key="date">
+                    <view class="bar-wrapper">
+                      <view class="bar" style="height: {{bar.percent}}%; background: linear-gradient(180deg, {{item.color}} 0%, {{item.color}}dd 100%);"></view>
+                      <text class="bar-value">{{bar.value}}</text>
+                    </view>
+                    <text class="bar-date">{{bar.shortDate}}</text>
+                  </view>
+                </view>
+                <view class="chart-stats">
+                  <view class="stat-item">
+                    <text class="stat-label">📈 最高</text>
+                    <text class="stat-value" style="color: {{item.color}}">{{item.stats.max}}{{item.unit}}</text>
+                  </view>
+                  <view class="stat-item">
+                    <text class="stat-label">📉 最低</text>
+                    <text class="stat-value" style="color: {{item.color}}">{{item.stats.min}}{{item.unit}}</text>
+                  </view>
+                  <view class="stat-item">
+                    <text class="stat-label">📊 平均</text>
+                    <text class="stat-value" style="color: {{item.color}}">{{item.stats.avg}}{{item.unit}}</text>
+                  </view>
+                </view>
+              </view>
+
+              <view class="chart-placeholder" wx:if="{{allChartsData.length === 0}}">
+                <text class="chart-icon">📊</text>
+                <text class="chart-hint">暂无足够的趋势数据</text>
+                <text class="chart-hint-sub">请先在不同日期保存至少2次同一指标的数据</text>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view class="tab-panel" wx:if="{{activeTab === 'report'}}">
+          <view class="form-content">
+            <view class="report-actions">
+              <button class="generate-report-btn" bindtap="generateReport" disabled="{{isGenerating}}">
+                {{isGenerating ? '生成中...' : '🤖 生成健康报告'}}
+              </button>
+            </view>
+
+            <view class="report-content" wx:if="{{healthReport}}">
+              <view class="report-header">
+                <text class="report-title">📋 健康分析报告</text>
+                <text class="report-date">生成时间: {{reportDate}}</text>
+              </view>
+              <view class="report-body">
+                <view class="report-section">
+                  <view class="section-title">📊 基本信息分析</view>
+                  <view class="section-content">{{healthReport.basicAnalysis}}</view>
+                </view>
+                <view class="report-section">
+                  <view class="section-title">📈 趋势分析</view>
+                  <view class="section-content">{{healthReport.trendAnalysis}}</view>
+                </view>
+                <view class="report-section">
+                  <view class="section-title">💡 健康建议</view>
+                  <view class="section-content">{{healthReport.advice}}</view>
+                </view>
+                <view class="report-section">
+                  <view class="section-title">⚠️ 注意事项</view>
+                  <view class="section-content">{{healthReport.warnings}}</view>
+                </view>
+              </view>
+            </view>
+
+            <view class="report-history">
+              <view class="history-title">📚 历史报告</view>
+              <view class="history-reports-list">
+                <view class="history-report-item" wx:for="{{reportHistory}}" wx:key="date" bindtap="loadHistoryReport" data-report="{{item}}">
+                  <text class="report-date">{{item.date}}</text>
+                  <text class="report-preview">{{item.preview}}</text>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="chat-tab-full" wx:if="{{activeTab === 'chat'}}">
+    <view class="chat-top-bar">
+      <view class="chat-back-btn" bindtap="switchToData">
+        <text class="back-arrow">←</text>
+        <text class="back-text">返回</text>
+      </view>
+      <text class="chat-top-title">AI健康咨询</text>
+      <view class="chat-top-spacer"></view>
+    </view>
+    <scroll-view class="chat-messages" scroll-y scroll-into-view="{{lastMsgId}}" scroll-with-animation>
+      <view class="message {{item.role}}" wx:for="{{chatMessages}}" wx:key="id" id="msg-{{item.id}}">
+        <view class="message-avatar">
+          {{item.role === 'user' ? '👤' : '🤖'}}
+        </view>
+        <view class="message-content">
+          <block wx:if="{{item.role === 'assistant' && item.formatted && item.formatted.length > 0}}">
+            <block wx:for="{{item.formatted}}" wx:key="index" wx:for-index="blockIdx" wx:for-item="block">
+              <view wx:if="{{block.type === 'text'}}" class="md-text">
+                <block wx:if="{{block.parts && block.parts.length > 0}}">
+                  <block wx:for="{{block.parts}}" wx:key="index" wx:for-index="partIdx" wx:for-item="part">
+                    <text wx:if="{{part.type === 'text'}}">{{part.content}}</text>
+                    <text wx:elif="{{part.type === 'strong'}}" class="md-strong">{{part.content}}</text>
+                    <text wx:elif="{{part.type === 'em'}}" class="md-em">{{part.content}}</text>
+                    <text wx:elif="{{part.type === 'code'}}" class="md-code">{{part.content}}</text>
+                  </block>
+                </block>
+                <block wx:else>{{block.content}}</block>
+              </view>
+
+              <view wx:elif="{{block.type === 'heading'}}" class="md-heading md-heading-{{block.level}}">
+                {{block.content}}
+              </view>
+
+              <view wx:elif="{{block.type === 'quote'}}" class="md-quote">
+                <block wx:if="{{block.parts && block.parts.length > 0}}">
+                  <block wx:for="{{block.parts}}" wx:key="index" wx:for-index="partIdx" wx:for-item="part">
+                    <text wx:if="{{part.type === 'text'}}">{{part.content}}</text>
+                    <text wx:elif="{{part.type === 'strong'}}" class="md-strong">{{part.content}}</text>
+                    <text wx:elif="{{part.type === 'em'}}" class="md-em">{{part.content}}</text>
+                    <text wx:elif="{{part.type === 'code'}}" class="md-code">{{part.content}}</text>
+                  </block>
+                </block>
+                <block wx:else>{{block.content}}</block>
+              </view>
+
+              <view wx:elif="{{block.type === 'list'}}" class="md-list">
+                <view class="md-list-item">
+                  <text class="md-list-marker">{{block.marker}}</text>
+                  <text class="md-list-content">
+                    <block wx:if="{{block.parts && block.parts.length > 0}}">
+                      <block wx:for="{{block.parts}}" wx:key="index" wx:for-index="partIdx" wx:for-item="part">
+                        <text wx:if="{{part.type === 'text'}}">{{part.content}}</text>
+                        <text wx:elif="{{part.type === 'strong'}}" class="md-strong">{{part.content}}</text>
+                        <text wx:elif="{{part.type === 'em'}}" class="md-em">{{part.content}}</text>
+                        <text wx:elif="{{part.type === 'code'}}" class="md-code">{{part.content}}</text>
+                      </block>
+                    </block>
+                    <block wx:else>{{block.content}}</block>
+                  </text>
+                </view>
+              </view>
+
+              <view wx:elif="{{block.type === 'code'}}" class="md-pre">
+                <text>{{block.content}}</text>
+              </view>
+            </block>
+          </block>
+          <block wx:else>
+            <text class="md-text">{{item.content}}</text>
+          </block>
+        </view>
+      </view>
+
+      <view class="message assistant" wx:if="{{isThinking}}">
+        <view class="message-avatar">🤖</view>
+        <view class="message-content thinking-box">
+          <view class="thinking-header">
+            <text class="thinking-icon">💭</text>
+            <text class="thinking-text">AI正在思考</text>
+          </view>
+          <view class="thinking-dots">
+            <view class="thinking-dot"></view>
+            <view class="thinking-dot"></view>
+            <view class="thinking-dot"></view>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <view class="chat-input-area">
+      <view class="input-wrapper">
+        <textarea
+          class="chat-input"
+          placeholder="输入您的健康问题..."
+          value="{{chatInput}}"
+          bindinput="onChatInput"
+          confirm-type="send"
+          bindconfirm="sendChatMessage"
+          auto-height
+          maxlength="-1"
+        />
+        <view class="send-btn {{canSend && !isThinking ? 'active' : 'disabled'}}" bindtap="sendChatMessage">发送</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="status-bar">
+    <view class="status-item">
+      <view class="status-dot"></view>
+      <text>AI服务已就绪</text>
+    </view>
+    <view class="status-item">Powered by DeepSeek-R1</view>
+  </view>
+</view>
+
+<view class="menu-overlay {{showMenu ? 'show' : ''}}" bindtap="closeMenu"></view>
+<view class="menu-popup {{showMenu ? 'show' : ''}}">
+  <view class="menu-popup-header">
+    <text class="menu-popup-title">选择功能</text>
+    <text class="menu-popup-close" bindtap="closeMenu">✕</text>
+  </view>
+  <view class="menu-popup-list">
+    <view
+      class="menu-popup-item {{false}}"
+      bindtap="switchToFunction"
+      data-mode="triage"
+    >
+      <text class="menu-popup-icon">🤒</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">智能预问诊</text>
+        <text class="menu-popup-desc">分析症状，提供诊疗建议</text>
+      </view>
+    </view>
+    <view
+      class="menu-popup-item {{false}}"
+      bindtap="switchToFunction"
+      data-mode="qa"
+    >
+      <text class="menu-popup-icon">📚</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">医学科普</text>
+        <text class="menu-popup-desc">了解医学知识，掌握健康之道</text>
+      </view>
+    </view>
+    <view
+      class="menu-popup-item {{false}}"
+      bindtap="switchToFunction"
+      data-mode="report"
+    >
+      <text class="menu-popup-icon">📋</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">检查报告解读</text>
+        <text class="menu-popup-desc">分析检验和影像报告</text>
+      </view>
+    </view>
+    <view
+      class="menu-popup-item {{false}}"
+      bindtap="switchToFunction"
+      data-mode="medicine"
+    >
+      <text class="menu-popup-icon">💊</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">用药建议和提醒</text>
+        <text class="menu-popup-desc">药品查询、用药计划、服药提醒</text>
+      </view>
+    </view>
+    <view
+      class="menu-popup-item {{false}}"
+      bindtap="switchToFunction"
+      data-mode="hospital"
+    >
+      <text class="menu-popup-icon">🏥</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">医院咨询</text>
+        <text class="menu-popup-desc">医院信息、科室选择、就医指导</text>
+      </view>
+    </view>
+    <view
+      class="menu-popup-item {{true}}"
+      bindtap="switchToFunction"
+      data-mode="health"
+    >
+      <text class="menu-popup-icon">📊</text>
+      <view class="menu-popup-text">
+        <text class="menu-popup-name">健康管理</text>
+        <text class="menu-popup-desc">健康评估、生活方式指导</text>
+      </view>
+    </view>
+  </view>
+</view>
+
+<view class="custom-type-modal-overlay {{showCustomTypeModal ? 'show' : ''}}" bindtap="hideCustomTypeModal"></view>
+<view class="custom-type-modal {{showCustomTypeModal ? 'show' : ''}}">
+  <view class="modal-header">
+    <text class="modal-title">添加数据类型</text>
+    <text class="modal-close" bindtap="hideCustomTypeModal">✕</text>
+  </view>
+  <view class="modal-body">
+    <view class="form-item">
+      <text class="form-label">数据名称</text>
+      <input class="form-input" placeholder="如：血压、血糖" value="{{newCustomType.name}}" bindinput="updateNewCustomType" data-field="name" />
+    </view>
+    <view class="form-item">
+      <text class="form-label">单位</text>
+      <input class="form-input" placeholder="如：mmHg、mmol/L" value="{{newCustomType.unit}}" bindinput="updateNewCustomType" data-field="unit" />
+    </view>
+    <view class="form-item">
+      <text class="form-label">图标</text>
+      <view class="icon-selector">
+        <view class="icon-option {{newCustomType.icon === item ? 'selected' : ''}}" wx:for="{{iconOptions}}" wx:key="*this" bindtap="selectIcon" data-icon="{{item}}">
+          <text>{{item}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+  <view class="modal-footer">
+    <button class="modal-cancel" bindtap="hideCustomTypeModal">取消</button>
+    <button class="modal-confirm" bindtap="addCustomType">添加</button>
+  </view>
+</view>
