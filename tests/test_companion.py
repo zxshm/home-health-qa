@@ -1,0 +1,340 @@
+"""私人助手对话验收。使用独立临时档案、可控时钟和脚本模型。"""
+
+import os
+import sys
+import tempfile
+from pathlib import Path
+from datetime import datetime, timedelta
+import secrets
+import json
+import unittest
+from unittest.mock import Mock, patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "compete"))
+with patch.dict(os.environ, ENABLE_RAG="public", ENABLE_OCR="0", LLM_BASE_URL=""):
+    import app
+    import routine
+    import companion
+
+
+class AssistantTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "profile.sqlite"
+        self.now = datetime(2025, 3, 4, 10, 0)
+        self.model = Mock(return_value={"content": "没有资料"})
+        for p in (
+            patch.dict(
+                app.app.config,
+                TESTING=True,
+                HEALTH_DB=str(self.path),
+                MODEL_LOCATION="https://example.invalid",
+                PERSONAL_MODEL=lambda: self.model,
+            ),
+            patch.object(routine, "now", side_effect=lambda: self.now),
+        ):
+            p.start()
+            self.addCleanup(p.stop)
+        self.user = dict(name=secrets.token_hex(9), password=secrets.token_hex(12))
+        self.signin("create")
+        self.setmode()
+
+    def signin(self, action):
+        self.c = app.app.test_client()
+        res = self.c.post("/api/profile", json=dict(action=action, **self.user))
+        self.c.environ_base["HTTP_X_HEALTH_VIEW"] = res.headers["X-Health-View"]
+        self.sid = ""
+
+    def setmode(self, mode="local", learn=True, follow=True):
+        self.mode = mode
+        res = self.c.post(
+            "/api/personal/settings", json=dict(confirmed=True, mode=mode, learn=learn, follow=follow)
+        )
+        self.assertEqual(res.status_code, 200, res.json)
+        self.sid = ""
+
+    def ask(self, q, **kw):
+        res = self.c.post(
+            "/api/personal/chat",
+            json=dict(question=q, mode=self.mode, assistant=True, session_id=self.sid, **kw),
+        )
+        self.assertEqual(res.status_code, 200, res.json)
+        self.sid = res.json["session_id"]
+        return res.json
+
+    def notes(self):
+        return self.c.get("/api/personal/memory").json["items"]
+
+    def record(self, code="SLEEP", value="6", unit="小时", days=0):
+        row = dict(code=code, value=value, unit=unit, date=str(self.now.date() - timedelta(days=days)))
+        self.assertEqual(
+            self.c.post("/api/records", json=dict(records=[row], confirmed=True)).status_code, 200
+        )
+
+    def test_revoke_correct_and_expire(self):
+        self.ask("最近是考试周，我每天晚上喝咖啡")
+        self.assertEqual(len(self.notes()), 2)
+        change = self.ask("我现在不再喝咖啡了")["changes"][0]
+        self.assertNotIn("previous", self.notes()[0])
+        self.assertEqual(len(self.notes()), 2)
+        self.assertNotIn("每天晚上", self.ask("我的习惯")["answer"])
+        for expect in (200, 409):
+            self.assertEqual(
+                self.c.post("/api/personal/undo", json=dict(change, confirmed=True)).status_code, expect
+            )
+        self.assertIn("每天晚上", self.ask("我的习惯")["answer"])
+        self.now += timedelta(days=14)
+        self.assertNotIn("考试周", self.ask("我的习惯")["answer"])
+        self.assertNotIn("咖啡".encode(), self.path.read_bytes())
+        self.model.assert_not_called()
+
+    def test_new_session_and_local_mode(self):
+        self.ask("我每天晚上喝咖啡")
+        self.signin("unlock")
+        self.assertEqual(self.c.get("/api/personal/settings").json["mode"], "local")
+        self.assertIn("咖啡", str(self.ask("我最近上课总犯困，怎么办？")["facts"]))
+        self.assertEqual(self.c.post("/api/chat", json={}).status_code, 403)
+        self.model.assert_not_called()
+        self.setmode("temporary")
+        with patch.object(companion, "get_items", side_effect=AssertionError), patch.object(
+            companion, "get_records", side_effect=AssertionError
+        ):
+            self.assertFalse(self.ask("我最近上课总犯困")["facts"])
+        self.assertEqual(len(self.notes()), 2)
+
+    def test_clinical_and_bystander(self):
+        for text in (
+            "我妈对青霉素过敏",
+            "如果我每天晚上喝咖啡",
+            "我每天跑步，不要记住",
+            "最近是考试周，临时咨询",
+        ):
+            self.ask(text)
+        self.assertFalse(self.notes())
+        self.assertEqual(self.ask("我对青霉素过敏")["proposal"]["kind"], "allergy")
+        self.assertFalse(self.notes())
+        self.ask("好")
+        self.assertIn("青霉素", self.ask("头疼能吃布洛芬吗？")["answer"])
+        self.assertEqual(self.ask("我突然剧烈头痛")["mode"], "紧急提示")
+        self.assertEqual(self.ask("我妈最近也头痛")["facts"], [])
+        self.model.assert_not_called()
+
+    def test_stale_proposal(self):
+        self.ask("我对青霉素过敏")
+        self.record()
+        self.assertEqual(self.ask("好")["mode"], "重新核对")
+        self.assertFalse(self.notes())
+
+    def test_remembered_limits(self):
+        self.ask("我的膝盖以前受过伤")
+        self.ask("确认保存")
+        r = self.ask("我想制定运动计划")
+        self.assertEqual(r["mode"], "活动限制核对")
+        self.assertIn("医生", r["proposal"]["text"])
+
+    def test_daily_adaptation(self):
+        self.record()
+        self.assertEqual(self.ask("我最近上课总犯困，怎么改善？")["proposal"]["days"], 3)
+        self.ask("好")
+        self.assertTrue(self.notes()[0]["adaptive"])
+        self.ask("今天打卡")
+        self.assertTrue(self.notes()[0]["today"])
+        self.now += timedelta(days=3)
+        due = self.c.get("/api/personal/due").json["due"][0]
+        self.assertIn("6 小时", str(due["stats"]))
+        self.ask("今天不再喝咖啡了")
+        self.assertTrue(self.c.get("/api/personal/due").json["due"])
+        self.ask("最近没改善", review=due["id"], cycle=due["cycle"])
+        plan = next(x for x in self.notes() if x["kind"] == "plan")
+        self.assertEqual(plan["repeat"], 3)
+        self.now += timedelta(days=3)
+        self.assertIn("暂停", self.ask("还是没改善")["answer"])
+        self.assertFalse(self.c.get("/api/personal/due").json["due"])
+
+    def test_reschedule_check_and_cancel(self):
+        self.ask("明天早上八点提醒我记录睡眠")
+        self.assertEqual(self.notes()[0]["due"], "2025-03-05T08:00")
+        self.ask("回访改到三天后")
+        self.assertEqual(self.notes()[0]["due"], "2025-03-07T10:00")
+        self.ask("运动打卡")
+        self.assertFalse(self.notes()[0]["today"])
+        self.ask("取消睡眠回访")
+        self.assertFalse(self.notes()[0]["due"])
+
+    def test_existing_plan_ambiguity(self):
+        self.ask("明天提醒我记录睡眠")
+        self.ask("明天提醒我记录运动")
+        self.now += timedelta(days=1)
+        self.assertEqual(self.ask("好多了")["mode"], "核对计划")
+        self.assertEqual(len(self.c.get("/api/personal/due").json["due"]), 2)
+
+    def test_adjust_without_repeat(self):
+        self.setmode(follow=False)
+        self.record("WEIGHT", "65", "kg")
+        self.assertNotEqual(self.ask("我想制定一周运动计划")["mode"], "记录分析")
+        r = self.ask("我晚上七点后才有空，不喜欢跑步")
+        self.assertIn("散步", r["proposal"]["text"])
+        self.ask("好")
+        self.assertFalse(self.notes()[0]["due"])
+        self.ask("好")
+        self.assertEqual(sum(x["kind"] == "plan" for x in self.notes()), 1)
+
+    def test_recent_and_visit(self):
+        self.ask("我最近上课总犯困，怎么办？")
+        self.ask("好")
+        self.ask("打卡")
+        self.assertIn("犯困", self.ask("帮我整理就诊小结")["answer"])
+        self.sid = ""
+        self.assertIn("睡眠", self.ask("我上次问过什么")["answer"])
+
+    def test_values_and_report(self):
+        self.assertIn("proposal", self.ask("帮我记录今天体重 66 kg"))
+        self.assertFalse(self.c.get("/api/records").json["records"])
+        self.ask("好")
+        self.record("WEIGHT", "68", "kg", days=8)
+        self.assertIn("下降 2 kg", self.ask("我最近瘦了多少？")["answer"])
+        self.record("ALT", "28", "U/L")
+        r = self.ask("解释报告\nALT 35 U/L\n姓名 某某")
+        self.assertIn("+7 U/L", r["answer"])
+        self.assertNotIn("某某", str(r))
+        self.assertTrue(r["references"])
+        self.assertIn("BMI", self.ask("我身高 170 cm 体重 65 kg，算一下 BMI")["answer"])
+
+    def test_mixed_units_and_duplicate_dates(self):
+        self.record("HBA1C", "6", "%")
+        self.record("HBA1C", "42", "mmol/mol", days=2)
+        self.assertIn("单位不同", self.ask("我最近两次糖化血红蛋白变化了多少")["answer"])
+        self.record("HBA1C", "7", "%")
+        self.assertIn("同日", self.ask("比较最近两次糖化血红蛋白")["answer"])
+
+    def test_tool_loop(self):
+        self.setmode("private")
+        self.record("WEIGHT", "65", "kg")
+        self.record("WEIGHT", "67", "kg", days=2)
+        steps = []
+
+        def invoke(messages, specs, timeout):
+            names = [s["function"]["name"] for s in specs]
+            steps.append((names, messages[-1]["content"]))
+            name = ["read_measurements", "compare_measurements", "finish_research"][len(steps) - 1]
+            return dict(
+                tool_calls=[
+                    dict(
+                        type="function",
+                        id=str(len(steps)),
+                        function=dict(
+                            name=name, arguments=json.dumps(dict(code="WEIGHT") if len(steps) < 3 else {})
+                        ),
+                    )
+                ]
+            )
+
+        self.model.side_effect = invoke
+        r = self.ask("最近瘦了多少？")
+        self.assertNotIn("compare_measurements", steps[0][0])
+        self.assertIn("compare_measurements", steps[1][0])
+        self.assertIn("67", steps[1][1])
+        self.assertIn("下降 2", r["answer"])
+        self.assertTrue(all(x.startswith("模型调用") for x in r["trace"][:2]))
+
+    def test_forbidden_and_changed_endpoint(self):
+        self.setmode("private")
+        self.record("WEIGHT", "65", "kg")
+        self.model.return_value = {
+            "tool_calls": [
+                dict(
+                    type="function",
+                    id="x",
+                    function=dict(name="read_measurements", arguments='{"code":"WEIGHT"}'),
+                )
+            ]
+        }
+        r = self.ask("什么是糖化血红蛋白？")
+        self.assertFalse(r["facts"])
+        self.assertNotIn("65 kg", str(r))
+        with patch.dict(app.app.config, MODEL_LOCATION="https://another.invalid"):
+            self.assertEqual(self.c.get("/api/personal/settings").json["mode"], "local")
+            self.assertEqual(
+                self.c.post(
+                    "/api/personal/chat", json=dict(question="你好", assistant=True, mode="private")
+                ).status_code,
+                409,
+            )
+
+    def test_manual_scope(self):
+        self.ask("我每天喝咖啡")
+        self.sid = ""
+        self.record()
+        r = self.ask("我最近一直犯困", scope=["records"])
+        self.assertNotIn("咖啡", str(r["facts"]))
+        self.assertNotIn("proposal", r)
+        self.assertEqual(len(self.notes()), 1)
+
+    def test_simplify_saved_plan(self):
+        self.ask("帮我制订运动计划")
+        self.ask("好")
+        self.ask("打卡")
+        plan = self.notes()[0]
+        self.assertEqual(self.ask("运动计划太复杂了")["proposal"]["kind"], "adjust")
+        self.ask("好")
+        self.assertTrue(self.notes()[0]["today"])
+        self.assertIn("只记录", self.notes()[0]["text"])
+        self.assertEqual(self.notes()[0]["due"], plan["due"])
+
+    def test_decline_no_reminder(self):
+        self.ask("帮我制订睡眠计划")
+        self.ask("先不了")
+        self.ask("好")
+        self.assertFalse(self.notes())
+
+    def test_revise_unfounded_clock_time(self):
+        self.setmode("private")
+        self.model.side_effect = [
+            {"content": ""},
+            {"content": "建议提前到下午3点前喝咖啡。"},
+            {"content": "避免在睡前喝咖啡。"},
+        ]
+        result = self.ask("晚上喝咖啡会影响睡眠吗？")
+        self.assertNotIn("3点", result["answer"])
+        self.assertIn("重新组织回答", str(result["trace"]))
+        self.assertEqual(self.model.call_count, 3)
+
+    def test_incomplete_week(self):
+        chart = {"series": [{"recent": {"count": 1}}]}
+        self.assertTrue(companion.advisor.unsupported_detail("你近七天平均睡眠只有六小时。", [], [chart]))
+        self.assertFalse(
+            companion.advisor.unsupported_detail("近七天只记录了一天，无法判断整周情况。", [], [chart])
+        )
+
+    def test_skip_identifying_report(self):
+        self.setmode("private")
+        result = self.ask("请解释体检报告，姓名：示例，病历号：12345")
+        self.assertEqual(result["mode"], "先去除身份信息")
+        self.model.assert_not_called()
+        self.assertFalse(self.notes())
+
+    def test_single_night_and_changed_habit(self):
+        self.record()
+        self.ask("我每天晚上喝咖啡")
+        self.ask("我现在不再喝咖啡了")
+        r = self.ask("最近上课总犯困怎么办？")
+        self.assertIn("只记了一晚", r["answer"])
+        self.assertNotIn("每天晚上喝咖啡", r["answer"])
+        self.assertNotIn("咖啡", r["proposal"]["text"])
+
+    def test_cancel_during_turn(self):
+        self.setmode("private")
+
+        def logout(*args):
+            self.c.post("/api/profile", json=dict(action="lock"))
+            return {"content": "不应显示"}
+
+        self.model.side_effect = logout
+        r = self.c.post(
+            "/api/personal/chat",
+            json=dict(question="我每天喝咖啡，怎么改善睡眠？", assistant=True, mode="private"),
+        )
+        self.assertEqual(r.status_code, 409)
+        self.signin("unlock")
+        self.assertFalse(self.notes())

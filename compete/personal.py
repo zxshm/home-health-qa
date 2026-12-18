@@ -10,6 +10,8 @@ from cryptography.exceptions import InvalidTag
 from flask import Blueprint, current_app, g, jsonify, render_template, request
 
 import profiles
+import companion
+import care
 from consultation import consult, KINDS, Stale
 from measurements import validate_record
 from profiles import _body, _error, _open, _seal, database
@@ -40,7 +42,30 @@ def unpack(mid, blob):
 
 def display(mid, blob):
     item = unpack(mid, blob)
+    item.pop("previous", None)
+    item.pop("stamp", None)
+    item.pop("slot", None)
     return dict(routine.plan_view(item) if item["kind"] == "plan" else item, id=mid)
+
+
+@personal.route("/settings", methods=["GET", "POST"])
+def settings():
+    return companion.settings(_body() if request.method == "POST" else None)
+
+
+@personal.get("/due")
+def due():
+    return companion.due_prompt()
+
+
+@personal.get("/progress/<rid>")
+def progress(rid):
+    return companion.progress(rid)
+
+
+@personal.post("/undo")
+def undo():
+    return companion.undo(_body())
 
 
 @personal.post("/import")
@@ -138,8 +163,16 @@ def memory(mid=None):
             db.execute("DELETE FROM memories WHERE uid=? AND mid=?", (uid, mid))
         else:
             item = unpack(mid, row[0]) if mid else {}
+            for field in ("previous", "stamp", "slot", "auto", "expires"):
+                item.pop(field, None)
+            if body.get("action") in ("schedule", "cancel"):
+                item.pop("adaptive", None)
             try:
                 if request.method == "PATCH":
+                    if (body.get("action") == "review" and item.get("adaptive")
+                            and item.get("kind") == "plan" and isinstance(body.get("note", ""), str)):
+                        interval, _ = care.adapt(routine.plan_view(item), body.get("outcome"), body.get("note", ""))
+                        item["repeat"] = interval if companion.preferences()["follow"] else 0
                     notice = routine.update_plan(item, body)
                 else:
                     kind, text = body.get("kind"), body.get("text")
@@ -173,12 +206,15 @@ def corrupt(_):
 def forget(sid):
     with profiles._lock:
         g.client.consultations.pop(sid, None)
+        g.client.dialogs.pop(sid, None)
     return jsonify(success=True)
 
 
 @personal.post("/chat")
 def chat():
     body = _body()
+    if body.get("assistant") is True:
+        return companion.chat(body)
     question, scope, sid = body.get("question"), body.get("scope", []), body.get("session_id", "")
     if not isinstance(question, str) or not 1 <= len(question.strip()) <= 800 or not isinstance(sid, str):
         return _error("请输入 1 至 800 字的问题")
@@ -209,8 +245,9 @@ def chat():
                     and (not sid or pool.get(sid) is old))
 
     try:
-        result = consult(question.strip(), history, scope, memories, measurements, phone,
-                         current_app.config["PERSONAL_SEARCH"](), current_app.config["PERSONAL_MODEL"](),
+        result = consult(question.strip(), history, scope, companion.get_items, measurements, phone,
+                         current_app.config["PERSONAL_SEARCH"](),
+                         None if companion.preferences()["mode"] == "local" else current_app.config["PERSONAL_MODEL"](),
                          current)
     except Stale:
         return _error("会话或资料已更换，请重新提问", 409)

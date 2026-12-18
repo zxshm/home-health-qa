@@ -199,3 +199,19 @@ article{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
  #composer{margin-block:auto}
  #question{max-height:24dvh}
 }
+
+#autoSettings,.offer,.checkin{padding:15px 17px;border-radius:14px;background:var(--tint);margin:14px 0}
+#autoSettings label{display:block;cursor:pointer}
+#autoSettings small{margin:4px 0 12px 24px}
+#choices #explain{overflow-wrap:anywhere;margin-top:0}
+#saveMode{width:100%;margin-bottom:14px}
+#limited{margin-bottom:12px}
+.offer strong,.checkin strong{color:var(--teal);font-size:14px}
+.offer p,.checkin p{margin:6px 0}
+.saved{padding-left:12px;border-left:2px solid #b4ccbb;margin:10px 0;font-size:14px;overflow-wrap:anywhere}
+.saved span{margin-right:12px}
+.offer .actions{display:flex;align-items:center;flex-wrap:wrap}
+#messages .actions button:first-child{background:var(--teal);color:white}
+#messages .weekly{max-width:100%;overflow:hidden}
+.checkin{margin-top:22px}
+@media (max-width:480px){#choices select{font-size:13px} #scope{padding-inline:4px} .offer,.checkin{padding:12px}}

@@ -52,6 +52,8 @@ def plan_view(item):
                   pending=bool(due and due <= at.isoformat(timespec="minutes")),
                   dueEpoch=int(datetime.fromisoformat(due).timestamp()) if due else 0,
                   reviews=item.get("reviews", []), cycle=item.get("cycle", ""))
+    result["topic"] = item.get("category", label)
+    result["prompt"] = next((prompt for name,_,prompt in TOPICS if name==result["topic"]), prompt)
     result["summary"] = f"近 7 天打卡 {len(recent)} 天，前 7 天记录 {len(previous)} 天"
     if result["reviews"]:
         last = result["reviews"][-1]

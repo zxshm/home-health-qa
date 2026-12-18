@@ -22,7 +22,7 @@ KINDS = {"basic": "个人背景", "habit": "日常习惯", "history": "既往病
 SLEEP = re.compile(r"睡|熬夜|困(?!难)|累|疲劳|乏力|作息|打盹|咖啡|没精神|打鼾|打呼|憋醒|打瞌睡")
 FIT = re.compile(r"锻炼|减脂|减重|减肥|运动|体重|增肌|跑步|快走|健身|塑形")
 FOOD = re.compile(r"吃什么|三餐|早餐|午餐|晚餐|饮食|膳食|营养|减脂|减肥|减重")
-MED = re.compile(r"药|布洛芬|阿司匹林|对乙酰氨基酚|头孢|阿莫西林|抗生素|胰岛素|华法林|胶囊|剂量|几片|几粒|毫克|mg\b|能吃.*片", re.I)
+MED = re.compile(r"药|布洛芬|阿司匹林|对乙酰氨基酚|头孢|阿莫西林|抗生素|胰岛素|华法林|胶囊|剂量|几片|几粒|毫克|mg\b(?!\s*/)|能吃.*片", re.I)
 PAST = re.compile(r"(?:上次|之前|以前|上回).{0,12}(?:咨询|提问|问过|聊|问题|回顾|说过|说的|提过)|又出现|复发|老问题|又犯")
 LIMIT = re.compile(r"膝|关节疼|骨折|术后|运动受限")
 PROGRESS = re.compile(r"进展|打卡|完成了|坚持了|执行情况|随访|计划回顾|本周总结|本周回顾")
@@ -129,7 +129,7 @@ def recall(items, kinds, topic):
         if kind not in kinds:
             continue
         if kind in ("habit", "preference", "goal") and SLEEP.search(topic) and not FIT.search(topic):
-            if not SLEEP.search(text) and not re.search("茶|起床|轮班|夜班|上床|作息|晚上|凌晨|早起|午休", text):
+            if not SLEEP.search(text) and not re.search("茶|起床|轮班|夜班|上床|作息|晚上|凌晨|早起|午休|考试|复习|加班|备考", text):
                 continue
         line = f"{KINDS[kind]}（{item['date']}）{text}"
         if kind == "plan":
@@ -182,7 +182,7 @@ def local_reply(topic, facts, refs):
     if refs and not facts and re.search("什么是|如何预防|有什么区别|有哪些好处|反映多长时间|怎样改善", topic):
         return refs[0]["answer"]
     if SLEEP.search(topic) and not SPECIAL.search(topic):
-        notes = [x for x in facts if "睡眠时长" in x or "咖啡" in x]
+        notes = [x for x in facts if re.search("睡眠时长|咖啡|考试|复习|夜班|作息|加班", x)]
         lead = ("可以对照这些线索，看看睡得较少和白天犯困是否在同几天出现。\n" +
                 "\n".join(notes) + "\n") if notes else ""
         tip = next((r["answer"] for r in refs if "改善睡眠习惯" in r["question"]), "")

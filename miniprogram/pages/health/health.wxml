@@ -259,10 +259,11 @@
       <text bindtap="resetConsultation">新咨询</text>
     </view>
     <view class="privacy" bindtap="openPersonal">
-      {{opened ? '完成设置，返回咨询' : '资料与随访'}} {{pendingCount ? '· 待回应 ' + pendingCount : ''}} · {{personalScope.length}} 类档案 · 本机{{phoneType ? '已选' : '关闭'}}
+      {{opened ? '完成设置，返回咨询' : '资料与随访'}} {{pendingCount ? '· 待回应 ' + pendingCount : ''}} · {{phoneType || personalScope.length ? '限定范围' : modeNames[assistantMode === 'local' ? 2 : assistantMode === 'private' ? 1 : 0]}} · 本机{{phoneType ? '已选' : '关闭'}}
     </view>
+    <view wx:if="{{dueText && !opened}}" class="trace">{{dueText}}</view>
     <scroll-view class="settings" scroll-y wx:if="{{opened}}">
-      <view>授权持续到本次咨询结束。更改授权、离开页面会清空对话。仅用虚构资料试用。</view>
+      <view>档案偏好跨设备生效，离开页面只清空临时对话。选择手机记录或限定范围时暂停自动写入。</view>
       <view class="group-title">本机记录 · 仅发送所选项目最近七次</view>
       <radio-group bindchange="setPhone">
         <label><radio value="" checked="{{!phoneType}}"/>关闭</label>
@@ -270,7 +271,13 @@
       </radio-group>
       <navigator wx:if="{{!profileOpen}}" url="/pages/records/records">新建或解锁健康档案 →</navigator>
       <block wx:else>
-        <view class="group-title">允许按问题查询的档案内容</view>
+        <picker range="{{modeNames}}" value="{{modeIndex}}" bindchange="chooseMode">使用方式 · {{modeNames[modeIndex]}} ▾</picker>
+        <view wx:if="{{modeIndex !== 2 && host}}">问题和相关资料可能发送至 {{host}}</view>
+        <view wx:if="{{modeIndex}}">按需读取档案。仅本机指运行后端的设备。</view>
+        <view wx:if="{{modeIndex}}"><switch checked="{{learn}}" bindchange="setLearn"/>自动记习惯、偏好、目标及咨询主题</view>
+        <view wx:if="{{modeIndex}}"><switch checked="{{follow}}" bindchange="setFollow"/>采纳计划后自动回访</view>
+        <button size="mini" bindtap="saveMode" disabled="{{saving}}">保存偏好并开启新对话</button>
+        <view class="group-title">可选 · 仅本次限定范围</view>
         <checkbox-group bindchange="setScope">
           <label wx:for="{{fields}}" wx:key="id"><checkbox value="{{item.id}}" checked="{{item.checked}}"/>{{item.name}}</label>
         </checkbox-group>

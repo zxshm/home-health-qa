@@ -41,6 +41,9 @@ class Client:
     plans: dict = field(default_factory=dict)
     consultations: dict = field(default_factory=dict)
     revision: int = 0
+    dialogs: dict = field(default_factory=dict)
+    progress: dict = field(default_factory=dict)
+    turning: object = field(default_factory=threading.Lock)
 
 
 def invalidate_consultations(uid):
@@ -127,6 +130,7 @@ def database():
             db.execute("CREATE TABLE IF NOT EXISTS users (uid BLOB PRIMARY KEY, salt BLOB, verifier BLOB)")
             db.execute("CREATE TABLE IF NOT EXISTS records (uid BLOB, rid TEXT, value BLOB, PRIMARY KEY(uid,rid))")
             db.execute("CREATE TABLE IF NOT EXISTS memories (uid BLOB, mid TEXT, value BLOB, PRIMARY KEY(uid,mid))")
+            db.execute("CREATE TABLE IF NOT EXISTS preferences (uid BLOB PRIMARY KEY, value BLOB)")
             yield db
     finally:
         db.close()

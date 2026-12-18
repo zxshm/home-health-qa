@@ -44,6 +44,7 @@ function refreshStatus() {
         (plans.length ? '今日已打卡 ' + done + ' / ' + plans.length : '从一项小计划开始，也可以先回顾测量记录') +
         (upcoming.length ? ' · 下次随访 ' + pretty(upcoming[0].due) : '');
     $('dashboard').textContent = pending.length ? '回应随访' : '计划与回顾';
+    askDue(pending);
     if (upcoming.length) {
         const wait = Math.max(200, upcoming[0].dueEpoch * 1000 - Date.now() + 150);
         alarm = setTimeout(() => {
@@ -68,6 +69,9 @@ async function week() {
     chart.textContent = '正在读取…';
     const data = await api('personal/week/' + code);
     if ($('metric').value !== code || !unlocked) return;
+    drawChart(chart,data);
+}
+function drawChart(chart,data) {
     chart.replaceChildren();
     if (!data.series.length) chart.append(el('p', '最近两周暂无' + data.name + '记录。'));
     for (const row of data.series) {
@@ -107,7 +111,7 @@ function renderPlans() {
 function update(item, data) {
     task(async () => {
         const result = await api('personal/memory/' + item.id, {confirmed:true, cycle:item.cycle, ...data}, 'PATCH');
-        clearChat();
+        endProposal();
         if ($('scheduleDialog').open) {
             $('scheduleDialog').close();
             $('board').showModal();
@@ -115,7 +119,7 @@ function update(item, data) {
         await loadNotes();
         renderPlans();
         if (result.notice) notice(result.notice);
-        else notice('已更新，当前咨询已重置');
+        else notice('已更新，下一次提问将使用最新记录');
     });
 }
 function planCard(item) {
@@ -153,7 +157,7 @@ function planCard(item) {
     }
     if (item.due) {
         card.append(el('small', (due(item) ? '已到期 ' : '下次随访 ') + pretty(item.due) +
-            (item.repeat ? ' · 回应 ' + item.repeat + ' 天后再问' : ' · 单次')));
+            (item.adaptive && preference.follow ? ' · 随反馈调整' : item.repeat && !item.adaptive ? ' · 回应 ' + item.repeat + ' 天后再问' : ' · 单次')));
         if (!due(item)) card.append(button('导出日历', () => calendar(item)));
         card.append(button('取消随访', () => {
             if (confirm('停止这项随访？已记录的反馈会保留。导入过的日历需要单独删除。')) update(item,{action:'cancel'});

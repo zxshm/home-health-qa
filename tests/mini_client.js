@@ -134,6 +134,15 @@ async function main() {
   assert.ok(sid);
   assert.match((await ask('已经有两周了')).facts.join(' '),/5.75 小时/);
   assert.equal(page.data.personalId,sid);
+  await page.openPersonal();
+  page.chooseMode({detail:{value:2}});
+  page.setLearn({detail:{value:true}});
+  page.setFollow({detail:{value:true}});
+  await page.saveMode();
+  assert.equal(page.data.assistantMode,'local');
+  assert.match((await ask('我想制订运动计划')).content,/采纳后/);
+  assert.match((await ask('好')).content,/已保存行动计划/);
+  assert.match((await ask('运动打卡')).content,/已打卡/);
   page.onHide();
   assert.equal(page.data.personalId,'');
   assert.deepEqual(page.data.personalScope,[]);

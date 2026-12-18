@@ -25,6 +25,8 @@ const PRESET_TYPES = [
 
 Page({
   data: {
+    assistantMode:'temporary', modeIndex:0, modeNames:['临时咨询','私人助手','仅本机服务'],
+    learn:false, follow:false, host:'', dueText:'',
     activeTab: 'data', personalId:'', personalScope:[], phoneType:'', previousQuestions:[],
     optIn:false, pendingCount:0, reviewIndex:-1, reviewNote:'', reviewChoice:0,
     outcomes:['请选择变化情况','有所改善','没有明显变化','情况变差','还不确定'],
@@ -489,7 +491,7 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
 
   initChatWithWelcome() {
     const welcomeMsgId = Date.now().toString();
-    const welcomeContent = '最近身体感觉怎么样？可以问我睡眠、饮食、运动或用药核对。个人资料默认关闭，点上方设置授权。';
+    const welcomeContent = '最近身体感觉怎么样？可以问我睡眠、饮食、运动或用药核对。点上方选择使用方式，保存偏好后按需查阅。';
     const welcomeMessage = {
       id: welcomeMsgId,
       role: 'assistant',
@@ -530,8 +532,38 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
     this.setData({personalId:'', personalScope:[], phoneType:'', chatMessages:[], chatInput:'',
       chatInitialized:false, canSend:false, isThinking:false, opened:false, notes:[], noteText:'',
       editing:'', saving:false, promptHint:'', previousQuestions:[], optIn:false,
-      pendingCount:0, reviewIndex:-1, reviewNote:'', reviewChoice:0});
+      pendingCount:0, reviewIndex:-1, reviewNote:'', reviewChoice:0,
+      assistantMode:'temporary',modeIndex:0,learn:false,follow:false,host:'',dueText:''});
     if (this.data.activeTab === 'chat') this.initChatWithWelcome();
+  },
+
+  async preferences(generation) {
+    const data = await api.request({url:'/api/personal/settings'});
+    if (generation !== this.generation) return;
+    const modeIndex = ['temporary','private','local'].indexOf(data.mode);
+    this.setData({assistantMode:data.mode,modeIndex,learn:data.learn,follow:data.follow,host:data.host});
+    if (modeIndex && !this.data.phoneType && !this.data.personalScope.length) {
+      const result = await api.request({url:'/api/personal/due'});
+      if (generation === this.generation) this.setData({dueText:result.due.map(d => d.topic + ' · ' + d.question).join('\\n'),pendingCount:result.due.length});
+    } else this.setData({dueText:''});
+  },
+  chooseMode(e) { this.setData({modeIndex:Number(e.detail.value)}); },
+  setLearn(e) { this.setData({learn:e.detail.value}); },
+  setFollow(e) { this.setData({follow:e.detail.value}); },
+  async saveMode() {
+    const generation = this.generation;
+    this.setData({saving:true});
+    try {
+      const mode = ['temporary','private','local'][this.data.modeIndex];
+      await api.request({url:'/api/personal/settings',method:'POST',data:{
+        mode,confirmed:true,learn:this.data.learn,follow:this.data.follow}});
+      if (generation !== this.generation) return;
+      const {chatInput,canSend} = this.data;
+      this.resetConsultation();
+      this.setData({chatInput,canSend});
+      await this.preferences(this.generation);
+    } catch { wx.showToast({title:'请重新打开档案',icon:'none'}); }
+    finally { this.setData({saving:false}); }
   },
 
   async openPersonal() {
@@ -540,6 +572,7 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
     const generation = this.generation;
     try {
       const profile = await api.request({url:'/api/profile'});
+      await this.preferences(generation);
       const result = profile.unlocked ? await api.request({url:'/api/personal/memory'}) : {items:[]};
       if (generation !== this.generation) return;
       if (this.version !== app.globalData.sessionVersion) this.resetConsultation();
@@ -619,7 +652,7 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
     try {
       const ok = await new Promise(resolve => wx.showModal({title:'确认更新档案？',
         content:(action === 'schedule' ? '同意三天后随访一次。' : action === 'cancel' ? '停止随访，已添加的系统日历要另行删除。' : '') +
-          '操作会重置咨询。修改计划将保留历史。',success:r => resolve(r.confirm),fail:() => resolve(false)}));
+          '修改计划将保留打卡和反馈。',success:r => resolve(r.confirm),fail:() => resolve(false)}));
       if (!ok || generation !== this.generation) return;
       const data = item ? {confirmed:true, done:!item.today} :
         {confirmed:true, kind:fields[this.data.noteKind].id, text:this.data.noteText};
@@ -634,7 +667,8 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
       const updated = await api.request({url:'/api/personal/memory' + (id ? '/' + id : ''),
         method:method || (id ? 'PUT' : 'POST'), data});
       if (generation !== this.generation) return;
-      this.resetConsultation();
+      if (this.data.phoneType) this.resetConsultation();
+      this.setData({saving:false,opened:false,noteText:'',editing:'',reviewIndex:-1,reviewNote:'',optIn:false});
       await this.openPersonal();
       if (updated.notice) wx.showModal({title:'随访反馈',content:updated.notice,showCancel:false});
     } catch (error) {
@@ -664,13 +698,22 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
     const messages = [...chatMessages, {id, role:'user', content:question}];
     this.setData({chatMessages:messages, chatInput:'', canSend:false, isThinking:true, lastMsgId:'msg-' + id});
     try {
+      if (!phoneType && !personalId) await this.preferences(generation);
+      if (generation !== this.generation) return;
       const result = await api.request({url:'/api/personal/chat',method:'POST',data:{
+        assistant:!phoneType,mode:this.data.assistantMode,
         question,session_id:personalId,scope:phoneType ? [...personalScope,'phone'] : personalScope,
         phone:this.phoneRows(question)
       }});
       if (generation !== this.generation) return;
       if (this.version !== app.globalData.sessionVersion) return this.resetConsultation();
-      const answer = {id:id+'a', role:'assistant', content:result.answer, mode:result.mode,
+      const p = result.proposal;
+      const extra = (result.changes || []).map(x => x.label + ' ' + (x.text || ''));
+      if (p) extra.push((p.kind === 'plan' ? '下一步 · ' : '核对记忆 · ') + p.text +
+        (p.follow ? ' 采纳后 ' + p.days + ' 天回访。' : '') + ' 确认请回复“好”。');
+      if (result.refresh) await this.preferences(generation).catch(() => {});
+      if (generation !== this.generation) return;
+      const answer = {id:id+'a', role:'assistant', content:[result.answer,...extra].join('\\n'), mode:result.mode,
         trace:result.trace.join(' → '), facts:result.facts, references:result.references,
         draft:result.draft || null, savable:result.mode === '模型咨询'};
       this.setData({personalId:result.session_id, promptHint:result.followup || '', chatMessages:[...messages,answer].slice(-30),

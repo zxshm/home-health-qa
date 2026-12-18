@@ -49,7 +49,19 @@ app.register_blueprint(profiles)
 app.register_blueprint(personal)
 app.add_url_rule("/personal", "personal", personal_page)
 app.config["PERSONAL_MODEL"] = lambda: partial(agent_completion, require_tools=True) if BASE_URL and MODEL_ID else None
+app.config["MODEL_LOCATION"] = BASE_URL
 app.config["PERSONAL_SEARCH"] = lambda: search_knowledge_base if RAG_ENABLED else None
+
+
+@app.before_request
+def local_only():
+    from companion import preferences
+    if request.method == "POST" and request.path in {
+        "/api/chat", "/api/chat/stream", "/api/triage", "/api/qa", "/api/report",
+        "/api/medicine", "/api/imaging", "/api/hospital", "/api/health",
+        "/api/medication/query", "/api/medicine/search", "/api/medication/missed-dose",
+    } and preferences()["mode"] == "local":
+        return jsonify(success=False, error="仅本机模式已禁用联网专项咨询，请在首页使用本地助手。"), 403
 
 
 MAX_HISTORY_PER_SESSION = 20

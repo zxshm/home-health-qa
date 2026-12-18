@@ -55,9 +55,9 @@ function clearChat(resetScope = true) {
         boxes.forEach(x => x.checked = false);
         $('question').value = '';
     }
-    const count = selected().length;
-    $('scopeText').textContent = count ? '使用 ' + count + ' 类档案' : '未使用档案';
-    $('scope').classList.toggle('selected', !!count);
+    resetDue();
+    scopeTitle();
+    if (unlocked && resetScope) refreshStatus();
     resizeQuestion();
 }
 function draft(kind = 'habit', text = '', id = '') {
@@ -72,7 +72,7 @@ function draft(kind = 'habit', text = '', id = '') {
     $('note').focus();
 }
 async function loadNotes() {
-    const {items} = await api('personal/memory');
+    const {items,serverTime} = await api('personal/memory');
     updatePlans(items.filter(item => item.kind === 'plan'));
     $('list').replaceChildren();
     for (const option of $('kind').options) {
@@ -81,7 +81,7 @@ async function loadNotes() {
     for (const item of items) {
         const card = el('article', '');
         const label = [...$('kind').options].find(o => o.value === item.kind).text;
-        card.append(el('strong', label + ' · ' + item.date), el('div', item.text));
+        card.append(el('strong', [label,item.date,item.source,item.expires && (item.expires < serverTime.slice(0,10) ? '已失效 ' : '有效至 ') + item.expires].filter(Boolean).join(' · ')), el('div', item.text));
         if (item.kind === 'plan') {
             card.append(el('small', item.summary),
                 button(item.pending ? '回应随访' : '计划与随访', () => { $('drawer').close(); openBoard(); }),
@@ -93,16 +93,17 @@ async function loadNotes() {
     }
 }
 function change(id, method, body) {
-    if (method === 'DELETE' && !confirm('删除这条记忆并清空当前咨询？')) return;
+    if (method === 'DELETE' && !confirm('删除这条记忆？此前的对话文字仍在当前页面。')) return;
     task(async () => {
         await api('personal/memory' + (id ? '/' + id : ''), {...body, confirmed:true}, method);
-        clearChat();
+        endProposal();
         draft();
         await loadNotes();
-        notice('已更新。请在咨询前选择可用的资料。');
+        notice('已更新。下一次提问会重新查阅资料。');
     });
 }
 async function session(state) {
+    unlocked = false;
     clearChat();
     unlocked = state.unlocked;
     $('list').replaceChildren();
@@ -112,15 +113,17 @@ async function session(state) {
     $('login').hidden = unlocked;
     $('profileName').textContent = unlocked ? '个人档案' : '访客模式';
     $('profileHint').textContent = unlocked ? '已解锁 · 设置授权' : '解锁或新建档案';
-    $('sideTitle').textContent = unlocked ? '本次咨询可用资料' : '个人档案';
+    $('sideTitle').textContent = unlocked ? '助手偏好' : '个人档案';
     $('lock').hidden = $('permissions').hidden = !unlocked;
-    $('access').textContent = unlocked ? '已解锁 · 按需勾选，直到本次咨询结束。' : '可直接提问。解锁档案后，才能使用自己的记录。';
+    metrics = state.catalog || (await api('profile')).catalog;
+    configure(unlocked ? await api('personal/settings') : {mode:'temporary'});
     if (unlocked) {
-        setMetrics(state.catalog || (await api('profile')).catalog);
+        setMetrics(metrics);
         await loadNotes();
-        const info = await api('health');
-        $('scan').hidden = !info.ocr_status?.is_ready;
     }
+    const info = await api('health');
+    $('readReport').hidden = !info.ocr_status?.is_ready;
+    $('scan').hidden = !unlocked || $('readReport').hidden;
 }
 $('login').onsubmit = event => {
     event.preventDefault();
@@ -131,7 +134,7 @@ $('login').onsubmit = event => {
         await session(await api('profile', body));
         $('question').value = unsent;
         resizeQuestion();
-        $('side').close();
+        if (next || preference.configured) $('side').close();
         if (next) setTimeout(next, 0);
     });
 };
@@ -141,7 +144,7 @@ $('fresh').onclick = $('newMobile').onclick = () => {
     clearChat();
     $('question').focus();
 };
-$('permissions').onchange = () => clearChat(false);
+$('permissions').onchange = () => { clearChat(false); refreshStatus(); };
 $('manage').onclick = () => { $('side').close(); draft(); };
 $('cancel').onclick = () => draft();
 $('close').onclick = () => $('drawer').close();
@@ -218,12 +221,12 @@ function openProfile(next) {
     if (next && unlocked) return next();
     afterLogin = next;
     $('side').showModal();
-    (unlocked ? boxes[0] : $('account')).focus();
+    (unlocked ? $('consultMode') : $('account')).focus();
 }
 $('plansNav').onclick = () => openProfile(openBoard);
 $('memoryNav').onclick = () => openProfile(() => draft());
 $('addMemory').onclick = () => { $('files').close(); $('memoryNav').click(); };
-$('space').onclick = $('scope').onclick = () => openProfile();
+$('space').onclick = $('scope').onclick = () => { configure(preference); openProfile(); };
 $('done').onclick = $('closeSide').onclick = () => $('side').close();
 $('side').onclose = () => { $('password').value = ''; afterLogin = null; };
 function todayLabel() {
@@ -312,19 +315,9 @@ function show(result, question) {
         panel.append(link);
         sources.append(panel);
     }
+    renderExtras(out,result);
     if (result.draft && unlocked) {
         out.append(button('核对并保存记忆', () => draft(result.draft.kind, result.draft.text)));
-    } else if (unlocked && !['紧急提示','对象核对'].includes(result.mode)) {
-        out.append(button('记住这次提问', () => draft('past', question)),
-            button('记录一条习惯', () => draft('habit', question)));
-        if (!['用药核对','记录核对','活动限制核对','睡眠呼吸核对','资料不足','本机周回顾'].includes(result.mode)) {
-            out.append(button('整理为行动计划', () => draft('plan', result.answer)));
-            if (question.length <= 370) out.append(button('安排 3 天后回访', () => {
-                draft('plan', '回顾变化 · ' + question);
-                $('inThree').checked = true;
-                updateOptIn();
-            }));
-        }
     }
     const bubble = mode.previousElementSibling;
     // 保留当前提问作为阅读起点。长问题优先展示回答开头。
@@ -349,14 +342,15 @@ $('composer').onsubmit = event => {
         $('question').value = '';
         resizeQuestion();
         try {
-            const result = await api('personal/chat', {question, scope:selected(), session_id:sid});
+            const result = await sendTurn(question,pending);
             sid = result.session_id;
-            if (!result.draft && !['对象核对','紧急提示'].includes(result.mode)) {
+            if (!result.draft && !['对象核对','紧急提示','先去除身份信息'].includes(result.mode)) {
                 bubble.dataset.include = 'true';
                 $('review').hidden = false;
             }
             pending.remove();
             show(result, question);
+            if (result.refresh) await loadNotes().catch(() => notice('已处理，请刷新查看最新记录'));
         } catch (error) {
             bubble.remove();
             $('question').value = question;
