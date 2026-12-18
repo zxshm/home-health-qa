@@ -1,9 +1,11 @@
+{% from 'ui.html' import icon, brand, symbols %}
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>医疗AI助手 - 智能预问诊与健康咨询</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>专项工具 · 居家健康</title>
+    <link rel="icon" href="/static/mark.svg">
     <meta name="referrer" content="same-origin">
     <meta name="health-view" content="{{ g.client.view }}">
     <script src="/static/session.js"></script>
@@ -15,27 +17,27 @@
         }
 
         :root {
-            --primary: #4f46e5;
-            --primary-light: #818cf8;
-            --primary-dark: #3730a3;
+            --primary: #226653;
+            --primary-light: #528c7c;
+            --primary-dark: #164c3e;
             --success: #10b981;
             --warning: #f59e0b;
             --danger: #ef4444;
-            --gray-50: #f9fafb;
-            --gray-100: #f3f4f6;
-            --gray-200: #e5e7eb;
+            --gray-50: #fdfcf8;
+            --gray-100: #eef3ec;
+            --gray-200: #dfe7de;
             --gray-300: #d1d5db;
             --gray-400: #9ca3af;
             --gray-500: #6b7280;
             --gray-600: #4b5563;
-            --gray-700: #374151;
-            --gray-800: #1f2937;
+            --gray-700: #314b3d;
+            --gray-800: #233d35;
             --gray-900: #111827;
         }
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4f46e5 100%);
+            background: #fdfcf8;
             min-height: 100vh;
             padding: 20px;
             line-height: 1.6;
@@ -53,7 +55,8 @@
             background: white;
             border-radius: 20px;
             padding: 20px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            box-shadow: 0 3px 22px #193f2d08;
+            border: 1px solid var(--gray-200);
             height: fit-content;
             position: sticky;
             top: 20px;
@@ -88,7 +91,7 @@
             color: var(--gray-600);
         }
 
-        .records-link { text-decoration:none; background:#eef2ff; color:#4338ca; }
+        .records-link { text-decoration:none; background:#edf4ee; color:#226653; }
         .agent-refs details { margin-top:6px; font-size:13px; color:#526079; cursor:pointer; }
         .agent-refs details p { color:#334155; line-height:1.65; }
         .evidence-note { margin-top:10px; padding:8px; background:#fff7ed; color:#854d0e; font-size:13px; border-radius:8px; }
@@ -98,9 +101,9 @@
         }
 
         .menu-item.active {
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            background: var(--primary);
             color: white;
-            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.4);
+            box-shadow: 0 4px 15px rgba(45, 105, 84, 0.4);
         }
 
         .menu-item .icon {
@@ -110,7 +113,8 @@
         .main-area {
             background: white;
             border-radius: 20px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            box-shadow: 0 3px 22px #193f2d08;
+            border: 1px solid var(--gray-200);
             display: flex;
             flex-direction: column;
             height: calc(100vh - 40px);
@@ -215,7 +219,7 @@
         }
 
         .message.user .message-content {
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            background: var(--primary);
             color: white;
             border-bottom-right-radius: 4px;
         }
@@ -228,11 +232,11 @@
         }
 
         .lookup-button { width: 100%; padding: 12px; margin-top: 10px; border-radius: 12px;
-            border: 1px solid #c7d2fe; color: #4338ca; background: #eef2ff; cursor: pointer; }
+            border: 1px solid #c2ddcc; color: #226653; background: #edf4ee; cursor: pointer; }
         #lookup-results:not(:empty) { margin-top: 14px; font-size: .92rem; color: #475569; }
         #lookup-results article { padding: 16px; margin: 10px 0; background: white; border-radius: 12px;
             line-height: 1.6; border: 1px solid #e2e8f0; overflow-wrap: anywhere; }
-        #lookup-results a { color: #4338ca; }
+        #lookup-results a { color: #226653; }
         #lookup-results p { margin: 6px 0; }
         .agent-step {
             margin: 0 0 8px 52px; padding: 7px 12px; width: fit-content;
@@ -241,7 +245,7 @@
         .agent-refs { margin-top: 14px; padding-top: 10px; border-top: 1px solid #e2e8f0;
             color: #475569; font-size: .83rem; }
         .agent-refs a, .agent-refs span { display: block; margin-top: 5px; overflow-wrap: anywhere; }
-        .agent-refs a { color: #4338ca; text-underline-offset: 3px; }
+        .agent-refs a { color: #226653; text-underline-offset: 3px; }
         .agent-step.failed { background: #fff4df; color: #87480d; }
         .agent-draft { display: block; margin-top: 12px; color: var(--primary); }
         .menu-item[data-mode="agent"] { flex-basis: 100%; }
@@ -296,12 +300,12 @@
         .chat-input:focus {
             outline: none;
             border-color: var(--primary);
-            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+            box-shadow: 0 0 0 4px rgba(45, 105, 84, 0.1);
         }
 
         .send-btn {
             padding: 14px 28px;
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            background: var(--primary);
             color: white;
             border: none;
             border-radius: 14px;
@@ -316,7 +320,7 @@
 
         .send-btn:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4);
+            box-shadow: 0 6px 20px rgba(45, 105, 84, 0.4);
         }
 
         .send-btn:disabled {
@@ -437,7 +441,7 @@
         .submit-btn {
             width: 100%;
             padding: 16px;
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            background: var(--primary);
             color: white;
             border: none;
             border-radius: 12px;
@@ -450,7 +454,7 @@
 
         .submit-btn:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4);
+            box-shadow: 0 6px 20px rgba(45, 105, 84, 0.4);
         }
 
         .context-menu {
@@ -606,7 +610,7 @@
         .report-type-btn:hover { border-color: var(--primary-light); }
         .report-type-btn.active {
             border-color: var(--primary);
-            background: rgba(79, 70, 229, 0.05);
+            background: rgba(45, 105, 84, 0.05);
         }
 
         .report-type-btn .icon {
@@ -700,51 +704,61 @@
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: 3px; }
+        #pickTool{display:none}
+        .brand,.menu-item {display:flex; align-items:center; text-decoration:none}
+        .brand{gap:9px;color:#1d4e3d;font:700 21px "STZhongsong","Songti SC",SimSun,serif;letter-spacing:.04em}
+        .ico{width:18px;height:18px;flex-shrink:0}
+        .menu-item{border:0;background:none;font-family:inherit;width:100%;padding:11px 8px;gap:9px}
+        .menu-item.active{background:#dce9df;color:var(--primary);box-shadow:none}
+        .sidebar{background:#f0f3eb;max-height:calc(100dvh - 40px);overflow:auto}
+        .init-panel{padding:clamp(18px,5vw,48px) max(20px,calc((100% - 640px)/2))}
+        .init-panel h3{text-align:left;font:700 28px "STZhongsong","Songti SC",SimSun,serif}
+        .init-panel .subtitle{text-align:left}
+        textarea,input,button,select{font-family:inherit}
+        .container{grid-template-columns:230px minmax(0,1fr)}
+        .main-area{min-width:0}
+        .submit-btn:hover,.send-btn:hover{box-shadow:none}
+        @media(max-width:900px){
+            .container{grid-template-columns:minmax(0,1fr)}
+            .sidebar{flex-wrap:nowrap;gap:3px;padding:6px;align-items:center}
+            .sidebar button[data-mode]{display:none}
+            #pickTool{display:block;order:1;flex:1;min-width:0;background:white;border:1px solid #dce9df;color:var(--primary);border-radius:8px;padding:9px 5px}
+            .sidebar a[href="/records"]{display:none}
+            .sidebar-header{display:none}
+            .menu-item,.menu-item[data-mode="agent"]{flex:0 0 auto;width:auto;white-space:nowrap}
+            .main-area{height:calc(100dvh - 95px);min-height:370px}
+            .header-actions{gap:5px}
+            .action-btn{padding:7px}
+            .chat-header{padding:12px}
+            .init-panel h3{font-size:24px}
+        }
     </style>
 </head>
 <body>
+    {{ symbols() }}
     <textarea id="record-draft" hidden>{{ record_draft|default('') }}</textarea>
     <div id="context-menu" class="context-menu"></div>
 
     <div class="container">
         <div class="sidebar">
-            <div class="sidebar-header">
-                <h2>🏥 医疗AI助手</h2>
-            </div>
-            <a class="menu-item records-link" href="/personal"><span class="icon">✧</span><span>私人健康咨询</span></a>
-            <a class="menu-item records-link" href="/records"><span class="icon">▥</span><span>健康档案与趋势</span></a>
-            <div class="menu-item" data-mode="agent" onclick="switchMode('agent')">
-                <span class="icon">✦</span><span>健康智能体</span>
-            </div>
-            <div class="menu-item active" data-mode="triage" onclick="switchMode('triage')">
-                <span class="icon">🤒</span><span>智能预问诊</span>
-            </div>
-            <div class="menu-item" data-mode="qa" onclick="switchMode('qa')">
-                <span class="icon">💬</span><span>医学问答</span>
-            </div>
-            <div class="menu-item" data-mode="report" onclick="switchMode('report')">
-                <span class="icon">📋</span><span>检查报告</span>
-            </div>
-            <div class="menu-item" data-mode="medicine" onclick="switchMode('medicine')">
-                <span class="icon">💊</span><span>用药指导</span>
-            </div>
-            <div class="menu-item" data-mode="hospital" onclick="switchMode('hospital')">
-                <span class="icon">🏥</span><span>医院咨询</span>
-            </div>
-            <div class="menu-item" data-mode="health" onclick="switchMode('health')">
-                <span class="icon">📊</span><span>健康管理</span>
-            </div>
+            <div class="sidebar-header">{{ brand() }}</div>
+            <select id="pickTool" aria-label="切换专项工具"></select>
+            <a class="menu-item records-link" href="/">{{ icon('back') }}返回咨询</a>
+            <a class="menu-item records-link" href="/records">{{ icon('folder') }}健康档案</a>
+            {% for key,label,symbol in [('agent','指标对比与计算','heart'),('qa','医学问答','book'),('triage','预问诊','chat'),('report','报告解读','file'),('medicine','用药咨询','pill'),('hospital','就医指引','folder'),('health','健康报告','leaf')] %}
+            <button class="menu-item" data-mode="{{ key }}" onclick="switchMode('{{ key }}')">{{ icon(symbol) }}{{ label }}</button>
+            {% endfor %}
         </div>
 
         <div class="main-area">
             <div class="chat-header">
-                <h3 id="mode-title">🤒 智能预问诊</h3>
+                <h3 id="mode-title">专项工具</h3>
                 <div class="header-actions">
                     <button class="action-btn" id="back-btn" onclick="switchToForm()" style="display:none;">
                         ← 重新提问
                     </button>
                     <button class="action-btn danger" onclick="clearChat()">
-                        🗑️ 清空对话
+                        清空对话
                     </button>
                 </div>
             </div>
@@ -757,13 +771,13 @@
 
             <div class="loading-indicator" id="loading">
                 <div class="spinner"></div>
-                <p>AI正在思考中...</p>
+                <p>正在整理回答…</p>
             </div>
 
             <div class="chat-input-area" id="input-area" style="display: none;">
                 <div class="reply-preview" id="reply-preview">
                     <div class="reply-preview-header">
-                        <span class="reply-preview-title">↩️ 回复消息</span>
+                        <span class="reply-preview-title">↩回复消息</span>
                         <span class="reply-preview-close" onclick="cancelReply()">✕</span>
                     </div>
                     <div class="reply-preview-content" id="reply-preview-content"></div>
@@ -771,7 +785,7 @@
                 <div class="input-hint" id="input-hint">继续补充信息或追问...</div>
                 <div class="input-wrapper">
                     <textarea class="chat-input" id="chat-input" placeholder="请输入..." rows="1" onkeydown="handleKeyDown(event)" oncontextmenu="showInputMenu(event)" oninput="autoResize(this)"></textarea>
-                    <button class="send-btn" id="send-btn" onclick="sendMessage()">发送 ➤</button>
+                    <button class="send-btn" id="send-btn" onclick="sendMessage()">发送 </button>
                 </div>
             </div>
 
@@ -780,15 +794,15 @@
                     <h3 style="margin-bottom:15px;color:#333;">确认操作</h3>
                     <p id="confirm-message" style="margin-bottom:25px;color:#666;">确定要执行此操作吗？</p>
                     <div style="display:flex;gap:15px;justify-content:center;">
-                        <button id="confirm-cancel" style="padding:10px 25px;border:2px solid #e5e7eb;background:white;border-radius:8px;cursor:pointer;font-size:1rem;">取消</button>
+                        <button id="confirm-cancel" style="padding:10px 25px;border:2px solid #dfe7de;background:white;border-radius:8px;cursor:pointer;font-size:1rem;">取消</button>
                         <button id="confirm-ok" style="padding:10px 25px;border:none;background:#ef4444;color:white;border-radius:8px;cursor:pointer;font-size:1rem;">确定</button>
                     </div>
                 </div>
             </div>
 
             <div class="status-bar">
-                <div><span class="status-dot"></span>AI服务已就绪</div>
-                <div>Powered by DeepSeek-R1</div>
+                <div>专项咨询</div>
+                <div>内容仅供科普，不能替代医生诊疗</div>
             </div>
         </div>
     </div>
@@ -825,7 +839,7 @@
 
         const modeForms = {
             agent: {
-                title: '✦ 健康智能体',
+                title: '指标对比与计算',
                 subtitle: '根据问题选择工具，逐步显示执行结果。请使用虚构数据，回答仅供科普。',
                 fields: [{
                     label: '你想完成什么任务？',
@@ -836,8 +850,8 @@
                 submitText: '开始任务'
             },
             triage: {
-                title: '🤒 智能预问诊',
-                subtitle: '描述您的症状，AI将为您分析并提供建议',
+                title: '智能预问诊',
+                subtitle: '描述不适、持续时间和伴随症状，整理就诊前需要说明的情况。',
                 fields: [
                     {
                         label: '请描述您的症状',
@@ -859,11 +873,11 @@
                         placeholder: '如高血压、糖尿病等'
                     }
                 ],
-                submitText: '🔍 开始分析'
+                submitText: '开始分析'
             },
             qa: {
-                title: '💬 医学问答',
-                subtitle: '提出您的医学问题，AI将为您解答',
+                title: '医学问答',
+                subtitle: '输入一个问题，或只查阅本地科普资料。',
                 fields: [
                     {
                         label: '请输入您的医学问题',
@@ -873,18 +887,18 @@
                         quickTags: ['什么是高血压？', '如何预防感冒？', '体检报告怎么看？', '糖尿病饮食注意什么？', '如何提高免疫力？']
                     }
                 ],
-                submitText: '💬 提问'
+                submitText: '提问'
             },
             report: {
-                title: '📋 检查报告解读',
-                subtitle: '粘贴您的检查报告，AI将为您解读',
+                title: '检查报告解读',
+                subtitle: '请先去掉姓名、编号等身份信息，再填写报告内容。',
                 fields: [
                     {
                         label: '选择报告类型',
                         type: 'reportType',
                         options: [
-                            { value: 'lab', label: '检验报告', icon: '🧪', desc: '血常规、尿常规、生化等' },
-                            { value: 'imaging', label: '影像报告', icon: '🩻', desc: 'CT、MRI、X光、B超等' }
+                            { value: 'lab', label: '检验报告', desc: '血常规、尿常规、生化等' },
+                            { value: 'imaging', label: '影像报告', desc: 'CT、MRI、X光、B超等' }
                         ]
                     },
                     {
@@ -909,10 +923,10 @@
                         style: 'display:none;'
                     }
                 ],
-                submitText: '📖 解读报告'
+                submitText: '解读报告'
             },
             medicine: {
-                title: '💊 用药指导',
+                title: '用药指导',
                 subtitle: '咨询药品相关问题',
                 fields: [
                     {
@@ -929,10 +943,10 @@
                         quickTags: ['这个药有什么作用？', '如何服用？', '有什么副作用？', '能和感冒药一起吃吗？', '需要吃多久？']
                     }
                 ],
-                submitText: '💊 获取指导'
+                submitText: '获取指导'
             },
             hospital: {
-                title: '🏥 医院咨询',
+                title: '医院咨询',
                 subtitle: '获取科室推荐和就医指引',
                 fields: [
                     {
@@ -955,10 +969,10 @@
                         options: ['普通', '较紧急', '紧急']
                     }
                 ],
-                submitText: '🏥 获取就医指引'
+                submitText: '获取就医指引'
             },
             health: {
-                title: '📊 健康管理',
+                title: '健康管理',
                 subtitle: '生成个性化健康报告',
                 fields: [
                     {
@@ -991,7 +1005,7 @@
                         placeholder: '如高血压、糖尿病等'
                     }
                 ],
-                submitText: '📊 生成健康报告'
+                submitText: '生成健康报告'
             }
         };
 
@@ -999,7 +1013,7 @@
             agent: '可以告诉我身高和两次体重，我会计算 BMI 和变化量。需要提醒时，请写明时间，例如 2030-06-01 09:00。',
             triage: `欢迎使用智能预问诊！\n\n我可以帮助您：\n- 分析症状可能的原因\n- 建议应该挂号的科室\n- 判断是否需要紧急就医\n- 提供自我护理建议\n\n请描述您的症状，例如：头痛、发热、咳嗽等，我会为您分析。`,
             qa: `欢迎使用医学问答！\n\n我可以为您解答：\n- 常见疾病的预防和治疗\n- 体检报告解读\n- 健康生活方式建议\n- 药物使用注意事项\n\n有什么医学问题都可以问我，我会用通俗易懂的语言为您解答。`,
-            report: `欢迎使用检查报告解读！\n\n我可以帮您：\n- 解读血常规、尿常规、生化检查等检验报告\n- 分析CT、MRI、X光等影像报告\n- 解释各项指标的正常范围\n- 提示需要注意的异常项\n\n请直接粘贴您的报告内容，我会为您详细解读。\n\n⚠️ 注意：报告解读仅供参考，请以医生诊断为准。`,
+            report: `欢迎使用检查报告解读！\n\n我可以帮您：\n- 解读血常规、尿常规、生化检查等检验报告\n- 分析CT、MRI、X光等影像报告\n- 解释各项指标的正常范围\n- 提示需要注意的异常项\n\n请直接粘贴您的报告内容，我会为您详细解读。\n\n⚠注意：报告解读仅供参考，请以医生诊断为准。`,
             medicine: `欢迎使用用药指导！\n\n我可以为您解答：\n- 药品的作用和功效\n- 正确的服用方法（饭前/饭后）\n- 注意事项和副作用\n- 药物相互作用\n- 与食物的禁忌\n\n请告诉我药品名称和您的问题。`,
             hospital: `欢迎使用医院咨询！\n\n我可以帮您：\n- 根据症状推荐就诊科室\n- 提供挂号建议\n- 告知就诊流程\n- 判断是否需要急诊\n\n请描述您的症状或就医需求。`,
             health: `欢迎使用健康管理！\n\n我可以帮您：\n- 根据身高体重计算BMI\n- 分析生活习惯对健康的影响\n- 提供个性化健康建议\n- 提醒定期体检\n\n请告诉我您的基本信息：性别、年龄、身高、体重、生活习惯等。`
@@ -1007,17 +1021,25 @@
 
         function init() {
             const draft = document.getElementById('record-draft');
-            if (draft.value) {
-                currentMode = 'agent';
-                document.querySelectorAll('.menu-item').forEach(item => item.classList.toggle('active', item.dataset.mode === 'agent'));
-                document.getElementById('mode-title').textContent = modeForms.agent.title;
+            const mode = new URLSearchParams(location.search).get('mode');
+            currentMode = !draft.value && Object.hasOwn(modeForms, mode) ? mode : 'agent';
+            document.querySelectorAll('.menu-item').forEach(item => item.classList.toggle('active', item.dataset.mode === currentMode));
+            document.getElementById('mode-title').textContent = modeForms[currentMode].title;
+            const pick = document.getElementById('pickTool');
+            for (const item of document.querySelectorAll('[data-mode]')) {
+                pick.add(new Option(item.textContent.trim(), item.dataset.mode));
             }
+            pick.value = currentMode;
+            pick.onchange = () => {
+                if (isStreaming) pick.value = currentMode;
+                else switchMode(pick.value);
+            };
             renderForm(currentMode);
             if (draft.value) {
                 document.getElementById('question').value = draft.value;
                 document.querySelector('.subtitle').textContent = '档案已预填，请核对。点击开始任务后才会发送给配置的模型。';
                 draft.remove();
-                history.replaceState(null, '', '/');
+                history.replaceState(null, '', '/tools?mode=agent');
             }
         }
 
@@ -1034,7 +1056,7 @@
                             ${field.options.map(opt => `
                                 <div class="report-type-btn ${opt.value === 'lab' ? 'active' : ''}"
                                      onclick="selectReportType(this, '${opt.value}')">
-                                    <span class="icon">${opt.icon}</span>
+
                                     <div class="label">${opt.label}</div>
                                     <div class="desc">${opt.desc}</div>
                                 </div>
@@ -1053,7 +1075,7 @@
             });
 
             html += `<button class="submit-btn" onclick="submitForm()">${config.submitText}</button>`;
-            html += `<button class="action-btn" style="width:100%;margin-top:10px;justify-content:center;background:var(--gray-100);" onclick="switchToChat()">💬 直接进入对话（不提交表单）</button>`;
+            html += `<button class="action-btn" style="width:100%;margin-top:10px;justify-content:center;background:var(--gray-100);" onclick="switchToChat()">直接进入对话（不提交表单）</button>`;
             if (mode === 'agent' || mode === 'qa') {
                 html += '<button class="lookup-button" onclick="lookupKnowledge(this)">只查知识库 · 不调用大模型</button>';
                 html += '<div id="lookup-results" aria-live="polite"></div>';
@@ -1129,6 +1151,8 @@
         async function switchMode(mode) {
             if (isStreaming) return;
             currentMode = mode;
+            document.getElementById('pickTool').value = mode;
+            history.replaceState(null, '', '/tools?mode=' + mode);
             chatStarted = false;
 
             document.querySelectorAll('.menu-item').forEach(item => {
@@ -1526,7 +1550,7 @@
                 contentDiv.textContent = e.name === 'AbortError' ? '已停止接收回复。' : '连接中断，请检查对话记录后再重试。';
             } finally {
                 isStreaming = false;
-                sendBtn.textContent = '发送 ➤';
+                sendBtn.textContent = '发送 ';
                 sendBtn.onclick = sendMessage;
                 sendBtn.disabled = false;
                 scrollToBottom();
@@ -1560,7 +1584,7 @@
                 }
             }
 
-            div.innerHTML = `<div class="message-avatar">${sender === 'user' ? '👤' : '🏥'}</div>`;
+            div.innerHTML = `<div class="message-avatar">${sender === 'user' ? '我' : '答'}</div>`;
             div.appendChild(contentDiv);
             wrapper.appendChild(div);
             container.appendChild(wrapper);
@@ -1616,19 +1640,19 @@
             if (sender === 'user') {
                 menuHtml = `
                     <div class="context-menu-item" onclick="editMessage(${index}, '${encodeURIComponent(content).replace(/\x27/g, "%27")}')">
-                        <span class="icon">✏️</span><span>修改</span>
+                        <span>修改</span>
                     </div>
                     <div class="context-menu-item" onclick="copyMessage('${encodeURIComponent(content).replace(/\x27/g, "%27")}')">
-                        <span class="icon">📋</span><span>复制</span>
+                        <span>复制</span>
                     </div>
                 `;
             } else {
                 menuHtml = `
                     <div class="context-menu-item" onclick="replyToMessage(${index}, '${encodeURIComponent(content.substring(0, 100)).replace(/\x27/g, "%27")}')">
-                        <span class="icon">↩️</span><span>回复</span>
+                        <span>回复</span>
                     </div>
                     <div class="context-menu-item" onclick="copyMessage('${encodeURIComponent(content).replace(/\x27/g, "%27")}')">
-                        <span class="icon">📋</span><span>复制</span>
+                        <span>复制</span>
                     </div>
                 `;
             }
@@ -1663,14 +1687,14 @@
 
             menuHtml += `
                 <div class="context-menu-item" onclick="pasteToInput()">
-                    <span class="icon">📋</span><span>粘贴</span>
+                    <span>粘贴</span>
                 </div>
             `;
 
             if (hasContent) {
                 menuHtml += `
                     <div class="context-menu-item" onclick="copyInput()">
-                        <span class="icon">📄</span><span>复制全部</span>
+                        <span>复制全部</span>
                     </div>
                 `;
             }
@@ -1678,10 +1702,10 @@
             if (hasSelection) {
                 menuHtml += `
                     <div class="context-menu-item" onclick="copyInputSelection()">
-                        <span class="icon">📄</span><span>复制选中</span>
+                        <span>复制选中</span>
                     </div>
                     <div class="context-menu-item" onclick="cutInputSelection()">
-                        <span class="icon">✂️</span><span>剪切</span>
+                        <span>剪切</span>
                     </div>
                 `;
             }
@@ -1690,7 +1714,7 @@
                 menuHtml += `
                     <div class="context-menu-divider"></div>
                     <div class="context-menu-item" onclick="clearInput()">
-                        <span class="icon">🗑️</span><span>清空</span>
+                        <span>清空</span>
                     </div>
                 `;
             }
@@ -1908,7 +1932,7 @@
         }
 
         function handleKeyDown(e) {
-            if (e.key === 'Enter' && !e.shiftKey) {
+            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
                 e.preventDefault();
                 sendMessage();
             }

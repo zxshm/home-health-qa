@@ -46,6 +46,20 @@ class PersonalTests(unittest.TestCase):
     def ask(self, question, scope=(), sid="", **kwargs):
         return self.c.post(ROOT + "chat", json=dict(question=question, scope=scope, session_id=sid, **kwargs))
 
+    def test_chat_first_navigation(self):
+        self.add("habit", "不应嵌入页面的测试习惯")
+        for route in ("/", "/personal"):
+            page = self.c.get(route)
+            self.assertEqual(page.status_code, 200)
+            html = page.get_data(as_text=True)
+            self.assertIn('id="composer"', html)
+            self.assertIn('id="permissions" hidden', html)
+            self.assertIn('href="/tools?mode=report"', html)
+            self.assertNotIn('id="init-panel"', html)
+            self.assertNotIn("不应嵌入页面的测试习惯", html)
+        self.assertIn('id="init-panel"', self.c.get("/tools?mode=qa").get_data(as_text=True))
+        self.assertIn('id="desk"', self.c.get("/records").get_data(as_text=True))
+
     def test_scope_and_confirmation(self):
         self.assertEqual(self.c.post(ROOT + "memory", json=dict(kind="habit", text="咖啡")).status_code, 400)
         self.assertEqual(self.ask("困", ["wrong"]).status_code, 400)

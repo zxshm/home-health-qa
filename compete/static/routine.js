@@ -10,7 +10,7 @@ function clearBoard() {
     clearTimeout(alarm);
     plans = [];
     scheduled = null;
-    $('today').hidden = true;
+    $('today').hidden = $('badge').hidden = true;
     for (const key of ['board','scheduleDialog','scanDialog']) $(key).close();
     for (const key of ['plans','chart','planTitle']) $(key).replaceChildren();
     $('statusText').textContent = '';
@@ -35,7 +35,9 @@ function refreshStatus() {
     const pending = plans.filter(due);
     const done = plans.filter(p => p.today).length;
     const upcoming = plans.filter(p => p.dueEpoch && !due(p)).sort((a,b) => a.dueEpoch - b.dueEpoch);
-    $('today').hidden = false;
+    $('today').hidden = !plans.length;
+    $('badge').hidden = !pending.length;
+    $('badge').textContent = String(pending.length);
     $('today').classList.toggle('ready', !!pending.length);
     $('statusTitle').textContent = pending.length ? '有 ' + pending.length + ' 项随访到期' : '我的健康';
     $('statusText').textContent = pending.length ? pending[0].prompt :
@@ -172,6 +174,7 @@ function planCard(item) {
             $('board').close();
             $('question').value = '我在执行的计划是「' + item.text + '」。' + '最近一次自评' + last.label + '，当时近七天打卡 ' + last.count + ' 天。' +
                 (last.note ? '补充感受：' + last.note : '') + '\n根据这些情况，接下来我可以怎样调整？';
+            resizeQuestion();
             $('question').focus();
         }));
     }
@@ -211,7 +214,7 @@ function calendar(item) {
     setTimeout(() => URL.revokeObjectURL(link.href),1000);
 }
 
-$('scan').onclick = () => $('scanDialog').showModal();
+$('scan').onclick = () => { $('files').close(); $('scanDialog').showModal(); };
 $('closeScan').onclick = () => $('scanDialog').close();
 $('scanDialog').onclose = () => {
     $('photo').value = $('scanned').value = $('drugName').value = $('scanState').textContent = '';

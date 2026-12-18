@@ -56,7 +56,9 @@ function clearChat(resetScope = true) {
         $('question').value = '';
     }
     const count = selected().length;
-    $('scope').textContent = count ? '已授权 ' + count + ' 类资料 · 更改' : '未授权个人资料 · 设置';
+    $('scopeText').textContent = count ? '使用 ' + count + ' 类档案' : '未使用档案';
+    $('scope').classList.toggle('selected', !!count);
+    resizeQuestion();
 }
 function draft(kind = 'habit', text = '', id = '') {
     editing = id;
@@ -108,6 +110,9 @@ async function session(state) {
     $('drawer').close();
     $('note').value = $('account').value = $('password').value = '';
     $('login').hidden = unlocked;
+    $('profileName').textContent = unlocked ? '个人档案' : '访客模式';
+    $('profileHint').textContent = unlocked ? '已解锁 · 设置授权' : '解锁或新建档案';
+    $('sideTitle').textContent = unlocked ? '本次咨询可用资料' : '个人档案';
     $('lock').hidden = $('permissions').hidden = !unlocked;
     $('access').textContent = unlocked ? '已解锁 · 按需勾选，直到本次咨询结束。' : '可直接提问。解锁档案后，才能使用自己的记录。';
     if (unlocked) {
@@ -121,12 +126,23 @@ $('login').onsubmit = event => {
     event.preventDefault();
     const body = {action:event.submitter.value, name:$('account').value, password:$('password').value};
     $('password').value = '';
-    task(async () => session(await api('profile', body)));
+    task(async () => {
+        const next = afterLogin, unsent = $('question').value;
+        await session(await api('profile', body));
+        $('question').value = unsent;
+        resizeQuestion();
+        $('side').close();
+        if (next) setTimeout(next, 0);
+    });
 };
 $('lock').onclick = () => task(async () => session(await api('profile', {action:'lock'})));
-$('fresh').onclick = () => clearChat();
+$('fresh').onclick = $('newMobile').onclick = () => {
+    if ((sid || $('question').value) && !confirm('开启新对话？本次对话和未发送的文字会清空。')) return;
+    clearChat();
+    $('question').focus();
+};
 $('permissions').onchange = () => clearChat(false);
-$('manage').onclick = () => draft();
+$('manage').onclick = () => { $('side').close(); draft(); };
 $('cancel').onclick = () => draft();
 $('close').onclick = () => $('drawer').close();
 $('drawer').onclose = () => { $('note').value = ''; editing = ''; };
@@ -138,17 +154,87 @@ $('editor').onsubmit = event => {
     }
     change(editing, editing ? 'PUT' : 'POST', data);
 };
-$('space').onclick = $('scope').onclick = () => {
-    $('side').classList.add('open');
-    (unlocked ? boxes[0] : $('account')).focus();
-};
-$('closeSide').onclick = () => $('side').classList.remove('open');
-for (const idea of $('ideas').children) {
-    idea.onclick = () => {
-        $('question').value = idea.lastChild.textContent;
-        $('question').focus();
-    };
+const promptGroups = [
+    ['最近总是半夜醒来，白天犯困怎么办？','在家测血压，有哪些容易忽略的细节？','平时久坐，怎么开始一个能坚持的运动计划？'],
+    ['睡眠日记需要记录哪些内容？','最近经常头疼，就诊前应该记录什么？','买食品时，怎么看营养标签里的钠含量？'],
+    ['晚上喝咖啡会影响睡眠吗？','运动时怎么判断强度是否合适？','我想减脂，帮我安排一周的运动和饮食。']
+];
+let group = 0;
+function refreshIdeas() {
+    [...$('ideas').children].forEach((item,i) => {
+        item.children[1].textContent = promptGroups[group][i];
+        item.onclick = () => prefill(item.children[1].textContent);
+    });
 }
+refreshIdeas();
+$('shuffle').onclick = () => { group = (group + 1) % promptGroups.length; refreshIdeas(); };
+const narrow = matchMedia('(max-width: 800px)');
+function rail(open) {
+    document.body.classList.toggle('compact', !open && !narrow.matches);
+    document.body.classList.toggle('flyout', open && narrow.matches);
+    $('veil').hidden = !open || !narrow.matches;
+    $('rail').inert = !open;
+    document.querySelector('main').inert = !$('veil').hidden;
+    $('toggle').setAttribute('aria-expanded', String(open));
+}
+function closeMenu() {
+    if (narrow.matches) rail(false);
+}
+rail(!narrow.matches);
+narrow.onchange = () => rail(!narrow.matches);
+$('toggle').onclick = () => {
+    rail($('rail').inert);
+    if (!$('veil').hidden) $('hideRail').focus();
+};
+$('hideRail').onclick = $('veil').onclick = closeMenu;
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('veil').hidden) { closeMenu(); $('toggle').focus(); }
+});
+$('rail').addEventListener('click', e => {
+    if (e.target.closest('a,button')) closeMenu();
+},true);
+function resizeQuestion() {
+    const field = $('question');
+    field.style.height = 'auto';
+    field.style.height = Math.min(156,field.scrollHeight) + 'px';
+}
+$('question').oninput = resizeQuestion;
+function prefill(text) {
+    const field = $('question');
+    if (field.value.trim() && !confirm('用新问题替换还没发出的文字？')) return;
+    field.value = text;
+    resizeQuestion();
+    field.focus();
+}
+document.querySelectorAll('[data-seed]').forEach(node => node.onclick = () => prefill(node.dataset.seed));
+document.querySelectorAll('[data-close]').forEach(node => node.onclick = () => node.closest('dialog').close());
+$('chatHome').onclick = () => $('question').focus();
+$('privacy').onclick = () => $('policy').showModal();
+$('more').onclick = () => $('tools').showModal();
+$('attach').onclick = () => $('files').showModal();
+$('files').querySelector('a').onclick = () => $('files').close();
+let afterLogin;
+function openProfile(next) {
+    if (next && unlocked) return next();
+    afterLogin = next;
+    $('side').showModal();
+    (unlocked ? boxes[0] : $('account')).focus();
+}
+$('plansNav').onclick = () => openProfile(openBoard);
+$('memoryNav').onclick = () => openProfile(() => draft());
+$('addMemory').onclick = () => { $('files').close(); $('memoryNav').click(); };
+$('space').onclick = $('scope').onclick = () => openProfile();
+$('done').onclick = $('closeSide').onclick = () => $('side').close();
+$('side').onclose = () => { $('password').value = ''; afterLogin = null; };
+function todayLabel() {
+    const now = new Date();
+    const h = now.getHours();
+    const greeting = h < 6 ? '夜深了' : h < 12 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好';
+    $('date').textContent = greeting + '  ·  ' + (now.getMonth()+1) + '月' + now.getDate() + '日  星期' + '日一二三四五六'[now.getDay()];
+    document.querySelector('.date use').setAttribute('href', h < 6 || h >= 18 ? '#i-moon' : '#i-sun');
+}
+todayLabel();
+document.addEventListener('visibilitychange',todayLabel);
 function countSummary() {
     const length = $('summary').value.trim().length;
     $('size').textContent = unlocked ? length + ' / 400 字' : '草稿仅在本页显示，解锁后可保存。';
@@ -169,22 +255,50 @@ $('keep').onclick = () => {
     $('brief').close();
     draft('past', text);
 };
+function answerBlock(text) {
+    // 仅识别逐行列举的条目，模型和用户文字始终按纯文本处理。
+    const block = el('div', '', 'answer');
+    let list;
+    for (const line of text.split('\n')) {
+        const bullet = line.match(/^\s*[-*•]\s+(.+)/);
+        if (bullet) {
+            if (!list) {
+                list = el('ul', '');
+                block.append(list);
+            }
+            list.append(el('li', bullet[1].trimEnd()));
+        } else {
+            list = null;
+            if (line.trim()) block.append(el('p', line.trimEnd()));
+        }
+    }
+    return block;
+}
 function show(result, question) {
     const out = $('messages');
     const mode = el('div', result.mode, 'mode');
+    if (result.mode === '紧急提示') mode.classList.add('urgent');
     out.append(mode);
     if (result.trace.length) {
-        const steps = el('div', '', 'steps');
+        const steps = el('details', '', 'steps');
+        steps.append(el('summary', '查看查询过程 · ' + result.trace.length + ' 项'));
         for (const label of result.trace) steps.append(el('span', label));
         out.append(steps);
     }
-    out.append(el('div', result.answer, 'answer'));
+    out.append(answerBlock(result.answer));
     $('question').placeholder = result.followup || defaultHint;
     if (result.facts.length) {
         const panel = el('details', '');
         panel.append(el('summary', '个人资料 · ' + result.facts.length + ' 条，自述或测量记录'));
         for (const fact of result.facts) panel.append(el('div', fact, 'fact'));
         out.append(panel);
+    }
+    const sources = el('details', '', 'sources');
+    if (result.references.length) {
+        const names = [...new Set(result.references.map(ref => ref.source).filter(Boolean))];
+        sources.append(el('summary', '参考资料 · ' + result.references.length + ' 条' +
+            (names.length ? '　' + names.join('、') : '')));
+        out.append(sources);
     }
     for (const ref of result.references) {
         const panel = el('details', '');
@@ -196,7 +310,7 @@ function show(result, question) {
             link.rel = 'noopener noreferrer';
         }
         panel.append(link);
-        out.append(panel);
+        sources.append(panel);
     }
     if (result.draft && unlocked) {
         out.append(button('核对并保存记忆', () => draft(result.draft.kind, result.draft.text)));
@@ -212,10 +326,12 @@ function show(result, question) {
             }));
         }
     }
-    mode.scrollIntoView({block:'start'});
+    const bubble = mode.previousElementSibling;
+    // 保留当前提问作为阅读起点。长问题优先展示回答开头。
+    (bubble.offsetHeight < $('scroll').clientHeight / 3 ? bubble : mode).scrollIntoView({block:'start'});
 }
 $('question').onkeydown = event => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && !busy) {
         event.preventDefault();
         $('composer').requestSubmit();
     }
@@ -226,11 +342,12 @@ $('composer').onsubmit = event => {
     if (!question || busy) return;
     task(async () => {
         $('welcome').hidden = true;
-        const pending = el('p', '正在核对问题与可用资料…');
+        const pending = el('p', '正在查阅相关资料…', 'pending');
         const bubble = el('div', question, 'user');
         $('messages').append(bubble, pending);
         pending.scrollIntoView();
         $('question').value = '';
+        resizeQuestion();
         try {
             const result = await api('personal/chat', {question, scope:selected(), session_id:sid});
             sid = result.session_id;
@@ -238,10 +355,13 @@ $('composer').onsubmit = event => {
                 bubble.dataset.include = 'true';
                 $('review').hidden = false;
             }
+            pending.remove();
             show(result, question);
         } catch (error) {
             bubble.remove();
             $('question').value = question;
+            $('welcome').hidden = !!$('messages').querySelector('.user');
+            resizeQuestion();
             throw error;
         } finally { pending.remove(); }
     });

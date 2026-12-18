@@ -294,14 +294,14 @@ function draw() {
         parent.append(tag); return tag;
     }
     const pts = rows.map((r, i) => [20 + 430 * i / (rows.length - 1), hi === lo ? 93 : 152 - 112 * (values[i]-lo) / (hi-lo)]);
-    for (const y of [40,96,152]) shape('line',{x1:20,x2:450,y1:y,y2:y,stroke:'#dce2ef','stroke-dasharray':'4 5'});
-    shape('polygon',{points:'20,166 ' + pts.join(' ') + ' 450,166',fill:'#eef0ff'});
-    shape('polyline',{points:pts.join(' '),fill:'none',stroke:'#5149d3','stroke-width':3});
+    for (const y of [40,96,152]) shape('line',{x1:20,x2:450,y1:y,y2:y,stroke:'#dee6de','stroke-dasharray':'4 5'});
+    shape('polygon',{points:'20,166 ' + pts.join(' ') + ' 450,166',fill:'#e3f1e5'});
+    shape('polyline',{points:pts.join(' '),fill:'none',stroke:'#27755f','stroke-width':3});
     pts.forEach(([x,y], i) => {
-        const dot = shape('circle',{cx:x,cy:y,r:4,fill:'white',stroke:'#5149d3','stroke-width':2});
+        const dot = shape('circle',{cx:x,cy:y,r:4,fill:'white',stroke:'#27755f','stroke-width':2});
         shape('title',{},rows[i].date + ' · ' + rows[i].value + rows[i].unit,dot);
         const anchor = i===0 ? 'start' : i===pts.length-1 ? 'end' : 'middle';
-        if (pts.length <= 6 || anchor !== 'middle') shape('text',{x,y:y-12,fill:'#302c88','text-anchor':anchor,'font-size':14},rows[i].value);
+        if (pts.length <= 6 || anchor !== 'middle') shape('text',{x,y:y-12,fill:'#1c5846','text-anchor':anchor,'font-size':14},rows[i].value);
         if (anchor !== 'middle') shape('text',{x,y:192,fill:'#64748b','text-anchor':anchor,'font-size':13},rows[i].date);
     });
     chart.append(svg);

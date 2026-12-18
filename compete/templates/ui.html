@@ -1,0 +1,33 @@
+{% macro icon(name) -%}<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><use href="#i-{{ name }}"/></svg>{%- endmacro %}
+{% macro brand() -%}<a class="brand" href="/"><img alt="" src="/static/mark.svg" width="38" height="38">居家健康</a>{%- endmacro %}
+{% macro symbols() -%}
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <path id="i-panel" d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM9 4v16"/>
+  <path id="i-plus" d="M12 4v16M4 12h16"/>
+  <path id="i-edit" d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6M18 3a2.1 2.1 0 0 1 3 3l-10 10-4 1 1-4Z"/>
+  <path id="i-chat" d="M21 11a8.8 8.8 0 0 1-9 8.5c-1.45 0-2.7-.23-4-.8L3 21l1.1-5a8 8 0 0 1-1.1-5 9 8.5 0 0 1 18 0ZM8 10h8m-8 4h5"/>
+  <path id="i-folder" d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 10v6m-3-3h6"/>
+  <path id="i-calendar" d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/>
+  <path id="i-book" d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14"/>
+  <path id="i-heart" d="M20.5 5.5C18 3 14.3 4 12 6.5 9.7 4 6 3 3.5 5.5 0 9 2.8 14 12 21c9.2-7 12-12 8.5-15.5ZM5 12h4l1.5-3 3 6 1.5-3h4"/>
+  <path id="i-file" d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v6h5M8 12h7m-7 4h5"/>
+  <path id="i-pill" d="M4 12 12 4a5.66 5.66 0 0 1 8 8l-8 8a5.66 5.66 0 0 1-8-8Zm4-4 8 8"/>
+  <path id="i-grid" d="M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4Zm13-1v8m-4-4h8"/>
+  <path id="i-shield" d="M12 2 4 5v6c0 5 3 9 8 11 5-2 8-6 8-11V5Zm-4 9 3 3 5-5"/>
+  <path id="i-user" d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0"/>
+  <path id="i-right" d="m9 6 6 6-6 6"/>
+  <path id="i-down" d="m6 9 6 6 6-6"/>
+  <path id="i-up" d="M12 20V4m-7 7 7-7 7 7"/>
+  <path id="i-diag" d="M5 19 19 5M6 5h13v13"/>
+  <path id="i-arrow" d="M3 12h17m-6-6 6 6-6 6"/>
+  <path id="i-clip" d="m20 11-8 8a6 6 0 0 1-8.5-8.5L12 2a4 4 0 1 1 5.7 5.7L9 16.4a2 2 0 0 1-2.9-2.8l8.4-8.4"/>
+  <path id="i-lock" d="M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
+  <path id="i-sun" d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>
+  <path id="i-moon" d="M20.5 14a9 9 0 1 1-10-11 7.8 7.8 0 0 0 10 11Z"/>
+  <path id="i-leaf" d="M5 19C-1 8 11 4 21 3c-1 11-4 21-16 16Zm10-10L3 21"/>
+  <path id="i-cycle" d="M3 11a9 9 0 0 1 15.6-5L21 9m0-6v6h-6M21 13a9 9 0 0 1-15.6 5L3 15m0 6v-6h6"/>
+  <path id="i-close" d="M5 5l14 14M19 5 5 19"/>
+  <path id="i-menu" d="M3 6h18M3 12h18M3 18h18"/>
+  <path id="i-back" d="M21 12H3m7-7-7 7 7 7"/>
+</svg>
+{%- endmacro %}

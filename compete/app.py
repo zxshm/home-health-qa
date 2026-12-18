@@ -230,6 +230,11 @@ def build_messages(system_prompt, history, current_message=None):
 
 @app.route('/')
 def index():
+    return personal_page()
+
+
+@app.get("/tools")
+def specialist_tools():
     return render_template('index.html')
 
 

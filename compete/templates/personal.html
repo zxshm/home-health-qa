@@ -1,73 +1,126 @@
+{% from 'ui.html' import icon, brand, symbols %}
 <!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="referrer" content="same-origin">
   <meta name="health-view" content="{{ g.client.view }}">
-  <title>私人健康咨询 · 居家健康助手</title>
+  <title>私人健康咨询 · 居家健康</title>
+  <link rel="icon" href="/static/mark.svg">
   <link rel="stylesheet" href="/static/personal.css">
   <script src="/static/session.js"></script>
   <script src="/static/personal.js" defer></script>
   <script src="/static/routine.js" defer></script>
 </head>
 <body>
-<header>
-  <a href="/" class="brand"><b>＋</b> 居家健康助手</a>
-  <nav><a href="/records">健康档案</a><button id="space">个人空间</button><button id="lock" hidden>锁定</button></nav>
-</header>
+{{ symbols() }}
+<aside id="rail" aria-label="主导航">
+  <div class="row">{{ brand() }}<button class="bare mobile" id="hideRail" aria-label="关闭导航">{{ icon('close') }}</button></div>
+  <button id="fresh">{{ icon('plus') }}新对话</button>
+  <nav>
+    <button id="chatHome" aria-current="page">{{ icon('chat') }}健康咨询</button>
+    <a href="/records" target="_blank" rel="noopener">{{ icon('folder') }}健康档案{{ icon('diag') }}</a>
+    <button id="plansNav">{{ icon('calendar') }}计划与随访<span id="badge" hidden></span></button>
+    <button id="memoryNav">{{ icon('book') }}健康记忆</button>
+    <h2>常用工具</h2>
+    <a href="/tools?mode=report" target="_blank" rel="noopener">{{ icon('file') }}报告解读{{ icon('diag') }}</a>
+    <button data-seed="我想核对用药前的注意事项。药品名称是">{{ icon('pill') }}用药核对</button>
+    <button id="more">{{ icon('grid') }}全部工具{{ icon('right') }}</button>
+  </nav>
+  <div class="bottom">
+    <button id="space"><span class="avatar">{{ icon('user') }}</span><span><b id="profileName">访客模式</b><small id="profileHint">解锁或新建档案</small></span>{{ icon('right') }}</button>
+    <button class="bare" id="lock" hidden title="锁定档案" aria-label="锁定档案">{{ icon('lock') }}</button>
+  </div>
+</aside>
+<button id="veil" aria-label="收起导航" hidden tabindex="-1"></button>
 <main>
-  <aside id="side">
-    <div class="row"><h2>本次咨询可用资料</h2><button class="link" id="closeSide">收起</button></div>
-    <p id="access">正在连接档案…</p>
-    <form id="login" hidden autocomplete="off">
-      <input aria-label="档案代号" id="account" minlength="2" maxlength="64" required placeholder="档案代号，至少 2 字">
-      <input aria-label="独立口令" type="password" id="password" minlength="10" maxlength="200" required placeholder="独立口令，至少 10 字">
-      <div class="row"><button class="primary" value="unlock">解锁档案</button><button value="create">新建档案</button></div>
-      <small>仅用虚构数据试用。口令无法找回。</small>
-    </form>
-    <div id="permissions" hidden>
-      <label><input type="checkbox" value="records"> 相关测量记录</label>
-      {% for key,name in kinds.items() %}
-      <label><input type="checkbox" value="{{key}}"> {{name}}<small id="count-{{key}}"></small></label>
-      {% endfor %}
-      <button id="manage">管理记忆与打卡</button>
-      <p>改变授权、修改资料会重置对话。新咨询默认关闭所有授权。</p>
+  <header>
+    <div><button class="bare" id="toggle" aria-label="切换导航" aria-controls="rail">{{ icon('panel') }}</button><span class="barTitle">私人健康助手</span></div>
+    <div>
+      <button id="review" class="quiet" hidden>{{ icon('file') }}就诊小结</button>
+      <button id="privacy" class="quiet">{{ icon('shield') }}<span>隐私说明</span></button>
+      <button id="newMobile" class="bare mobile" aria-label="新对话">{{ icon('edit') }}</button>
     </div>
-    <div class="policy"><strong>你决定记住什么</strong>
-      <p>咨询不会自动写入档案。长期记忆需确认后加密保存。未授权也能提问。</p>
-      <a href="/records">录入指标 · 图片与设备数据 ↗</a>
-      <button type="button" id="scan" hidden>识别药盒或说明书</button>
-    </div>
-  </aside>
-  <section class="chat">
-    <div class="row bar"><div><strong>私人健康咨询</strong><small>{{ '可用模型' if online else '本地模式' }}</small></div><div class="row"><button class="link" id="review" hidden>就诊小结</button><button id="fresh">＋ 新咨询</button></div></div>
-    <div id="today" hidden>
-      <div><strong id="statusTitle">我的健康</strong><small id="statusText" aria-live="polite"></small></div>
-      <button id="dashboard" class="primary">计划与回顾</button>
-    </div>
-    <div id="scroll">
-      <div id="welcome">
-        <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="21" fill="#d9f5ec"/><path d="M12 33h10l6-14 9 26 5-12h10" stroke="#087662" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-        <h1>最近，身体感觉怎么样？</h1>
-        <p>从一件小事聊起。你可以随时补充细节，或让我参考你选定的资料。</p>
-        <div id="ideas">
-          <button><b>睡眠与精力</b>我最近上课总犯困，怎么回事？</button>
-          <button><b>用药前核对</b>我头疼，能吃布洛芬吗？</button>
-          <button><b>日常计划</b>我想减脂，帮我安排一周的运动和饮食。</button>
-          <button><b>日常不适</b>我经常头疼，有必要记什么吗？</button>
-        </div>
+  </header>
+  <div id="today" hidden>
+    <div><strong id="statusTitle">我的健康</strong><small id="statusText" aria-live="polite"></small></div>
+    <button id="dashboard">计划与回顾</button>
+  </div>
+  <section class="chat" aria-label="健康咨询">
+    <div id="welcome">
+      <img class="scenery" src="/static/lakeside.svg" alt="">
+      <div class="greeting"><div class="date">{{ icon('sun') }}<span id="date"></span></div>
+        <h1>今天感觉怎么样？</h1>
+        <p>聊聊身体的变化，或一起定个小计划。</p>
       </div>
-      <div id="messages" role="log"></div>
     </div>
+    <div id="scroll"><div id="messages" role="log" aria-label="咨询内容"></div></div>
     <form id="composer">
       <div class="box">
-        <textarea maxlength="800" id="question" rows="2" required aria-label="咨询问题" placeholder="描述不舒服的地方、持续时间，或说说你的目标…"></textarea>
-        <div class="row"><button type="button" class="link" id="scope">未授权个人资料</button><button id="send" class="primary">发送 ↑</button></div>
+        <textarea maxlength="800" id="question" rows="2" required aria-label="咨询问题" placeholder="说说你的情况，或问一个健康问题…"></textarea>
+        <div class="controls">
+          <button type="button" id="attach" class="quiet">{{ icon('clip') }}添加资料</button>
+          <button type="button" id="scope" class="quiet">{{ icon('folder') }}<span id="scopeText">未使用档案</span>{{ icon('down') }}</button>
+          <button id="send" class="primary" aria-label="发送" title="发送（Enter）">{{ icon('up') }}</button>
+        </div>
       </div>
-      <small>{{ '提问、相关追问、匹配的授权资料与科普片段可能发送至配置的模型。' if online else '未配置模型，仅提供本地检索、记录核对和固定提示。' }}仅供科普，急症请立即联系急救。</small>
+      <small class="dataNote">{{ '提问和授权内容可能发送至模型服务，发送前请去除身份信息。' if online else '当前使用本地资料，仅提供检索、记录核对和固定提示。' }}</small>
     </form>
+    <section id="suggestions" aria-label="提问示例">
+      <div class="row"><h2>可以这样问</h2><button class="quiet" id="shuffle">{{ icon('cycle') }}换一组</button></div>
+      <div id="ideas">
+        {% for i in ['moon','heart','leaf'] %}
+        <button><span>{{ icon(i) }}</span><span></span>{{ icon('diag') }}</button>
+        {% endfor %}
+      </div>
+    </section>
   </section>
+  <footer>仅供健康科普，不能替代医生诊疗。紧急情况请立即联系急救。</footer>
 </main>
+<dialog id="side">
+  <div class="row"><h2 id="sideTitle">个人档案</h2><button id="closeSide" class="bare" aria-label="关闭个人档案">{{ icon('close') }}</button></div>
+  <p id="access">正在连接档案…</p>
+  <form id="login" hidden autocomplete="off">
+    <label>档案代号<input id="account" minlength="2" maxlength="64" required placeholder="至少 2 字，避免使用真实姓名"></label>
+    <label>独立口令<input type="password" id="password" minlength="10" maxlength="200" required placeholder="至少 10 个字符" autocomplete="off"></label>
+    <div class="row"><button class="primary" value="unlock">解锁档案</button><button value="create">新建档案</button></div>
+    <small>请使用虚构资料试用。口令无法找回，请妥善保存。</small>
+  </form>
+  <div id="permissions" hidden>
+    <label><input type="checkbox" value="records">相关测量记录</label>
+    {% for key,name in kinds.items() %}
+    <label><input type="checkbox" value="{{key}}">{{name}}<small id="count-{{key}}"></small></label>
+    {% endfor %}
+    <p>更改授权会重置本次对话。新对话默认不授权。</p>
+    <div class="row"><button id="manage">管理记忆与打卡</button><button id="done" class="primary">返回咨询</button></div>
+  </div>
+</dialog>
+<dialog id="files">
+  <div class="row"><h2>添加资料</h2><button class="bare" data-close aria-label="关闭添加资料">{{ icon('close') }}</button></div>
+  <p>导入前请遮住姓名和条码。保存后，回到对话勾选想要使用的资料。</p>
+  <div class="options">
+    <a href="/records" target="_blank" rel="noopener">{{ icon('file') }}报告图片、测量值或设备记录{{ icon('diag') }}</a>
+    <button id="scan" hidden>{{ icon('pill') }}识别药盒或说明书{{ icon('right') }}</button>
+    <button id="addMemory">{{ icon('book') }}记录习惯、病史或用药{{ icon('right') }}</button>
+  </div>
+</dialog>
+<dialog id="policy">
+  <div class="row"><h2>隐私与数据</h2><button data-close class="bare" aria-label="关闭隐私说明">{{ icon('close') }}</button></div>
+  <p>可以直接咨询，无需创建档案。对话不会自动存入健康档案。</p>
+  <p>确认保存的资料在当前服务端加密存储。解锁后可为本次对话选择资料，修改授权会重置对话。使用共用设备时请及时锁定。</p>
+  <p>{{ '本次提问、相关追问、筛选出的授权资料和科普片段可能发送至已配置的模型服务。删除本地资料无法撤回已发送的内容。' if online else '私人咨询当前使用本地资料，未配置对话模型。' }}</p>
+  <p>请仅用虚构资料试用。遇到急症请立即联系当地急救服务。</p>
+</dialog>
+<dialog id="tools">
+  <div class="row"><h2>全部工具</h2><button data-close class="bare" aria-label="关闭全部工具">{{ icon('close') }}</button></div>
+  <p>专项工具在新页面打开，使用独立对话。</p>
+  <div class="options">
+    {% for key,label,symbol in [('agent','指标对比与计算','heart'),('qa','医学问答与知识库','book'),('triage','预问诊','chat'),('report','报告解读','file'),('medicine','用药咨询','pill'),('hospital','就医指引','folder'),('health','健康报告','leaf')] %}
+    <a href="/tools?mode={{key}}" target="_blank" rel="noopener">{{ icon(symbol) }}{{label}}{{ icon('diag') }}</a>
+    {% endfor %}
+  </div>
+</dialog>
 <dialog id="brief">
   <div class="row"><h2>就诊前，整理我的描述</h2><button id="dismiss">关闭</button></div>
   <p>仅汇总本页已发送的自述，排除记忆草稿和模型回答。请删去无关内容，补充起病时间、变化和伴随症状。关闭后不保留编辑。</p>
