@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b172b">
+<meta name="description" content="用两次虚构体检记录，演示从报告提取、指标对比到智能体查询知识库、回查 MedlinePlus 原文的完整流程。">
+<meta property="og:title" content="居家健康科普智能问答系统 · 77 秒实操演示">
+<meta property="og:image" content="https://zxshm.github.io/home-health-qa/poster.webp">
+<title>居家健康科普智能问答系统 · 作品演示</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 85% 10%,#123346,transparent 60%),#0b172b;color:#f5faff;min-height:100vh;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:min(1140px,calc(149vh - 230px));margin:auto;width:94%;padding:clamp(14px,3vh,34px) 0 28px}
+header,footer,nav,a,button{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{margin-bottom:18px}
+h1{font-size:clamp(20px,2.5vw,32px);line-height:1.25;margin:0 0 6px;letter-spacing:.015em}
+p{margin:0;color:#b8cadd;font-size:14px}
+a,button{font:inherit;color:inherit;gap:8px;text-decoration:none}
+a{color:#76edd4;font-weight:600;font-size:15px}
+a:hover{text-decoration:underline}
+video{display:block;width:100%;aspect-ratio:16/9;background:#081425;border:1px solid #30465a;border-radius:15px;box-shadow:0 14px 52px #03091344}
+nav{display:grid;gap:12px;grid-template-columns:repeat(4,1fr);margin:16px 0 17px}
+button{cursor:pointer;border:1px solid #33485e;background:#112136;border-radius:10px;justify-content:center;padding:11px 4px;color:#e2eef7;transition:background .18s}
+button span{color:#84dccf;font:600 14px ui-monospace,monospace}
+button:hover,button[aria-current=true]{background:#163e47;border-color:#62d8be}
+:focus-visible{outline:3px solid #8fe5ff;outline-offset:3px}
+footer p{font-size:13px}
+@media(max-width:780px),(max-aspect-ratio:1/1){main{max-width:none;width:94%;padding-top:22px}nav{grid-template-columns:repeat(2,1fr);gap:9px}button{font-size:14px}header{gap:8px}footer{gap:9px}header p{font-size:13px}video{border-radius:10px}h1{font-size:clamp(18px,5.6vw,28px)}}
+@media(max-height:530px) and (orientation:landscape){main{max-width:148vh;padding:8px 0}header{margin-bottom:8px}header p{display:none}h1{font-size:18px}nav{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><h1>居家健康科普智能问答系统</h1>
+<p>使用演示　·　01:17　·　中文配音与字幕</p></div>
+<a href="https://github.com/zxshm/home-health-qa" target="_blank" rel="noopener">GitHub 源码 ↗</a>
+</header>
+<video id="demo" poster="poster.webp" controls playsinline preload="metadata" aria-label="使用演示，从体检报告到科普原文" src="demo.mp4">当前浏览器无法播放视频，请打开下方的 MP4 链接。</video>
+<nav aria-label="跳转到视频章节">
+<button data-time="7"><span>00:07</span>报告提取</button>
+<button data-time="23.5"><span>00:23</span>趋势对比</button>
+<button data-time="32"><span>00:32</span>智能体计算</button>
+<button data-time="47.75"><span>00:47</span>知识库溯源</button>
+</nav>
+<footer><p>虚构数据演示，模型等待时间已剪短。仅供健康科普，不用于诊断或用药。</p><a href="demo.mp4">直接播放 MP4 ↗</a></footer>
+</main>
+<script>
+const player=document.querySelector('video')
+const chapters=[...document.querySelectorAll('button')]
+for(const chapter of chapters) chapter.onclick=()=>{
+  player.currentTime=Number(chapter.dataset.time)
+  player.play().catch(()=>player.focus())
+}
+player.ontimeupdate=()=>{
+  const active=chapters.filter(c=>Number(c.dataset.time)<=player.currentTime).pop()
+  for(const c of chapters) c.setAttribute('aria-current',String(active===c))
+}
+</script>
+</body></html>
