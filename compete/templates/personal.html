@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/static/personal.css">
   <script src="/static/session.js"></script>
   <script src="/static/personal.js" defer></script>
+  <script src="/static/routine.js" defer></script>
 </head>
 <body>
 <header>
@@ -34,11 +35,16 @@
     </div>
     <div class="policy"><strong>你决定记住什么</strong>
       <p>咨询不会自动写入档案。长期记忆需确认后加密保存。未授权也能提问。</p>
-      <a href="/records">录入睡眠、体重等记录 ↗</a>
+      <a href="/records">录入指标 · 图片与设备数据 ↗</a>
+      <button type="button" id="scan" hidden>识别药盒或说明书</button>
     </div>
   </aside>
   <section class="chat">
     <div class="row bar"><div><strong>私人健康咨询</strong><small>{{ '可用模型' if online else '本地模式' }}</small></div><div class="row"><button class="link" id="review" hidden>就诊小结</button><button id="fresh">＋ 新咨询</button></div></div>
+    <div id="today" hidden>
+      <div><strong id="statusTitle">我的健康</strong><small id="statusText" aria-live="polite"></small></div>
+      <button id="dashboard" class="primary">计划与回顾</button>
+    </div>
     <div id="scroll">
       <div id="welcome">
         <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="21" fill="#d9f5ec"/><path d="M12 33h10l6-14 9 26 5-12h10" stroke="#087662" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
@@ -68,12 +74,50 @@
   <textarea id="summary" rows="9" aria-label="就诊小结草稿"></textarea>
   <div class="row"><small id="size"></small><button id="keep" class="primary">核对并存为以往咨询</button></div>
 </dialog>
+<dialog id="board">
+  <div class="row"><h2>我的健康 · 计划与回顾</h2><button id="leaveBoard">关闭</button></div>
+  <p>记录和随访保存在加密档案中。下方回顾由本机计算，不向模型发送。</p>
+  <section class="weekly">
+    <div class="row"><b>测量回顾</b><select aria-label="选择回顾指标" id="metric"></select></div>
+    <div id="chart"></div>
+    <small>比较两个连续七天内有记录的日期。同一天先取平均，缺失天不计入。变化不代表治疗效果。</small>
+    <a href="/records">添加测量值、报告或设备数据 ↗</a>
+  </section>
+  <div class="row"><h2>计划与随访</h2><button id="addPlan">＋ 新计划</button></div>
+  <div id="plans"></div>
+  <small>打卡和提交反馈会重置当前咨询。随访按后端本地时间计算。日历提醒需自行导入和删除。</small>
+</dialog>
+<dialog id="scheduleDialog">
+  <div class="row"><h2>安排一次回访</h2><button id="backSchedule">返回</button></div>
+  <p id="planTitle"></p>
+  <form id="scheduleForm">
+    <label>首次随访时间<input id="when" type="datetime-local" required></label>
+    <label>提交反馈后<select id="period">
+      <option value="0">结束这次随访</option><option value="1">1 天后再问</option>
+      <option value="3">3 天后再问</option><option value="7">7 天后再问</option>
+      <option value="14">14 天后再问</option><option value="30">30 天后再问</option>
+    </select></label>
+    <p>页面打开并解锁时显示到期提醒，错过的回访会在下次解锁后显示。需要离线提醒时请另存日历。</p>
+    <label><input id="agree" type="checkbox" required> 同意按以上时间随访</label>
+    <button class="primary">确认开启随访</button>
+  </form>
+</dialog>
+<dialog id="scanDialog">
+  <div class="row"><h2>核对药盒文字</h2><button id="closeScan">关闭</button></div>
+  <p>请裁掉姓名、条码等信息，再选药盒或说明书照片。在本机识别，不直接发给模型。</p>
+  <input id="photo" type="file" accept="image/png,image/jpeg,image/webp">
+  <small id="scanState"></small>
+  <textarea id="scanned" rows="6" readonly aria-label="图片识别原文"></textarea>
+  <label>手工核对并填写你实际正在使用的药名<input id="drugName" maxlength="100" placeholder="请以实际包装和医嘱为准"></label>
+  <button id="drugDraft">整理为在用药物草稿</button>
+</dialog>
 <dialog id="drawer">
   <div class="row"><h2>我的记忆与计划</h2><button id="close">关闭</button></div>
-  <p>只保存你核实过的事实或行动。编辑计划会重新开始打卡。保存后会清空当前对话。</p>
+  <p>只保存你核实过的事实或行动。编辑计划保留打卡和随访，新目标请新建计划。保存后会清空当前对话。</p>
   <form id="editor">
     <select id="kind" aria-label="记忆类型">{% for key,name in kinds.items() %}<option value="{{key}}">{{name}}</option>{% endfor %}</select>
     <textarea id="note" maxlength="400" rows="3" required placeholder="例如，经常晚上九点喝咖啡。每次保存一件事。"></textarea>
+    <label id="optIn" hidden><input type="checkbox" id="inThree"> 同意 3 天后此时随访一次，可在「我的健康」更改</label>
     <div class="row"><button type="button" id="cancel">清空草稿</button><button class="primary" id="save">确认保存</button></div>
   </form>
   <div id="list"></div>

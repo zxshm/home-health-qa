@@ -6,7 +6,10 @@ from pathlib import Path
 from medical_terms import normalize
 
 
-DAILY = json.loads((Path(__file__).parent / "knowledge" / "daily_qa.json").read_text(encoding="utf8"))
+LIBRARY = Path(__file__).parent / "knowledge"
+DAILY = json.loads((LIBRARY / "daily_qa.json").read_text(encoding="utf8"))
+MANAGEMENT = json.loads((LIBRARY / "management_qa.json").read_text(encoding="utf8"))
+TOPICS = DAILY + MANAGEMENT
 # 疾病结论、儿童和孕期等问题不能套用普通成人自护建议。
 SPECIAL = re.compile(r"小孩|儿童|小朋友|宝宝|婴|幼儿|孕|哺乳|新生儿|确诊|是不是得了|是不是患|术后|处方|剂量|吃药|用药|(?<![0-9一二三四五六七八九十两百])(?:[0-9]|1[0-7]|[一二三四五六七八九两]|十[一二三四五六七]?)岁")
 DANGER = re.compile(r"(?:突然|突发|一下子).{0,8}(?:剧烈头[疼痛]|头[疼痛](?:欲裂|得(?:非常|很)?厉害|得要命|(?:非常|很)?剧烈))|"
@@ -36,7 +39,7 @@ def matches(topic):
     if SPECIAL.search(text):
         return []
     found = []
-    for item in DAILY:
+    for item in TOPICS:
         for token in item["keywords"].split():
             start = text.rfind(token)
             if start < 0 or re.search(r"(?:没有|否认|并无|未出现|不再|不是|不伴|无)(?:明显|持续|任何)?$", text[:start]):
@@ -79,4 +82,4 @@ def unsupported_action(answer, refs):
 def followup(refs):
     if not refs:
         return ""
-    return next((item["followup"] for item in DAILY if item["question"] == refs[0]["question"]), "")
+    return next((item["followup"] for item in TOPICS if item["question"] == refs[0]["question"]), "")

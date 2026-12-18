@@ -259,7 +259,7 @@
       <text bindtap="resetConsultation">新咨询</text>
     </view>
     <view class="privacy" bindtap="openPersonal">
-      {{opened ? '完成设置，返回咨询' : '资料与记忆设置'}} · {{personalScope.length}} 类档案 · 本机{{phoneType ? '已选' : '关闭'}}
+      {{opened ? '完成设置，返回咨询' : '资料与随访'}} {{pendingCount ? '· 待回应 ' + pendingCount : ''}} · {{personalScope.length}} 类档案 · 本机{{phoneType ? '已选' : '关闭'}}
     </view>
     <scroll-view class="settings" scroll-y wx:if="{{opened}}">
       <view>授权持续到本次咨询结束。更改授权、离开页面会清空对话。仅用虚构资料试用。</view>
@@ -277,10 +277,28 @@
         <view class="group-title">管理记忆与计划</view>
         <picker range="{{noteLabels}}" value="{{noteKind}}" bindchange="chooseKind">类型 · {{noteLabels[noteKind]}} ▾</picker>
         <textarea placeholder="填写一条自述或行动，核对后再保存" value="{{noteText}}" maxlength="400" bindinput="typeNote"/>
+        <view wx:if="{{noteLabels[noteKind] === '行动计划' && !editing}}"><switch checked="{{optIn}}" bindchange="setOptIn"/>同意 3 天后随访一次</view>
         <button size="mini" bindtap="saveNote" disabled="{{saving}}">{{editing ? '确认修改' : '确认保存'}}</button>
         <view wx:for="{{notes}}" wx:key="id" class="memo">
           <view>{{item.date}} · {{item.text}}</view>
           <button wx:if="{{item.kind === 'plan'}}" size="mini" data-index="{{index}}" data-method="PATCH" bindtap="saveNote">{{item.today ? '撤销今日打卡' : '今日打卡'}} · {{item.days.length}} 天</button>
+          <block wx:if="{{item.kind === 'plan'}}">
+            <view>{{item.summary}}</view>
+            <view wx:if="{{item.due}}">随访时间 {{item.due}}</view>
+            <button wx:if="{{!item.due}}" size="mini" data-index="{{index}}" data-method="PATCH" data-action="schedule" bindtap="saveNote">3 天后随访</button>
+            <button wx:if="{{item.due && !item.pending}}" size="mini" data-index="{{index}}" bindtap="scheduleReview">添加日历</button>
+            <button wx:if="{{item.due}}" size="mini" data-index="{{index}}" data-method="PATCH" data-action="cancel" bindtap="saveNote">取消随访</button>
+            <view wx:if="{{item.pending}}">
+              <view>{{item.prompt}}</view>
+              <button size="mini" data-index="{{index}}" bindtap="beginReview">回应随访</button>
+              <button size="mini" data-index="{{index}}" data-method="PATCH" data-action="snooze" bindtap="saveNote">明天再问</button>
+              <block wx:if="{{reviewIndex === index}}">
+                <picker range="{{outcomes}}" value="{{reviewChoice}}" bindchange="selectReview">{{outcomes[reviewChoice]}} ▾</picker>
+                <textarea maxlength="240" bindinput="typeReview" value="{{reviewNote}}" placeholder="补充感受（选填）"/>
+                <button size="mini" data-index="{{index}}" data-method="PATCH" data-action="review" bindtap="saveNote">提交反馈</button>
+              </block>
+            </view>
+          </block>
           <button size="mini" data-index="{{index}}" bindtap="editNote">编辑</button>
           <button size="mini" data-index="{{index}}" data-method="DELETE" bindtap="saveNote">删除</button>
         </view>

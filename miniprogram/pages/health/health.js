@@ -26,6 +26,8 @@ const PRESET_TYPES = [
 Page({
   data: {
     activeTab: 'data', personalId:'', personalScope:[], phoneType:'', previousQuestions:[],
+    optIn:false, pendingCount:0, reviewIndex:-1, reviewNote:'', reviewChoice:0,
+    outcomes:['请选择变化情况','有所改善','没有明显变化','情况变差','还不确定'],
     opened:false, profileOpen:false, promptHint:'', notes:[], editing:'', saving:false, noteKind:0, noteText:'',
     fields, noteLabels:fields.slice(0,-1).map(x => x.name),
     metrics:phoneMetrics.map(x => ({id:x.id, name:x.name})),
@@ -527,7 +529,8 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
     this.version = app.globalData.sessionVersion;
     this.setData({personalId:'', personalScope:[], phoneType:'', chatMessages:[], chatInput:'',
       chatInitialized:false, canSend:false, isThinking:false, opened:false, notes:[], noteText:'',
-      editing:'', saving:false, promptHint:'', previousQuestions:[]});
+      editing:'', saving:false, promptHint:'', previousQuestions:[], optIn:false,
+      pendingCount:0, reviewIndex:-1, reviewNote:'', reviewChoice:0});
     if (this.data.activeTab === 'chat') this.initChatWithWelcome();
   },
 
@@ -541,6 +544,7 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
       if (generation !== this.generation) return;
       if (this.version !== app.globalData.sessionVersion) this.resetConsultation();
       this.setData({opened:true, profileOpen:profile.unlocked, notes:result.items,
+        pendingCount:result.items.filter(item => item.pending).length,
         fields:fields.map(x => ({...x, checked:this.data.personalScope.includes(x.id)}))});
     } catch (error) {
       this.resetConsultation();
@@ -558,12 +562,31 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
   },
 
   changePermission(personalScope, phoneType) {
-    const {notes, chatInput, canSend} = this.data;
+    const {notes, chatInput, canSend, pendingCount} = this.data;
     this.resetConsultation();
-    this.setData({personalScope, phoneType, notes, chatInput, canSend, opened:true,
+    this.setData({personalScope, phoneType, notes, chatInput, canSend, pendingCount, opened:true,
       fields:fields.map(x => ({...x, checked:personalScope.includes(x.id)}))});
   },
 
+  setOptIn(e) { this.setData({optIn:e.detail.value}); },
+  typeReview(e) { this.setData({reviewNote:e.detail.value}); },
+  selectReview(e) { this.setData({reviewChoice:Number(e.detail.value)}); },
+  beginReview(e) {
+    this.setData({reviewIndex:Number(e.currentTarget.dataset.index), reviewNote:'', reviewChoice:0});
+  },
+  scheduleReview(e) {
+    const item = this.data.notes[e.currentTarget.dataset.index];
+    if (!item || !item.dueEpoch || !wx.canIUse('addPhoneCalendar')) {
+      return wx.showToast({title:'当前无法添加日历',icon:'none'});
+    }
+    wx.showModal({title:'添加日历提醒？',content:item.due.replace('T',' ') + ' 提醒“健康回顾”，不包含健康内容。取消后需另行删除日历。',
+      success: result => {
+        if (!result.confirm || this.version !== app.globalData.sessionVersion) return;
+        wx.addPhoneCalendar({title:'健康回顾', startTime:item.dueEpoch, endTime:item.dueEpoch+600, alarm:true, alarmOffset:0,
+          success:() => wx.showToast({title:'已添加提醒'}),
+          fail:() => wx.showToast({title:'未添加提醒',icon:'none'})});
+      }});
+  },
   typeNote(e) { this.setData({noteText:e.detail.value}); },
   chooseKind(e) { this.setData({noteKind:Number(e.detail.value)}); },
 
@@ -586,22 +609,34 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
 
   async saveNote(e) {
     if (this.data.saving) return;
-    const {method, index} = e.currentTarget.dataset;
+    const {method, index, action} = e.currentTarget.dataset;
+    const outcome = ['', 'better', 'same', 'worse', 'unsure'][this.data.reviewChoice];
+    if (action === 'review' && !outcome) return wx.showToast({title:'请选择变化情况',icon:'none'});
     const item = this.data.notes[index];
     const id = item ? item.id : this.data.editing;
     const generation = this.generation;
     this.setData({saving:true});
     try {
       const ok = await new Promise(resolve => wx.showModal({title:'确认更新档案？',
-        content:'此操作将清空当前咨询。编辑计划会重新开始打卡。',success:r => resolve(r.confirm),fail:() => resolve(false)}));
+        content:(action === 'schedule' ? '同意三天后随访一次。' : action === 'cancel' ? '停止随访，已添加的系统日历要另行删除。' : '') +
+          '操作会重置咨询。修改计划将保留历史。',success:r => resolve(r.confirm),fail:() => resolve(false)}));
       if (!ok || generation !== this.generation) return;
       const data = item ? {confirmed:true, done:!item.today} :
         {confirmed:true, kind:fields[this.data.noteKind].id, text:this.data.noteText};
-      await api.request({url:'/api/personal/memory' + (id ? '/' + id : ''),
+      if (action) {
+        data.action = action;
+        data.cycle = item.cycle;
+        if (action === 'review') Object.assign(data, {outcome, note:this.data.reviewNote});
+      }
+      if (action === 'schedule' || (!id && data.kind === 'plan' && this.data.optIn)) {
+        data.schedule = {consent:true,afterDays:3,repeat:0};
+      }
+      const updated = await api.request({url:'/api/personal/memory' + (id ? '/' + id : ''),
         method:method || (id ? 'PUT' : 'POST'), data});
       if (generation !== this.generation) return;
       this.resetConsultation();
       await this.openPersonal();
+      if (updated.notice) wx.showModal({title:'随访反馈',content:updated.notice,showCancel:false});
     } catch (error) {
       wx.showToast({title:error.data && error.data.error || '更新失败',icon:'none'});
     } finally { this.setData({saving:false}); }

@@ -27,12 +27,14 @@ def main():
     parser.add_argument("--aliyun", action="store_true", required=True,
                         help="使用本机已登记的百炼服务，提问与授权资料可能发送至云端并产生费用")
     parser.add_argument("--port", type=int, default=5000)
+    parser.add_argument("--ocr", action="store_true", help="启用本机 RapidOCR 图片文字识别")
     args = parser.parse_args()
     try:
         url, key = local_provider()
     except Exception:
         raise SystemExit("无法读取本机百炼服务，请检查凭据索引、客户端与 HTTPS 端点。") from None
-    os.environ.update(ENABLE_RAG="public", ENABLE_OCR="0", LLM_MODEL="qwen-flash",
+    os.environ.update(ENABLE_RAG="public", ENABLE_OCR="1" if args.ocr else "0", OCR_ENGINE="rapidocr",
+                      LLM_MODEL="qwen-flash",
                       LLM_BASE_URL=url, LLM_API_KEY="")
     import app
     app.API_KEY = key

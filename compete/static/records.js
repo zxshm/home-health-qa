@@ -85,6 +85,7 @@ function clearDraft() {
     confidence = [];
     byId('review').hidden = true;
     byId('confirm').checked = false;
+    byId('wearable').value = '';
     byId('pending').replaceChildren();
     byId('report').value = '';
     byId('image').value = '';
@@ -156,6 +157,23 @@ async function preview() {
     notice('');
 }
 action('preview', preview);
+action('wearable', async () => {
+    const file = byId('wearable').files[0];
+    byId('wearable').value = '';
+    if (!file) return;
+    if (editing || byId('pending').childElementCount) throw new Error('请先完成或放弃当前草稿。');
+    if (file.size > 64000) throw new Error('请分批选择小于 64 KB 的文件。');
+    const text = await file.text();
+    if (!/^(日期,指标,数值,单位|date,code,value,unit)\r?\n/.test(text)) throw new Error('请检查文件编码和表头。');
+    const data = await api('personal/import', {text});
+    if (!data.rows.length) throw new Error('没有可导入的新记录，请检查重复日期和指标。');
+    if (editing || byId('pending').childElementCount || byId('desk').hidden) return;
+    confidence = [];
+    data.rows.forEach(addRow);
+    byId('review-note').textContent = '请核对设备记录。' + (data.skipped.length ?
+        '同日同指标同单位已存在，跳过第 ' + data.skipped.join('、') + ' 行。' : '');
+    notice('已生成 ' + data.rows.length + ' 条待核对的记录。');
+}, 'change');
 action('image', async () => {
     const file = byId('image').files[0];
     if (!file) return;

@@ -19,7 +19,7 @@ function button(title, handler) {
 }
 function notice(message) {
     const bar = $('toast');
-    ($('drawer').open ? $('drawer') : document.body).append(bar);
+    (document.querySelector('dialog[open]') || document.body).append(bar);
     bar.textContent = message;
     bar.hidden = false;
     clearTimeout(timer);
@@ -61,6 +61,8 @@ function clearChat(resetScope = true) {
 function draft(kind = 'habit', text = '', id = '') {
     editing = id;
     $('kind').value = kind;
+    $('inThree').checked = false;
+    updateOptIn();
     $('note').value = text;
     $('save').textContent = id ? '确认修改' : '确认保存';
     if (!$('drawer').open) $('drawer').showModal();
@@ -69,6 +71,7 @@ function draft(kind = 'habit', text = '', id = '') {
 }
 async function loadNotes() {
     const {items} = await api('personal/memory');
+    updatePlans(items.filter(item => item.kind === 'plan'));
     $('list').replaceChildren();
     for (const option of $('kind').options) {
         $('count-' + option.value).textContent = items.filter(i => i.kind === option.value).length + ' 条';
@@ -78,7 +81,8 @@ async function loadNotes() {
         const label = [...$('kind').options].find(o => o.value === item.kind).text;
         card.append(el('strong', label + ' · ' + item.date), el('div', item.text));
         if (item.kind === 'plan') {
-            card.append(el('small', '近 7 天打卡 ' + item.days.length + ' 天'),
+            card.append(el('small', item.summary),
+                button(item.pending ? '回应随访' : '计划与随访', () => { $('drawer').close(); openBoard(); }),
                 button(item.today ? '撤销今日打卡' : '今天已完成', () => change(item.id, 'PATCH', {done: !item.today})));
         }
         card.append(button('编辑', () => draft(item.kind, item.text, item.id)),
@@ -100,12 +104,18 @@ async function session(state) {
     clearChat();
     unlocked = state.unlocked;
     $('list').replaceChildren();
+    clearBoard();
     $('drawer').close();
     $('note').value = $('account').value = $('password').value = '';
     $('login').hidden = unlocked;
     $('lock').hidden = $('permissions').hidden = !unlocked;
     $('access').textContent = unlocked ? '已解锁 · 按需勾选，直到本次咨询结束。' : '可直接提问。解锁档案后，才能使用自己的记录。';
-    if (unlocked) await loadNotes();
+    if (unlocked) {
+        setMetrics(state.catalog || (await api('profile')).catalog);
+        await loadNotes();
+        const info = await api('health');
+        $('scan').hidden = !info.ocr_status?.is_ready;
+    }
 }
 $('login').onsubmit = event => {
     event.preventDefault();
@@ -122,7 +132,11 @@ $('close').onclick = () => $('drawer').close();
 $('drawer').onclose = () => { $('note').value = ''; editing = ''; };
 $('editor').onsubmit = event => {
     event.preventDefault();
-    change(editing, editing ? 'PUT' : 'POST', {kind:$('kind').value, text:$('note').value});
+    const data = {kind:$('kind').value, text:$('note').value};
+    if (!editing && data.kind === 'plan' && $('inThree').checked) {
+        data.schedule = {consent:true, afterDays:3, repeat:0};
+    }
+    change(editing, editing ? 'PUT' : 'POST', data);
 };
 $('space').onclick = $('scope').onclick = () => {
     $('side').classList.add('open');
@@ -189,8 +203,14 @@ function show(result, question) {
     } else if (unlocked && !['紧急提示','对象核对'].includes(result.mode)) {
         out.append(button('记住这次提问', () => draft('past', question)),
             button('记录一条习惯', () => draft('habit', question)));
-        if (!['用药核对','记录核对','活动限制核对','睡眠呼吸核对','资料不足'].includes(result.mode))
+        if (!['用药核对','记录核对','活动限制核对','睡眠呼吸核对','资料不足','本机周回顾'].includes(result.mode)) {
             out.append(button('整理为行动计划', () => draft('plan', result.answer)));
+            if (question.length <= 370) out.append(button('安排 3 天后回访', () => {
+                draft('plan', '回顾变化 · ' + question);
+                $('inThree').checked = true;
+                updateOptIn();
+            }));
+        }
     }
     mode.scrollIntoView({block:'start'});
 }
@@ -226,4 +246,4 @@ $('composer').onsubmit = event => {
         } finally { pending.remove(); }
     });
 };
-task(async () => session(await api('profile')));
+// 初始化放在随访脚本底部，确保组件全部就绪。

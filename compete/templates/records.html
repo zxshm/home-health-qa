@@ -44,6 +44,14 @@
             <button id="manual">手动录入</button>
           </div>
           <label class="upload" id="scan">选择报告图片<input id="image" type="file" accept="image/png,image/jpeg,image/webp"></label>
+          <label class="upload">导入设备记录 CSV<input id="wearable" type="file" accept=".csv,text/csv"></label>
+          <details><summary>设备数据格式与示例</summary>
+            <p>请只保留四列，保存为 UTF-8 CSV。同一天同指标同单位只取第一条，档案已有的会跳过。每批最多 80 条，需要逐项确认。</p>
+            <pre>日期,指标,数值,单位
+2026-01-01,睡眠时长,7.5,小时
+2026-01-01,步数,6200,步
+2026-01-01,心率,72,bpm</pre>
+          </details>
           <p class="small" id="scan-hint">识别在当前后端完成，请先裁掉姓名、条码等信息。</p>
         </section>
         <section class="card trends">

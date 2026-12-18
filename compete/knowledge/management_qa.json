@@ -1,0 +1,146 @@
+[
+  {
+    "question": "睡眠日记要记哪些内容？",
+    "keywords": "睡眠日记 作息记录 记录睡眠 睡眠记录 睡眠计划 记睡眠 记录作息",
+    "answer": "可以每天记下入睡、醒来和午睡时间，以及白天困倦程度、摄入咖啡因或酒精的时间和运动时间。连续记录便于就诊时一起回顾。",
+    "followup": "最近一周哪几天最困，那几天的作息有什么不同？",
+    "source": "美国 NHLBI",
+    "url": "https://www.nhlbi.nih.gov/health/insomnia/diagnosis"
+  },
+  {
+    "question": "平时很少活动，如何从走路开始？",
+    "keywords": "散步 快走 步行 走路锻炼 步数计划 每日步数 走多少步",
+    "answer": "步行是容易融入生活的活动，不需要一开始就走很久。可以从短距离开始，逐渐增加日常步行。固定步数并不适合所有人。",
+    "followup": "你平时什么时候方便走一小段，步行时是否有不适？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/live-well/exercise/walking-for-health/"
+  },
+  {
+    "question": "怎样判断运动强度是否适中？",
+    "keywords": "运动强度 中等强度 谈话测试 运动心率 运动时心跳",
+    "answer": "运动强度可以用谈话测试粗略估计。中等强度通常还能交谈，但很难唱歌；较高强度时可能说几个词就需要停下来换气。",
+    "followup": "活动时能连续说完整句话吗？",
+    "source": "美国 CDC",
+    "url": "https://www.cdc.gov/physical-activity-basics/measuring/index.html"
+  },
+  {
+    "question": "成年人怎样安排有氧活动和力量训练？",
+    "keywords": "力量训练 有氧活动 有氧运动 增加运动 每周运动 运动量 运动计划",
+    "answer": "一般成人的活动建议包含有氧活动和肌肉强化活动，可以分散到一周。长期缺乏活动或有慢性病时，应先咨询医生适合自己的活动类型与强度。",
+    "followup": "目前每周通常有哪些活动，有没有医生交代的限制？",
+    "source": "美国 CDC",
+    "url": "https://www.cdc.gov/physical-activity-basics/adding-adults/index.html"
+  },
+  {
+    "question": "久坐对健康有什么影响？",
+    "keywords": "久坐 坐太久 坐一整天 久坐不动",
+    "answer": "长时间缺少活动不利于健康。日常除了规律锻炼，也应留意坐着不动的时间，设法在学习和工作之间穿插活动。",
+    "followup": "一天中哪段时间连续坐得最久？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/live-well/exercise/exercise-health-benefits/"
+  },
+  {
+    "question": "坐着也能做一些轻柔活动吗？",
+    "keywords": "坐姿运动 椅子运动 坐着锻炼 坐着运动 坐着活动",
+    "answer": "居家可以在稳定、有支撑的座椅上做温和的活动。避免使用带轮子、容易滑动的椅子。根据耐受程度逐步增加，出现不适应停止。",
+    "followup": "现在坐着或起身时有没有疼痛或不稳？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/live-well/exercise/sitting-exercises/"
+  },
+  {
+    "question": "怎样给平衡练习准备安全环境？",
+    "keywords": "平衡训练 平衡练习 练平衡",
+    "answer": "练习时穿便于活动的衣服，选择靠近墙面或稳固椅子的位置，便于需要时支撑身体。动作和次数都应逐渐增加。",
+    "followup": "近期有没有跌倒、头晕或站立不稳的情况？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/live-well/exercise/balance-exercises/"
+  },
+  {
+    "question": "压力大时怎样进行放松呼吸？",
+    "keywords": "呼吸练习 放松呼吸 呼吸放松 减压呼吸",
+    "answer": "可以选择有靠背的椅子坐好，脚平放地面，放松妨碍呼吸的衣物。在舒适范围内自然、轻缓地呼吸，不要勉强深吸。",
+    "followup": "是在紧张时想放松，还是平时也会感到呼吸不适？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/"
+  },
+  {
+    "question": "买包装食品时怎么比较营养标签？",
+    "keywords": "食品标签 营养标签 营养成分表 配料表 食物标签",
+    "answer": "比较同类食品时，先确认标签上的份量基准，再比较能量、脂肪、饱和脂肪、糖和盐等项目。还要结合自己实际吃下的份量。",
+    "followup": "两份标签是按每份，还是按相同重量标出的？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/how-to-read-food-labels/"
+  },
+  {
+    "question": "日常补水怎样选择饮料？",
+    "keywords": "喝水计划 喝水量 日常补水 饮料选择 喝多少水 多喝水 喝水习惯",
+    "answer": "水是日常补水的简单选择，食物和其他饮品也能提供液体。天气、活动量和身体状态会影响需求，不能给所有人套用同一饮水量。",
+    "followup": "最近是否大量运动或出汗，医生是否要求限制饮水？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/"
+  },
+  {
+    "question": "日常搭配三餐时怎样兼顾食物种类？",
+    "keywords": "三餐搭配 均衡膳食 搭配三餐 均衡饮食 一日三餐 饮食计划 营养均衡",
+    "answer": "日常饮食可以兼顾多种蔬果、富含纤维的主食和不同来源的蛋白质。注意食物种类、比例和总量，特殊饮食需求应另行咨询。",
+    "followup": "平时哪一餐最容易缺少蔬菜或蛋白质来源？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/live-well/eat-well/how-to-eat-a-balanced-diet/eating-a-balanced-diet/"
+  },
+  {
+    "question": "体重管理只靠增加活动量可以吗？",
+    "keywords": "只靠运动 只运动 运动减肥 靠运动减脂 减重运动 只靠锻炼",
+    "answer": "管理体重通常需要同时关注身体活动和饮食习惯。增加活动有多种健康益处，单纯增加运动量并不能保证体重会按预期变化。",
+    "followup": "最近活动量和饮食分别有什么变化？",
+    "source": "美国 CDC",
+    "url": "https://www.cdc.gov/healthy-weight-growth/physical-activity/index.html"
+  },
+  {
+    "question": "管理血压时，生活习惯能做哪些调整？",
+    "keywords": "控制血压 管理血压 血压管理 高血压饮食 高血压运动 血压计划",
+    "answer": "管理血压时可以关注盐摄入、规律活动和饮酒情况，按专业人员建议监测血压。生活方式调整不能作为自行变更治疗的依据。",
+    "followup": "平时吃外卖或腌制食品多吗，是否有家庭血压记录？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/high-blood-pressure/"
+  },
+  {
+    "question": "胆固醇偏高时怎样调整食物选择？",
+    "keywords": "胆固醇高 胆固醇偏高 降胆固醇 血脂管理 血脂高怎么吃 低脂饮食",
+    "answer": "可关注食物中的饱和脂肪，适当用含不饱和脂肪的食物替代部分高饱和脂肪食物。选购时查看营养标签，搭配蔬菜和水果。",
+    "followup": "你通常从哪些食物或烹调用油中摄入脂肪？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/high-cholesterol/how-to-lower-your-cholesterol/"
+  },
+  {
+    "question": "糖尿病前期需要关注哪些日常习惯？",
+    "keywords": "糖尿病前期 糖前期 糖调节受损",
+    "answer": "糖尿病前期提示血糖高于通常水平。尽早与专业人员讨论饮食、日常活动和合适的生活方式改变，有机会预防或延缓 2 型糖尿病。",
+    "followup": "这个判断来自医生评估，还是一次自行测量？",
+    "source": "美国 CDC",
+    "url": "https://www.cdc.gov/diabetes/prevention-type-2/index.html"
+  },
+  {
+    "question": "控制血糖时怎样规划一餐？",
+    "keywords": "血糖管理 控糖饮食 控糖怎么吃 糖尿病饮食 血糖高怎么吃 餐盘法",
+    "answer": "可以用餐盘法帮助安排蔬菜、蛋白质和含碳水化合物的食物。个人计划还要兼顾目标、日常习惯、口味和正在使用的药物，可请专业人员指导。",
+    "followup": "你希望先调整哪一餐，有没有医生给出的饮食要求？",
+    "source": "美国 CDC",
+    "url": "https://www.cdc.gov/diabetes/healthy-eating/diabetes-meal-planning.html"
+  },
+  {
+    "question": "体重管理中除了体重还能观察什么？",
+    "keywords": "体重管理 腰围变化 腰围和体重 体重目标 目标体重",
+    "answer": "体重指数和腰围可提供不同的观察角度。目标体重需要结合个人情况讨论，不能照搬别人或自己很多年前的体重。",
+    "followup": "你更想改善体力、腰围，还是其他日常感受？",
+    "source": "美国 CDC",
+    "url": "https://www.cdc.gov/diabetes/living-with/healthy-weight.html"
+  },
+  {
+    "question": "改变饮食习惯总是坚持不下去怎么办？",
+    "keywords": "减肥坚持不下去 减脂坚持不下去 饮食习惯 减肥计划 减脂计划 体重计划",
+    "answer": "不必一次改变所有习惯，可以先选择一件做得到的事。将目标告诉信任的人以获得支持，吃饱后可以把剩下的食物留到以后。",
+    "followup": "目前最难坚持的环节是什么？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/live-well/healthy-weight/managing-your-weight/tips-to-help-you-lose-weight/"
+  }
+]

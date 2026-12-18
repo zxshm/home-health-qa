@@ -105,6 +105,24 @@ async function main() {
   page.setData({noteKind:1,noteText:'晚上九点喝咖啡'});
   await page.saveNote(event({}));
   assert.equal(page.data.notes.length,1);
+  page.setData({noteKind:8,noteText:'睡眠日记',optIn:true});
+  await page.saveNote(event({}));
+  assert.ok(page.data.notes[0].dueEpoch);
+  await page.saveNote(event({index:0,method:'PATCH',action:'cancel'}));
+  assert.equal(page.data.notes[0].due,'');
+  const api = require('../miniprogram/utils/api.js');
+  const plan = page.data.notes[0];
+  await api.request({url:'/api/personal/memory/'+plan.id, method:'PATCH',
+    data:{cycle:plan.cycle,action:'schedule',confirmed:true,schedule:{consent:true,afterDays:0}}});
+  await page.openPersonal();
+  await page.openPersonal();
+  assert.equal(page.data.pendingCount,1);
+  page.beginReview(event({index:0}));
+  page.selectReview({detail:{value:1}});
+  page.typeReview({detail:{value:'白天精神更好'}});
+  await page.saveNote(event({index:0,method:'PATCH',action:'review'}));
+  assert.equal(page.data.notes[0].reviews[0].outcome,'better');
+  assert.equal(page.data.pendingCount,0);
   page.setScope({detail:{value:['habit']}});
   page.setPhone({detail:{value:'sleepDuration'}});
   await page.openPersonal();

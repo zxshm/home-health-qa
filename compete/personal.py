@@ -1,7 +1,10 @@
 """私人咨询接口。长期记忆由用户确认，临时会话与原聊天历史隔离。"""
+import csv
+import io
 import json
 import secrets
-from datetime import date, timedelta
+import routine
+from medical_terms import CATALOG
 
 from cryptography.exceptions import InvalidTag
 from flask import Blueprint, current_app, g, jsonify, render_template, request
@@ -32,18 +35,71 @@ def active(revision):
 
 
 def unpack(mid, blob):
-    data = json.loads(_open(g.client.key, blob, g.client.account + b":memory:" + mid.encode()))
-    if data["kind"] == "plan":
-        today = date.today()
-        data["days"] = [d for d in data.get("days", []) if (today - timedelta(days=6)).isoformat() <= d <= today.isoformat()]
-        data["today"] = today.isoformat() in data["days"]
-    return dict(data, id=mid)
+    return json.loads(_open(g.client.key, blob, g.client.account + b":memory:" + mid.encode()))
+
+
+def display(mid, blob):
+    item = unpack(mid, blob)
+    return dict(routine.plan_view(item) if item["kind"] == "plan" else item, id=mid)
+
+
+@personal.post("/import")
+def import_preview():
+    """只解析用户选择的标准四列文件，原始文件不落库。"""
+    if not g.client.account:
+        return _error("请先解锁档案", 401)
+    revision = g.client.revision
+    text = _body().get("text")
+    if not isinstance(text, str) or not 1 <= len(text.encode("utf-8", errors="surrogatepass")) <= 64000:
+        return _error("请选择不超过 64 KB 的 UTF-8 CSV 文件")
+    reader = csv.reader(io.StringIO(text.lstrip("\ufeff")), strict=True)
+    labels = {v[0]: k for k, v in CATALOG.items()}
+    labels.update({"步数": "STEPS", "睡眠": "SLEEP", "血氧": "SPO2", "血糖": "GLU"})
+    existing = {(row["date"], row["code"], row["unit"]) for row in measurements()}
+    rows, skipped = [], []
+    try:
+        if next(reader, []) not in (["日期", "指标", "数值", "单位"], ["date", "code", "value", "unit"]):
+            return _error("首行应为 日期,指标,数值,单位 或 date,code,value,unit")
+        for line in reader:
+            if not line:
+                continue
+            if len(line) != 4:
+                return _error(f"第 {reader.line_num} 行必须只有四列")
+            day, label, value, unit = (x.strip() for x in line)
+            code = labels.get(label, label.upper())
+            row = validate_record(dict(date=day, code=code, value=value, unit=unit))
+            key = (day, code, row["unit"])
+            if key in existing:
+                skipped.append(reader.line_num)
+                continue
+            rows.append(dict(row, line=reader.line_num))
+            existing.add(key)
+            if len(rows) > 80:
+                return _error("每批最多 80 条新记录，请分批处理")
+    except (ValueError, csv.Error) as error:
+        return _error(f"第 {reader.line_num} 行无法导入，请检查格式和单位。" + (str(error) if isinstance(error, ValueError) else ""))
+    if not active(revision):
+        return _error("资料已更换，请刷新", 409)
+    return jsonify(success=True, rows=rows, skipped=skipped)
+
+
+@personal.get("/week/<code>")
+def week(code):
+    if not g.client.account:
+        return _error("请先解锁档案", 401)
+    if code not in CATALOG:
+        return _error("未知指标")
+    revision = g.client.revision
+    result = routine.week_report(measurements(), code)
+    if not active(revision):
+        return _error("资料已更换，请刷新", 409)
+    return jsonify(success=True, **result)
 
 
 def memories():
     with database() as db:
         rows = db.execute("SELECT mid,value FROM memories WHERE uid=? ORDER BY rowid DESC", (g.client.account,))
-        return [unpack(mid, blob) for mid, blob in rows]
+        return [display(mid, blob) for mid, blob in rows]
 
 
 def measurements():
@@ -63,8 +119,9 @@ def memory(mid=None):
         items = memories()
         if not active(revision):
             return _error("资料已更换，请刷新", 409)
-        return jsonify(success=True, items=items)
+        return jsonify(success=True, items=items, serverTime=routine.now().isoformat(timespec="minutes"))
     body = _body()
+    notice = None
     if body.get("confirmed") is not True:
         return _error("请明确确认操作")
     with database() as db:
@@ -80,23 +137,31 @@ def memory(mid=None):
         if request.method == "DELETE":
             db.execute("DELETE FROM memories WHERE uid=? AND mid=?", (uid, mid))
         else:
-            if request.method == "PATCH":
-                item = unpack(mid, row[0])
-                if item["kind"] != "plan" or type(body.get("done")) is not bool:
-                    return _error("只能为计划打卡")
-                days = set(item["days"])
-                (days.add if body["done"] else days.discard)(date.today().isoformat())
-                item = dict(kind="plan", text=item["text"], date=item["date"], days=sorted(days))
-            else:
-                kind, text = body.get("kind"), body.get("text")
-                if not isinstance(kind, str) or kind not in KINDS or not isinstance(text, str) or not 1 <= len(text.strip()) <= 400:
-                    return _error("请选择记忆类型并填写 1 至 400 字")
-                item = dict(kind=kind, text=text.strip(), date=date.today().isoformat())
+            item = unpack(mid, row[0]) if mid else {}
+            try:
+                if request.method == "PATCH":
+                    notice = routine.update_plan(item, body)
+                else:
+                    kind, text = body.get("kind"), body.get("text")
+                    if (not isinstance(kind, str) or kind not in KINDS or not isinstance(text, str)
+                            or not 1 <= len(text.strip()) <= 400):
+                        return _error("请选择记忆类型并填写 1 至 400 字")
+                    if item.get("kind") == "plan" and kind != "plan":
+                        return _error("为保留打卡和随访，请新建其他类型的记忆")
+                    if kind != "plan" or item.get("kind") != "plan":
+                        item = dict(kind=kind, date=routine.now().date().isoformat())
+                    item["text"] = text.strip()
+                    if "schedule" in body:
+                        if kind != "plan" or mid:
+                            return _error("请在对应的计划中单独设置随访")
+                        routine.schedule(item, body["schedule"])
+            except ValueError as error:
+                return _error(str(error))
             mid = mid or secrets.token_urlsafe(16)
             blob = _seal(g.client.key, json.dumps(item, ensure_ascii=False).encode(), uid + b":memory:" + mid.encode())
             db.execute("INSERT OR REPLACE INTO memories VALUES (?,?,?)", (uid, mid, blob))
     profiles.invalidate_consultations(uid)
-    return jsonify(success=True, id=mid)
+    return jsonify(success=True, id=mid, notice=notice)
 
 
 @personal.errorhandler(InvalidTag)
