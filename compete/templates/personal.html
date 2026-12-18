@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="health-view" content="{{ g.client.view }}">
+  <title>私人健康咨询 · 居家健康助手</title>
+  <link rel="stylesheet" href="/static/personal.css">
+  <script src="/static/session.js"></script>
+  <script src="/static/personal.js" defer></script>
+</head>
+<body>
+<header>
+  <a href="/" class="brand"><b>＋</b> 居家健康助手</a>
+  <nav><a href="/records">健康档案</a><button id="space">个人空间</button><button id="lock" hidden>锁定</button></nav>
+</header>
+<main>
+  <aside id="side">
+    <div class="row"><h2>本次咨询可用资料</h2><button class="link" id="closeSide">收起</button></div>
+    <p id="access">正在连接档案…</p>
+    <form id="login" hidden autocomplete="off">
+      <input aria-label="档案代号" id="account" minlength="2" maxlength="64" required placeholder="档案代号，至少 2 字">
+      <input aria-label="独立口令" type="password" id="password" minlength="10" maxlength="200" required placeholder="独立口令，至少 10 字">
+      <div class="row"><button class="primary" value="unlock">解锁档案</button><button value="create">新建档案</button></div>
+      <small>仅用虚构数据试用。口令无法找回。</small>
+    </form>
+    <div id="permissions" hidden>
+      <label><input type="checkbox" value="records"> 相关测量记录</label>
+      {% for key,name in kinds.items() %}
+      <label><input type="checkbox" value="{{key}}"> {{name}}<small id="count-{{key}}"></small></label>
+      {% endfor %}
+      <button id="manage">管理记忆与打卡</button>
+      <p>改变授权、修改资料会重置对话。新咨询默认关闭所有授权。</p>
+    </div>
+    <div class="policy"><strong>你决定记住什么</strong>
+      <p>咨询不会自动写入档案。长期记忆需确认后加密保存。未授权也能提问。</p>
+      <a href="/records">录入睡眠、体重等记录 ↗</a>
+    </div>
+  </aside>
+  <section class="chat">
+    <div class="row bar"><div><strong>私人健康咨询</strong><small>{{ '可用模型' if online else '本地模式' }}</small></div><button id="fresh">＋ 新咨询</button></div>
+    <div id="scroll">
+      <div id="welcome">
+        <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="21" fill="#d9f5ec"/><path d="M12 33h10l6-14 9 26 5-12h10" stroke="#087662" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        <h1>最近，身体感觉怎么样？</h1>
+        <p>从一件小事聊起。你可以随时补充细节，或让我参考你选定的资料。</p>
+        <div id="ideas">
+          <button><b>睡眠与精力</b>我最近上课总犯困，怎么回事？</button>
+          <button><b>用药前核对</b>我头疼，能吃布洛芬吗？</button>
+          <button><b>日常计划</b>我想减脂，帮我安排一周的运动和饮食。</button>
+          <button><b>继续上次的话题</b>之前那个问题又出现了，能帮我回顾吗？</button>
+        </div>
+      </div>
+      <div id="messages" role="log"></div>
+    </div>
+    <form id="composer">
+      <div class="box">
+        <textarea maxlength="800" id="question" rows="2" required aria-label="咨询问题" placeholder="描述不舒服的地方、持续时间，或说说你的目标…"></textarea>
+        <div class="row"><button type="button" class="link" id="scope">未授权个人资料</button><button id="send" class="primary">发送 ↑</button></div>
+      </div>
+      <small>{{ '提问、最近四条提问、匹配的授权资料与科普片段可能发送至配置的模型。' if online else '未配置模型，仅提供本地检索、记录核对和固定提示。' }}仅供科普，急症请立即联系急救。</small>
+    </form>
+  </section>
+</main>
+<dialog id="drawer">
+  <div class="row"><h2>我的记忆与计划</h2><button id="close">关闭</button></div>
+  <p>只保存你核实过的事实或行动。编辑计划会重新开始打卡。保存后会清空当前对话。</p>
+  <form id="editor">
+    <select id="kind" aria-label="记忆类型">{% for key,name in kinds.items() %}<option value="{{key}}">{{name}}</option>{% endfor %}</select>
+    <textarea id="note" maxlength="400" rows="3" required placeholder="例如，经常晚上九点喝咖啡。每次保存一件事。"></textarea>
+    <div class="row"><button type="button" id="cancel">清空草稿</button><button class="primary" id="save">确认保存</button></div>
+  </form>
+  <div id="list"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

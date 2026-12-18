@@ -17,6 +17,7 @@ import requests
 
 from health_agent import AgentError, run_agent
 from evidence import INSUFFICIENT, as_reference, constraints, detail_required, urgent_notice, verify_citations
+from personal import personal, page as personal_page
 from profiles import profiles, sessions, session_meta, medication_plans
 
 # 模型接口只从服务端环境读取。可选组件按需加载，避免首次启动就下载模型。
@@ -45,6 +46,10 @@ app = Flask(__name__)
 app.config.update(MAX_CONTENT_LENGTH=10 * 1024 * 1024,
                   HEALTH_DB=os.getenv("HEALTH_DB", os.path.join(app.root_path, "data", "records.sqlite3")))
 app.register_blueprint(profiles)
+app.register_blueprint(personal)
+app.add_url_rule("/personal", "personal", personal_page)
+app.config["PERSONAL_MODEL"] = lambda: agent_completion if BASE_URL and MODEL_ID else None
+app.config["PERSONAL_SEARCH"] = lambda: search_knowledge_base if RAG_ENABLED else None
 
 
 MAX_HISTORY_PER_SESSION = 20

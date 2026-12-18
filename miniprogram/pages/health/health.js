@@ -1,4 +1,19 @@
 const app = getApp();
+const api = require('../../utils/api.js');
+const fields = [
+  ['basic','个人背景'],['habit','日常习惯'],['history','既往病史'],['allergy','过敏史'],
+  ['drug','在用药物'],['preference','偏好与限制'],['goal','健康目标'],['past','以往咨询'],
+  ['plan','行动计划'],['records','测量记录']
+].map(([id,name]) => ({id,name}));
+const phoneMetrics = [
+  {id:'sleepDuration', code:'SLEEP', name:'睡眠', pattern:/睡|熬夜|困|累|疲劳|作息|乏力|咖啡/},
+  {id:'weight', code:'WEIGHT', name:'体重', pattern:/体重|减脂|减重|运动|减肥|增肌/},
+  {id:'heartRate', code:'HEART_RATE', name:'心率', pattern:/心率|心跳/},
+  {id:'bloodSugar', code:'GLU', name:'血糖', pattern:/血糖|葡萄糖/},
+  {id:'systolicBP', code:'SBP', name:'收缩压', pattern:/血压|收缩压|高压/},
+  {id:'diastolicBP', code:'DBP', name:'舒张压', pattern:/血压|舒张压|低压/}
+];
+
 
 const PRESET_TYPES = [
   { id: 'heartRate', name: '心率', unit: 'bpm', icon: '❤️', color: '#ef4444' },
@@ -10,7 +25,10 @@ const PRESET_TYPES = [
 
 Page({
   data: {
-    activeTab: 'data',
+    activeTab: 'data', personalId:'', personalScope:[], phoneType:'', previousQuestions:[],
+    opened:false, profileOpen:false, notes:[], editing:'', saving:false, noteKind:0, noteText:'',
+    fields, noteLabels:fields.slice(0,-1).map(x => x.name),
+    metrics:phoneMetrics.map(x => ({id:x.id, name:x.name})),
     showMenu: false,
     showCustomTypeModal: false,
     genderOptions: ['男', '女'],
@@ -53,7 +71,9 @@ Page({
     }
   },
 
-  onLoad() {
+  onLoad(options = {}) {
+    this.resetConsultation();
+    if (options.consult === '1') this.switchToChat();
     this.loadData();
     this.updateAllChartsData();
   },
@@ -422,24 +442,12 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
             ...report
           };
 
-          // 切换到AI咨询标签页
-          const welcomeMsgId = Date.now().toString();
-          const welcomeContent = `健康报告已生成！\n\n📋 ${report.basicAnalysis || '报告内容'}\n\n如果您有任何健康相关问题，欢迎继续咨询我。`;
-          const welcomeMessage = {
-            id: welcomeMsgId,
-            role: 'assistant',
-            content: welcomeContent,
-            formatted: this.formatMessageForDisplay(welcomeContent)
-          };
-
           this.setData({
             healthReport: report,
             reportDate,
             reportHistory: [newHistoryItem, ...this.data.reportHistory],
             isGenerating: false,
-            activeTab: 'chat',
-            chatMessages: [welcomeMessage],
-            lastMsgId: 'msg-' + welcomeMsgId
+            activeTab: 'report'
           });
 
           this.saveToStorage();
@@ -479,7 +487,7 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
 
   initChatWithWelcome() {
     const welcomeMsgId = Date.now().toString();
-    const welcomeContent = '您好！我是您的健康管理AI助手。\n\n我可以帮助您：\n\n1. 📊 **分析健康数据** — 基于您记录的身体指标提供专业分析\n2. 💡 **给出健康建议** — 根据您的健康状况提供个性化建议\n3. ❓ **解答健康疑问** — 回答关于饮食、运动、作息等方面的问题\n\n请告诉我您想了解什么，或者直接开始记录健康数据吧！';
+    const welcomeContent = '最近身体感觉怎么样？可以问我睡眠、饮食、运动或用药核对。个人资料默认关闭，点上方设置授权。';
     const welcomeMessage = {
       id: welcomeMsgId,
       role: 'assistant',
@@ -502,82 +510,143 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
     });
   },
 
-  sendChatMessage() {
-    const { chatInput, chatMessages, isThinking, canSend, healthData, healthHistory } = this.data;
-    const input = chatInput.trim();
+  onHide() {
+    this.resetConsultation();
+  },
 
-    if (!canSend || isThinking) return;
+  onUnload() {
+    this.resetConsultation();
+  },
 
-    const userMsgId = Date.now().toString();
-    const userMessage = {
-      id: userMsgId,
-      role: 'user',
-      content: input
-    };
+  resetConsultation() {
+    this.generation = (this.generation || 0) + 1;
+    const sid = this.data.personalId;
+    if (sid && this.version === app.globalData.sessionVersion) {
+      api.request({url:'/api/personal/chat/' + sid, method:'DELETE'}).catch(() => {});
+    }
+    this.version = app.globalData.sessionVersion;
+    this.setData({personalId:'', personalScope:[], phoneType:'', chatMessages:[], chatInput:'',
+      chatInitialized:false, canSend:false, isThinking:false, opened:false, notes:[], noteText:'',
+      editing:'', saving:false, previousQuestions:[]});
+    if (this.data.activeTab === 'chat') this.initChatWithWelcome();
+  },
 
-    const newMessages = [...chatMessages, userMessage];
-    this.setData({
-      chatMessages: newMessages,
-      chatInput: '',
-      canSend: false,
-      isThinking: true,
-      lastMsgId: 'msg-' + userMsgId
-    });
+  async openPersonal() {
+    if (this.data.isThinking || this.data.saving) return;
+    if (this.data.opened) return this.setData({opened:false});
+    const generation = this.generation;
+    try {
+      const profile = await api.request({url:'/api/profile'});
+      const result = profile.unlocked ? await api.request({url:'/api/personal/memory'}) : {items:[]};
+      if (generation !== this.generation) return;
+      if (this.version !== app.globalData.sessionVersion) this.resetConsultation();
+      this.setData({opened:true, profileOpen:profile.unlocked, notes:result.items,
+        fields:fields.map(x => ({...x, checked:this.data.personalScope.includes(x.id)}))});
+    } catch (error) {
+      this.resetConsultation();
+      wx.showToast({title:'请重新打开档案',icon:'none'});
+    }
+  },
 
+  setScope(e) {
+    const phoneType = this.data.phoneType;
+    this.changePermission(e.detail.value, phoneType);
+  },
 
-    const context = `用户健康数据：
-年龄：${healthData.basic.age || '未填写'}
-性别：${healthData.basic.genderIndex >= 0 ? this.data.genderOptions[healthData.basic.genderIndex] : '未填写'}
-身高：${healthData.basic.height || '未填写'}cm
-体重：${healthData.basic.weight || '未填写'}kg
-历史记录：${healthHistory.length}条
+  setPhone(e) {
+    this.changePermission(this.data.personalScope, e.detail.value);
+  },
 
-请回答用户的健康相关问题。`;
+  changePermission(personalScope, phoneType) {
+    const {notes, chatInput, canSend} = this.data;
+    this.resetConsultation();
+    this.setData({personalScope, phoneType, notes, chatInput, canSend, opened:true,
+      fields:fields.map(x => ({...x, checked:personalScope.includes(x.id)}))});
+  },
 
-    app.backendRequest({
-      url: app.globalData.baseUrl + '/api/chat',
-      method: 'POST',
-      header: {
-        'Content-Type': 'application/json'
-      },
-      data: {
-        message: context + '\n\n用户问题：' + input,
-        mode: 'health'
-      },
-      success: (res) => {
-        const assistantMsgId = (Date.now() + 1).toString();
-        const responseContent = res.data && res.data.response ? res.data.response : '抱歉，我现在无法回答，请稍后再试。';
-        const assistantMessage = {
-          id: assistantMsgId,
-          role: 'assistant',
-          content: responseContent,
-          formatted: this.formatMessageForDisplay(responseContent)
-        };
+  typeNote(e) { this.setData({noteText:e.detail.value}); },
+  chooseKind(e) { this.setData({noteKind:Number(e.detail.value)}); },
 
-        this.setData({
-          chatMessages: [...newMessages, assistantMessage],
-          isThinking: false,
-          lastMsgId: 'msg-' + assistantMsgId
-        });
-      },
-      fail: (err) => {
-        console.error('发送消息失败');
-        const assistantMsgId = (Date.now() + 1).toString();
-        const errorContent = '抱歉，网络连接失败，请稍后再试。错误：' + (err.errMsg || '未知错误');
-        const assistantMessage = {
-          id: assistantMsgId,
-          role: 'assistant',
-          content: errorContent,
-          formatted: this.formatMessageForDisplay(errorContent)
-        };
+  editNote(e) {
+    const item = this.data.notes[e.currentTarget.dataset.index];
+    this.setData({noteText:item.text, editing:item.id, noteKind:fields.findIndex(x => x.id === item.kind)});
+  },
 
-        this.setData({
-          chatMessages: [...newMessages, assistantMessage],
-          isThinking: false,
-          lastMsgId: 'msg-' + assistantMsgId
-        });
-      }
-    });
+  async remember(e) {
+    const index = e.currentTarget.dataset.index;
+    const item = this.data.chatMessages[index];
+    const next = this.data.chatMessages[index + 1];
+    const draft = item.role === 'user' && next && next.draft;
+    await this.openPersonal();
+    if (this.data.opened && this.data.profileOpen && item) {
+      this.setData({editing:'', noteText:draft ? draft.text : item.content.slice(0,400),
+        noteKind:fields.findIndex(x => x.id === (draft ? draft.kind : item.role === 'user' ? 'past' : 'plan'))});
+    }
+  },
+
+  async saveNote(e) {
+    if (this.data.saving) return;
+    const {method, index} = e.currentTarget.dataset;
+    const item = this.data.notes[index];
+    const id = item ? item.id : this.data.editing;
+    const generation = this.generation;
+    this.setData({saving:true});
+    try {
+      const ok = await new Promise(resolve => wx.showModal({title:'确认更新档案？',
+        content:'此操作将清空当前咨询。编辑计划会重新开始打卡。',success:r => resolve(r.confirm),fail:() => resolve(false)}));
+      if (!ok || generation !== this.generation) return;
+      const data = item ? {confirmed:true, done:!item.today} :
+        {confirmed:true, kind:fields[this.data.noteKind].id, text:this.data.noteText};
+      await api.request({url:'/api/personal/memory' + (id ? '/' + id : ''),
+        method:method || (id ? 'PUT' : 'POST'), data});
+      if (generation !== this.generation) return;
+      this.resetConsultation();
+      await this.openPersonal();
+    } catch (error) {
+      wx.showToast({title:error.data && error.data.error || '更新失败',icon:'none'});
+    } finally { this.setData({saving:false}); }
+  },
+
+  phoneRows(question) {
+    const type = this.data.phoneType;
+    const config = phoneMetrics.find(x => x.id === type);
+    if (!config || !config.pattern.test([...this.data.previousQuestions,question].join(' '))) return [];
+    const rows = [];
+    for (const day of this.data.healthHistory) {
+      const row = (day.values || []).find(v => v.type === type);
+      if (row) rows.push({date:day.date, code:config.code, value:row.value, unit:row.unit});
+    }
+    return rows.sort((a,b) => b.date.localeCompare(a.date)).slice(0,7);
+  },
+
+  async sendChatMessage() {
+    const {chatInput, chatMessages, isThinking, canSend, personalId, personalScope, phoneType} = this.data;
+    const question = chatInput.trim();
+    if (!question || !canSend || isThinking || this.data.opened) return;
+    if (this.version !== app.globalData.sessionVersion) return this.resetConsultation();
+    const generation = this.generation;
+    const id = String(Date.now());
+    const messages = [...chatMessages, {id, role:'user', content:question}];
+    this.setData({chatMessages:messages, chatInput:'', canSend:false, isThinking:true, lastMsgId:'msg-' + id});
+    try {
+      const result = await api.request({url:'/api/personal/chat',method:'POST',data:{
+        question,session_id:personalId,scope:phoneType ? [...personalScope,'phone'] : personalScope,
+        phone:this.phoneRows(question)
+      }});
+      if (generation !== this.generation) return;
+      if (this.version !== app.globalData.sessionVersion) return this.resetConsultation();
+      const answer = {id:id+'a', role:'assistant', content:result.answer, mode:result.mode,
+        trace:result.trace.join(' → '), facts:result.facts, references:result.references,
+        draft:result.draft || null, savable:result.mode === '模型咨询'};
+      this.setData({personalId:result.session_id, chatMessages:[...messages,answer].slice(-30),
+        isThinking:false,previousQuestions:result.draft ? this.data.previousQuestions : [...this.data.previousQuestions,question].slice(-4),
+        lastMsgId:'msg-' + answer.id});
+    } catch (error) {
+      if (generation !== this.generation) return;
+      if (this.version !== app.globalData.sessionVersion) this.resetConsultation();
+      else this.setData({chatInput:question, canSend:true, isThinking:false, chatMessages});
+      wx.showModal({title:'未完成咨询',content:error.data && error.data.error || '请检查网络或新建咨询。',showCancel:false});
+    }
   },
 
   toggleMenu() {

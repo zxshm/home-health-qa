@@ -738,6 +738,21 @@
   white-space: nowrap;
 }
 
+.privacy, .settings, .trace, .remember {
+  padding: 12rpx 24rpx;
+  background: #eff6ff;
+  color: #34447a;
+  font-size: 24rpx;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+.privacy, .remember, .settings navigator { color: #4338ca; font-weight: 600; }
+.settings { flex: 1; height: 0; background: white; }
+.settings label { display: inline-block; padding: 8rpx; }
+.settings textarea { width: 95%; height: 150rpx; margin: 12rpx 0; background: #f5f6fa; }
+.settings .group-title, .memo { padding: 20rpx 0; border-top: 1px solid #dde4ee; margin-top: 16rpx; }
+.remember { display: inline-block; margin-top: 8rpx; border-radius: 10rpx; }
 .chat-tab-full {
   flex: 1;
   display: flex;

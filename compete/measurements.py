@@ -189,6 +189,8 @@ def validate_record(row):
     if not re.fullmatch(NUMBER, value):
         raise ValueError("请填写非负数值，最多五位小数")
     number = Decimal(value)
+    if (code == "SLEEP" and number > 24) or (code == "HEART_RATE" and not 0 < number <= 400):
+        raise ValueError("请核对单日睡眠时长或心率")
     if (code == "HEIGHT" and not 30 <= number <= 300) or (code == "WEIGHT" and not 0 < number <= 800):
         raise ValueError("请核对身高或体重")
     unit = canonical_unit(code, row.get("unit"))

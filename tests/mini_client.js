@@ -85,6 +85,42 @@ async function main() {
   assert.equal(notice, '未生成报告');
   assert.equal(page.data.isGenerating, false);
   assert.deepEqual(page.data.reportHistory, []);
+  page.resetConsultation();
+  page.switchToChat();
+  page.setData({healthHistory:[
+    {date:'2025-04-03',values:[{type:'sleepDuration',value:'5.5',unit:'小时'},{type:'weight',value:62,unit:'kg'}]},
+    {date:'2025-04-02',values:[{type:'sleepDuration',value:'6',unit:'小时'}]}
+  ]});
+  const ask = async value => {
+    page.onChatInput({detail:{value}});
+    await page.sendChatMessage();
+    return page.data.chatMessages.at(-1);
+  };
+  const first = await ask('上课总犯困怎么办？');
+  assert.deepEqual(first.facts,[]);
+  await page.openPersonal();
+  assert.equal(page.data.profileOpen,true);
+  page.setData({noteKind:1,noteText:'晚上九点喝咖啡'});
+  await page.saveNote(event({}));
+  assert.equal(page.data.notes.length,1);
+  page.setScope({detail:{value:['habit']}});
+  page.setPhone({detail:{value:'sleepDuration'}});
+  await page.openPersonal();
+  const answer = await ask('上课很困');
+  assert.match(answer.facts.join(' '),/5.75 小时/);
+  assert.match(answer.facts.join(' '),/咖啡/);
+  assert.doesNotMatch(answer.facts.join(' '),/体重/);
+  const sid = page.data.personalId;
+  assert.ok(sid);
+  assert.match((await ask('已经有两周了')).facts.join(' '),/5.75 小时/);
+  assert.equal(page.data.personalId,sid);
+  page.onHide();
+  assert.equal(page.data.personalId,'');
+  assert.deepEqual(page.data.personalScope,[]);
+  assert.equal(page.data.phoneType,'');
+  assert.doesNotMatch(JSON.stringify(page.data.chatMessages),/咖啡/);
+  await lastRequest;
+  console.log('私人咨询的按需授权、手机历史数值、追问、加密记忆和离开清理通过');
   console.log('小程序模拟事件、真实 Flask 后端、录入和锁定、对比预填、检索、删除、失败不写报告均通过');
 }
 main().catch(err => { console.error(err.message); process.exitCode = 1; });

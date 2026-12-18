@@ -255,15 +255,45 @@
         <text class="back-arrow">←</text>
         <text class="back-text">返回</text>
       </view>
-      <text class="chat-top-title">AI健康咨询</text>
-      <view class="chat-top-spacer"></view>
+      <text class="chat-top-title">私人健康咨询</text>
+      <text bindtap="resetConsultation">新咨询</text>
     </view>
+    <view class="privacy" bindtap="openPersonal">
+      {{opened ? '完成设置，返回咨询' : '资料与记忆设置'}} · {{personalScope.length}} 类档案 · 本机{{phoneType ? '已选' : '关闭'}}
+    </view>
+    <scroll-view class="settings" scroll-y wx:if="{{opened}}">
+      <view>授权持续到本次咨询结束。更改授权、离开页面会清空对话。仅用虚构资料试用。</view>
+      <view class="group-title">本机记录 · 仅发送所选项目最近七次</view>
+      <radio-group bindchange="setPhone">
+        <label><radio value="" checked="{{!phoneType}}"/>关闭</label>
+        <label wx:for="{{metrics}}" wx:key="id"><radio value="{{item.id}}" checked="{{item.id === phoneType}}"/>{{item.name}}</label>
+      </radio-group>
+      <navigator wx:if="{{!profileOpen}}" url="/pages/records/records">新建或解锁健康档案 →</navigator>
+      <block wx:else>
+        <view class="group-title">允许按问题查询的档案内容</view>
+        <checkbox-group bindchange="setScope">
+          <label wx:for="{{fields}}" wx:key="id"><checkbox value="{{item.id}}" checked="{{item.checked}}"/>{{item.name}}</label>
+        </checkbox-group>
+        <view class="group-title">管理记忆与计划</view>
+        <picker range="{{noteLabels}}" value="{{noteKind}}" bindchange="chooseKind">类型 · {{noteLabels[noteKind]}} ▾</picker>
+        <textarea placeholder="填写一条自述或行动，核对后再保存" value="{{noteText}}" maxlength="400" bindinput="typeNote"/>
+        <button size="mini" bindtap="saveNote" disabled="{{saving}}">{{editing ? '确认修改' : '确认保存'}}</button>
+        <view wx:for="{{notes}}" wx:key="id" class="memo">
+          <view>{{item.date}} · {{item.text}}</view>
+          <button wx:if="{{item.kind === 'plan'}}" size="mini" data-index="{{index}}" data-method="PATCH" bindtap="saveNote">{{item.today ? '撤销今日打卡' : '今日打卡'}} · {{item.days.length}} 天</button>
+          <button size="mini" data-index="{{index}}" bindtap="editNote">编辑</button>
+          <button size="mini" data-index="{{index}}" data-method="DELETE" bindtap="saveNote">删除</button>
+        </view>
+      </block>
+    </scroll-view>
+    <block wx:if="{{!opened}}">
     <scroll-view class="chat-messages" scroll-y scroll-into-view="{{lastMsgId}}" scroll-with-animation>
       <view class="message {{item.role}}" wx:for="{{chatMessages}}" wx:key="id" id="msg-{{item.id}}">
         <view class="message-avatar">
           {{item.role === 'user' ? '👤' : '🤖'}}
         </view>
         <view class="message-content">
+          <view wx:if="{{item.mode}}" class="trace">{{item.mode}} · {{item.trace}}</view>
           <block wx:if="{{item.role === 'assistant' && item.formatted && item.formatted.length > 0}}">
             <block wx:for="{{item.formatted}}" wx:key="index" wx:for-index="blockIdx" wx:for-item="block">
               <view wx:if="{{block.type === 'text'}}" class="md-text">
@@ -319,6 +349,11 @@
           <block wx:else>
             <text class="md-text">{{item.content}}</text>
           </block>
+          <view class="trace" wx:for="{{item.facts}}" wx:for-item="fact" wx:key="*this">{{fact}}</view>
+          <view class="trace" wx:for="{{item.references}}" wx:for-item="ref" wx:key="question">
+            <text selectable>相关科普 · {{ref.source}}\n{{ref.answer}}\n{{ref.url}}</text>
+          </view>
+          <text wx:if="{{item.role === 'user' || item.savable}}" bindtap="remember" data-index="{{index}}" class="remember">{{item.role === 'user' ? '整理为记忆' : '整理为行动计划'}}</text>
         </view>
       </view>
 
@@ -342,20 +377,22 @@
       <view class="input-wrapper">
         <textarea
           class="chat-input"
-          placeholder="输入您的健康问题..."
+          placeholder="描述你的困扰或继续追问…"
           value="{{chatInput}}"
           bindinput="onChatInput"
           confirm-type="send"
           bindconfirm="sendChatMessage"
           auto-height
-          maxlength="-1"
+          maxlength="800"
         />
         <view class="send-btn {{canSend && !isThinking ? 'active' : 'disabled'}}" bindtap="sendChatMessage">发送</view>
       </view>
     </view>
+    </block>
   </view>
 
-  <view class="status-bar">
+  <view wx:if="{{activeTab === 'chat'}}" class="trace">提问、近四次提问与匹配资料可能发送至模型。仅供科普，急症请立即联系急救。</view>
+  <view wx:else class="status-bar">
     <view class="status-item">
       <view class="status-dot"></view>
       <text>AI服务已就绪</text>

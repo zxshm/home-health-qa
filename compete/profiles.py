@@ -39,6 +39,17 @@ class Client:
     sessions: dict = field(default_factory=dict)
     meta: dict = field(default_factory=dict)
     plans: dict = field(default_factory=dict)
+    consultations: dict = field(default_factory=dict)
+    revision: int = 0
+
+
+def invalidate_consultations(uid):
+    """同一档案的任一设备修改资料后，旧咨询不能继续使用之前的内容。"""
+    with _lock:
+        for client in _clients.values():
+            if client.account == uid:
+                client.revision += 1
+                client.consultations.clear()
 
 
 sessions = LocalProxy(lambda: g.client.sessions)
@@ -115,6 +126,7 @@ def database():
             db.execute("PRAGMA secure_delete=ON")
             db.execute("CREATE TABLE IF NOT EXISTS users (uid BLOB PRIMARY KEY, salt BLOB, verifier BLOB)")
             db.execute("CREATE TABLE IF NOT EXISTS records (uid BLOB, rid TEXT, value BLOB, PRIMARY KEY(uid,rid))")
+            db.execute("CREATE TABLE IF NOT EXISTS memories (uid BLOB, mid TEXT, value BLOB, PRIMARY KEY(uid,mid))")
             yield db
     finally:
         db.close()
@@ -253,6 +265,8 @@ def records(rid=None):
         if request.method == "DELETE":
             if not db.execute("DELETE FROM records WHERE uid=? AND rid=?", (uid, rid)).rowcount:
                 return _error("记录不存在", 404)
+            db.commit()
+            invalidate_consultations(uid)
             return jsonify(success=True)
         batch = [data.get("record")] if rid else data.get("records")
         if not isinstance(batch, list) or not 1 <= len(batch) <= 80:
@@ -272,4 +286,5 @@ def records(rid=None):
                     return _error("记录不存在", 404)
             else:
                 db.execute("INSERT INTO records VALUES (?,?,?)", (uid, ident, body))
+    invalidate_consultations(uid)
     return jsonify(success=True, saved=len(clean))
