@@ -1,12 +1,25 @@
 # 居家健康智能体与知识库问答
 
-## [▶ 观看实操演示 · 1 分 17 秒](https://zxshm.github.io/home-health-qa/)
+## [▶ 一个问题，三次工具调用 · 1 分 27 秒](https://zxshm.github.io/home-health-qa/)
 
-从两次虚构体检记录出发，看系统如何提取报告、对比糖化血红蛋白，再通过健康智能体检索知识库，回到 MedlinePlus 核对原文。
+“我最近两次糖化血红蛋白变化了多少？这项指标反映的是哪段时间的血糖？”
 
-[![点击播放居家健康助手演示，两次体检的指标变了多少？](https://raw.githubusercontent.com/zxshm/home-health-qa/gh-pages/poster.webp)](https://zxshm.github.io/home-health-qa/)
+用户没有输入数值。授权后，智能体调用档案查询、指标对比和本地知识库检索工具，选取引用，页面逐步展示调用结果。片尾换成一条不授权查档案的科普问题，对照实际调用记录。
 
-[打开播放页](https://zxshm.github.io/home-health-qa/) · [直接播放 MP4](https://zxshm.github.io/home-health-qa/demo.mp4) · 中文配音与字幕，已剪短模型等待时间。
+[![观看健康智能体查询本地档案、计算变化并检索科普资料的全过程](https://raw.githubusercontent.com/zxshm/home-health-qa/gh-pages/poster.webp?v=2)](https://zxshm.github.io/home-health-qa/)
+
+[打开播放页](https://zxshm.github.io/home-health-qa/) · [1080p 高清 MP4](https://zxshm.github.io/home-health-qa/demo.mp4?v=2) · 中文配音与字幕，操作与等待时间经剪辑。
+
+<details>
+<summary>在本地复现视频中的智能体演示</summary>
+
+按下文说明安装依赖，配置兼容工具调用的模型服务。停止普通后端，运行 `python -X utf8 compete/agent_demo.py` 并打开[工具演示页](http://127.0.0.1:5000/agent-demo)。点击「载入示例档案」，输入上方问题，选择糖化血红蛋白，勾选本次授权并开始任务。
+
+- [独立演示入口](compete/agent_demo.py) 使用临时加密档案和内置科普库，正常退出时清理临时数据库。仅用虚构数据，不接入日常档案。普通 `app.py` 启动时没有新增读档权限。
+- 模型从当前允许的工具中发起调用。后端按日期筛选最近两次记录，复用项目的指标校验和差值计算，再将计算结果和模型选中的科普原文组合展示。引用可以点开核对。模型的选择可能因服务和版本不同而变化。
+- 授权只对本次选定的指标生效。若查询了档案，模型可收到该指标的编码、数值与单位，检测日期只在本地显示。不授权时仅提供知识库检索工具。输入的问题和检索片段也会发送给配置的模型，调用可能计费。
+
+</details>
 
 一个用 Flask、浏览器和微信小程序实现的中文健康科普原型。可以离线查资料、整理检查记录，也可以接入支持工具调用的语言模型，完成计算、检索和提醒草稿等多步任务。
 
