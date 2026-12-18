@@ -43,6 +43,8 @@ nav .ico:last-child:not(:first-child),#space>.ico,.options .ico:last-child{margi
 main{min-width:0;display:flex;flex:1;flex-direction:column;position:relative}
 header{padding:0 28px;height:74px;flex:none}
 .barTitle{font-weight:500;letter-spacing:.03em}
+#modelName{color:var(--teal);letter-spacing:.01em;border-left:1px solid var(--line);padding-left:13px}
+@media(max-width:620px){#modelName{display:none}}
 header .ico{width:19px;height:19px}
 footer{text-align:center;padding:12px 14px 20px;color:#79867e;font-size:12px}
 .chat{display:flex;flex:1;min-height:0;flex-direction:column;overflow:auto;overscroll-behavior:contain;padding-inline:34px}

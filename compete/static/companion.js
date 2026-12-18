@@ -13,6 +13,7 @@ function describe() {
 }
 function scopeTitle() {
     const count = selected().length;
+    $('modelName').hidden = !$('modelName').textContent || preference.mode === 'local';
     $('scopeText').textContent = count ? '限定 ' + count + ' 类' : modes[preference.mode];
     $('scope').classList.toggle('selected', !!count || preference.mode !== 'temporary');
     document.querySelector('.dataNote').textContent = preference.mode === 'local' ?

@@ -34,7 +34,7 @@ def main():
     except Exception:
         raise SystemExit("无法读取本机百炼服务，请检查凭据索引、客户端与 HTTPS 端点。") from None
     os.environ.update(ENABLE_RAG="public", ENABLE_OCR="1" if args.ocr else "0", OCR_ENGINE="rapidocr",
-                      LLM_MODEL="qwen-flash",
+                      LLM_MODEL="qwen4-max",
                       LLM_BASE_URL=url, LLM_API_KEY="")
     import app
     app.API_KEY = key

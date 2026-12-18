@@ -128,6 +128,8 @@ async function session(state) {
         await loadNotes();
     }
     const info = await api('health');
+    $('modelName').textContent = info.model_configured && info.model === 'qwen4-max' ? 'Qwen4 Max' : '';
+    $('modelName').hidden = !$('modelName').textContent || preference.mode === 'local';
     $('readReport').hidden = !info.ocr_status?.is_ready;
     $('scan').hidden = !unlocked || $('readReport').hidden;
 }

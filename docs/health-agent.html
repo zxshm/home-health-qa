@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>私人健康助手 · Qwen4 Max 全流程演示</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6f0;color:#173f36;font:16px/1.6 "Microsoft Yahei",sans-serif}
+main{width:min(1280px,94vw,calc((100vh - 210px)*1.778));min-width:min(94vw,740px);margin:clamp(12px,3vh,38px) auto}
+header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:clamp(20px,2.2vw,32px);letter-spacing:.03em;margin:0}
+small,p,a{font-size:14px;color:#45695e;margin:0}
+a{white-space:nowrap;text-underline-offset:4px}
+video{width:100%;display:block;aspect-ratio:16/9;background:#102f2c;border-radius:12px;margin:14px auto;box-shadow:0 8px 24px #153c3511}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:16px 0}
+button{border:1px solid #d5e1d9;background:#fffdf8;color:inherit;font:inherit;padding:10px 2px;border-radius:9px;cursor:pointer}
+button span{display:inline-block;color:#507964;font:14px monospace;margin-right:8px}
+button:hover{background:#e0ebe1}
+button[aria-current=true]{background:#1e5d50;color:white}
+button[aria-current=true] span{color:#ffd7a9}
+button:focus-visible,a:focus-visible{outline:3px solid #cc804e;outline-offset:2px}
+@media(max-width:1050px){button span{display:block;margin:0 auto 2px}}
+@media(max-width:720px){nav{grid-template-columns:repeat(3,1fr)}header,footer{align-items:start;flex-direction:column;gap:3px}button{font-size:14px}}
+@media(max-height:520px) and (orientation:landscape){header,footer{display:none}main{width:140vh;min-width:0;margin:0 auto}nav{margin:4px auto;gap:2px}button{padding:2px;font-size:12px}video{margin:2px auto}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>私人健康助手</h1><small>Qwen4 Max　·　02:39　·　中文配音与字幕</small></header>
+<video controls playsinline preload="auto" aria-label="私人健康助手全流程演示" src="health-agent-qwen4.mp4"></video>
+<nav aria-label="视频章节">
+<button data-at="5"><span>00:05</span>建立档案</button>
+<button data-at="29.84"><span>00:30</span>自主查证</button>
+<button data-at="78.52"><span>01:19</span>计划回访</button>
+<button data-at="112.44"><span>01:52</span>报告对比</button>
+<button data-at="125.44"><span>02:05</span>用药核对</button>
+<button data-at="145.72"><span>02:26</span>就诊小结</button>
+</nav>
+<footer><p>虚构档案，实机操作经剪辑。回访采用模拟时间。仅供科普，不能代替诊疗。</p><a href="health-agent-qwen4.mp4" download>保存高清 MP4</a></footer>
+</main>
+<script>
+const player=document.querySelector('video')
+const chapters=Array.from(document.querySelectorAll('button'))
+for(const button of chapters)button.onclick=()=>{
+  player.currentTime=Number(button.dataset.at)
+  player.play().catch(()=>player.focus())
+}
+player.ontimeupdate=()=>{
+  const selected=chapters.filter(b=>Number(b.dataset.at)<=player.currentTime).pop()
+  for(const button of chapters)button.setAttribute('aria-current',String(button===selected))
+}
+</script>
+</body>
+</html>

@@ -23,7 +23,7 @@ from profiles import profiles, sessions, session_meta, medication_plans
 # 模型接口只从服务端环境读取。可选组件按需加载，避免首次启动就下载模型。
 API_KEY = os.getenv("LLM_API_KEY", "").strip()
 BASE_URL = os.getenv("LLM_BASE_URL", "").strip().rstrip("/")
-MODEL_ID = os.getenv("LLM_MODEL", "DeepSeek-R1-0528-Qwen3-8B").strip()
+MODEL_ID = os.getenv("LLM_MODEL", "qwen4-max").strip()
 RAG_ENABLED = os.getenv("ENABLE_RAG", "public") != "0"
 LOCAL_OCR_ENABLED = os.getenv("ENABLE_OCR", "0") == "1"
 # 核验只复用现有模型服务，不会将材料发送给新服务商。
