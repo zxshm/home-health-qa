@@ -33,8 +33,8 @@ def require_view():
         return _error("请从当前页面重新进入", 403)
 
 
-def page():
-    return render_template("personal.html", kinds=KINDS,
+def page(record_draft=""):
+    return render_template("personal.html", kinds=KINDS,record_draft=record_draft,
                            online=bool(current_app.config["PERSONAL_MODEL"]()))
 
 
@@ -71,6 +71,45 @@ def skills():
     )
 
 
+@personal.post("/attachments")
+def attachments_chat():
+    import attachments
+
+    try:
+        body = json.loads(request.form.get("body", "{}"))
+    except ValueError:
+        return _error("请检查问题格式")
+    files = request.files.getlist("files")
+    if not isinstance(body, dict) or not files:
+        return _error("请添加附件")
+    if not body.get("question"):
+        body["question"] = attachments.DEFAULT_QUESTION
+    return companion.chat(body, files)
+
+
+@personal.get("/original/<did>")
+def original(did):
+    from flask import Response
+
+    uid, key = g.client.account, g.client.key
+    if not uid:
+        return _error("请先解锁档案", 401)
+    with database() as db:
+        row = db.execute("SELECT value FROM originals WHERE uid=? AND did=?", (uid, did)).fetchone()
+        if not row:
+            return _error("原件不存在", 404)
+        raw = _open(key, row[0], uid + b":original:" + did.encode())
+    return Response(
+        raw,
+        mimetype="application/octet-stream",
+        headers={
+            "Content-Disposition": "attachment",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
 @personal.route("/library", methods=["GET", "POST"])
 def library():
     if not g.client.account:
@@ -80,7 +119,7 @@ def library():
             return jsonify(
                 success=True,
                 items=[
-                    dict(id=d["id"], title=d["title"], count=len(d["pages"]))
+                    dict(id=d["id"], title=d["title"], count=len(d["pages"]), original=d.get("original"))
                     for d in personal_library.documents(db)
                 ],
             )

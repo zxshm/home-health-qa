@@ -29,6 +29,7 @@ function scopeTitle() {
 function configure(data) {
     preference = data;
     $('consultMode').value = data.mode;
+    $('archive').checked=!!data.archive;
     $('learn').checked = !data.configured || !!data.learn;
     $('follow').checked = !data.configured || !!data.follow;
     $('desktopBox').hidden = !data.desktopAvailable;
@@ -45,7 +46,7 @@ function configure(data) {
 $('consultMode').onchange = describe;
 $('saveMode').onclick = () => task(async () => {
     const data = await api('personal/settings', {confirmed:true,mode:$('consultMode').value,
-        learn:$('learn').checked,follow:$('follow').checked,
+        archive:$('archive').checked,learn:$('learn').checked,follow:$('follow').checked,
         ...(preference.desktopAvailable ? {desktop:$('desktop').checked} : {})});
     boxes.forEach(x => x.checked = false);
     clearChat(false);
@@ -167,7 +168,7 @@ async function sendTurn(question,pending,local_week) {
         } catch { /* 发送结果由主请求处理 */ } finally { polling = false; }
     }, 850);
     try {
-        const result = await api('personal/chat',body);
+        const result = uploads.length ? await sendAttachments(body) : await api('personal/chat',body);
         if (result.queue === 'error') result.trace.push('系统提醒未同步，请检查设置后重试');
         else if (result.queue && preference.desktop) result.trace.push('Windows 系统队列已核对 · ' + result.queue + ' 个待提醒时间');
         reviewTarget = null;
@@ -175,36 +176,3 @@ async function sendTurn(question,pending,local_week) {
         return result;
     } finally { clearInterval(watch); }
 }
-$('readReport').onclick = () => { $('files').close(); $('reportScan').showModal(); };
-$('reportScan').onclose = () => {
-    $('rawLines').textContent = '';
-    $('reportRaw').hidden = true;
-    $('reportRaw').open = false;
-    $('reportRows').value = $('reportImage').value = $('reportState').textContent = '';
-};
-$('reportImage').onchange = () => task(async () => {
-    const file = $('reportImage').files[0];
-    if (!file) return;
-    $('reportRows').value = '';
-    $('reportState').textContent = '正在本机识别…';
-    const body = new FormData();
-    $('reportRaw').hidden = true;
-    body.append('image',file,'report');
-    body.append('purpose','report');
-    const result = await (await healthFetch('/api/ocr',{method:'POST',body})).json();
-    if (!result.success) throw new Error(result.error);
-    const {rows} = await api('report/preview',{text:result.text});
-    if (!$('reportScan').open) return;
-    $('reportState').textContent = rows.length ? '识别到 ' + rows.length + ' 项，请对照原件核对单位及数值。' : '没有识别到可靠的单项数值。请手动填写指标、数值和单位。';
-    $('rawLines').textContent = result.original || result.text;
-    $('reportRaw').hidden = false;
-    $('reportRaw').open = !rows.length || !!result.retried;
-    if (result.retried) $('reportState').textContent += ' 整行重读补全了 ' + result.retried + ' 项单位，务必核对原图。';
-    $('reportRows').value = rows.map(r => metrics.find(m => m.code === r.code)?.name + ' ' + r.value + ' ' + r.unit).join('\n');
-});
-$('askReport').onclick = () => {
-    const values = $('reportRows').value.trim();
-    if (!values || values.length > 750) return notice('请核实并保留 1 至 750 字');
-    $('reportScan').close();
-    prefill('请结合已有记录解释这些报告指标\n' + values);
-};

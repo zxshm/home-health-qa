@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from flask import Blueprint, current_app, g, jsonify, render_template, request
+from flask import Blueprint, current_app, g, jsonify, request
 from werkzeug.local import LocalProxy
 
 from measurements import report_drafts, validate_record
@@ -133,6 +133,7 @@ def database():
             db.execute("CREATE TABLE IF NOT EXISTS memories (uid BLOB, mid TEXT, value BLOB, PRIMARY KEY(uid,mid))")
             db.execute("CREATE TABLE IF NOT EXISTS preferences (uid BLOB PRIMARY KEY, value BLOB)")
             db.execute("CREATE TABLE IF NOT EXISTS jobs (uid BLOB, jid TEXT, value BLOB, PRIMARY KEY(uid,jid))")
+            db.execute("CREATE TABLE IF NOT EXISTS originals (uid BLOB, did TEXT, token BLOB, value BLOB, PRIMARY KEY(uid,did), UNIQUE(uid,token))")
             db.execute("CREATE TABLE IF NOT EXISTS library (uid BLOB, did TEXT, value BLOB, PRIMARY KEY(uid,did))")
             yield db
     finally:
@@ -183,7 +184,8 @@ def comparison_draft():
             f"本次{name} {new['value']} {new['unit']}。请计算变化量并说明比较的局限。")
     if request.is_json:
         return jsonify(success=True, draft=text)
-    return render_template("index.html", record_draft=text)
+    from personal import page
+    return page(record_draft=text)
 
 
 def _body():

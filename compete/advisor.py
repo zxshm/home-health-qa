@@ -355,16 +355,18 @@ class Research:
         self.facts.extend(x for x in lines if x not in self.facts)
         return lines
 
-    def lookup(self, query, label):
+    def lookup(self, query, label, english=""):
         self.searched = True
         try:
-            rows = self.search(query, top_k=4)
+            combined = getattr(getattr(self.search, "__self__", None), "search_agent", None)
+            rows = combined(query, english) if combined and self.model else self.search(query, top_k=4)
         except Exception:
             self.step("本地医学库暂时不可用")
             return []
         refs = [as_reference(hit) for hit in rows]
         self.refs.extend(r for r in refs if r not in self.refs)
-        self.step(f"{label} · {len(refs)} 条候选")
+        n = sum(bool(r.get("version")) for r in refs)
+        self.step(f"{label} · {len(refs)} 条候选" + (f"（含 {n} 段英文资料）" if n else ""))
         return refs
 
     def call(self, specs):
@@ -496,7 +498,7 @@ class Research:
             ]
             try:
                 for attempt in range(2):
-                    answer = self.call([])["content"].strip().replace("**", "")
+                    answer = self.call([])["content"].strip()
                     if (
                         0 < len(answer) <= 1200
                         and not qa.GUARD.search(answer)
@@ -518,7 +520,7 @@ class Research:
                         self.messages.append(dict(role="assistant", content=answer))
                         self.messages.append(dict(
                             role="user",
-                            content=f"删掉第 {invalid} 句中未核实的内容。只写一段自然中文，三句，不编号。保留一项直接回答问题的事实及适用范围，其余不要展开。"
+                            content=f"删掉第 {invalid} 句中未核实的内容。只写一段自然中文，三句，不编号。仅解释与原问题有关的核心结论和局限。候选不相关时，不引用它们，只用低风险、无具体数字的生理学常识简短解释。"
                         ))
                     else:
                         self.messages[0]["content"] += "\n严格控制在3句内。不写编号、药物、频次、数字、建议和操作承诺，聚焦问题本身。"
@@ -533,18 +535,75 @@ class Research:
         if self.model:
             if self.supported_candidates:
                 # 不拼接可能依赖上下文的草稿残句，保留通过核验的本地资料摘要及适用限制。
-                local = [r for r in self.supported_candidates if not r.get("section", "").startswith("PMID ")]
+                local = [
+                    r
+                    for r in self.supported_candidates
+                    if not r.get("section", "").startswith("PMID ") and not r.get("version")
+                ]
                 if local:
                     self.verified_refs = [
-                        {k: v for k, v in ref.items() if k != "support"} for ref in local[:4]
+                        dict(
+                            ref,
+                            support=[
+                                dict(claim=line, passage=line)
+                                for line in medical_review.passages(ref["answer"])
+                            ],
+                        )
+                        for ref in local[:4]
                     ]
                     self.step("仅展示已核对到的本地资料摘要")
                     return "资料摘要", "\n\n".join(ref["answer"] for ref in self.verified_refs)
+                # 英文资料已通过片段核对时，单独请求可独立阅读的中文释义，再对精简证据复核。
+                saved_candidates = self.supported_candidates[:]
+                if (
+                    any(ref.get("version") for ref in self.supported_candidates)
+                    and self.end - time.monotonic() > 9
+                ):
+                    old = self.refs
+                    try:
+                        self.refs = [
+                            {k: v for k, v in ref.items() if k != "support"}
+                            for ref in self.supported_candidates[:2]
+                        ]
+                        self.messages = [
+                            dict(
+                                role="system",
+                                content=medical_review.SYNTHESIS
+                                + "只选最相关的英文证据，忠实翻译一句直接答题的完整原文。保留限定，不扩展，不给操作建议。",
+                            ),
+                            dict(
+                                role="user",
+                                content=json.dumps(medical_review.context(self), ensure_ascii=False),
+                            ),
+                        ]
+                        answer = self.call([])["content"].strip()
+                        if (
+                            0 < len(answer) <= 250
+                            and not qa.GUARD.search(answer)
+                            and not unsupported_action(answer, self.refs)
+                            and not re.search(
+                                r"<think|已.{0,5}(保存|记录了|安排|提醒)|我会.{0,10}(提醒|回访|记住)", answer
+                            )
+                            and not unsupported_detail(answer, self.refs, self.charts)
+                            and not medical_review.verify(self, answer)
+                            and self.verified_refs
+                        ):
+                            return "资料摘要", answer
+                    except (qa.Stale, InvalidTag):
+                        raise
+                    except Exception:
+                        self.check()
+                    finally:
+                        self.refs = old
+                        self.supported_candidates = saved_candidates
                 # 不能核实完整译文时，只展示核验选中的英文证据，避免断章拼接草稿。
                 original = self.supported_candidates[0]
                 excerpts = list(dict.fromkeys(item["passage"] for item in original["support"]))
                 ref = {k: v for k, v in original.items() if k != "support"}
                 self.verified_refs = [ref]
+                if self.plan_draft:
+                    self.step("核对到英文依据，原文见参考资料")
+                    return "核对计划","已列出待确认的行动草案。完整解释未通过核对，参考资料保留了原文，确认前不会保存计划。"
                 self.step("仅展示已核对的英文摘要片段")
                 return "文献片段", (
                     "完整回答未通过核对。以下是本轮读到的相关英文摘要片段，可展开来源查看上下文。\n"

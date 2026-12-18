@@ -20,6 +20,18 @@ def documents(db):
 def change(db, body):
     uid = g.client.account
     if body.get("action") == "delete" and isinstance(body.get("id"), str):
+        did = body["id"]
+        row = db.execute("SELECT value FROM library WHERE uid=? AND did=?", (uid, did)).fetchone()
+        if row:
+            data = json.loads(_open(g.client.key, row[0], uid + b":library:" + did.encode()))
+            for rid in data.get("records", []):
+                stored = db.execute("SELECT value FROM records WHERE uid=? AND rid=?", (uid, rid)).fetchone()
+                if (
+                    stored
+                    and json.loads(_open(g.client.key, stored[0], uid + rid.encode())).get("report_id") == did
+                ):
+                    db.execute("DELETE FROM records WHERE uid=? AND rid=?", (uid, rid))
+            db.execute("DELETE FROM originals WHERE uid=? AND did=?", (uid, did))
         if db.execute("DELETE FROM library WHERE uid=? AND did=?", (uid, body["id"])).rowcount != 1:
             raise ValueError("资料不存在。")
         return

@@ -49,6 +49,7 @@ elif LOCAL_OCR_ENABLED:
 app = Flask(__name__)
 app.config.update(MAX_CONTENT_LENGTH=10 * 1024 * 1024,
                   HEALTH_DB=os.getenv("HEALTH_DB", os.path.join(app.root_path, "data", "records.sqlite3")))
+app.config["CHAT_OCR"] = local_ocr_image if LOCAL_OCR_ENABLED else None
 app.register_blueprint(profiles)
 app.register_blueprint(personal)
 app.add_url_rule("/personal", "personal", personal_page)
@@ -276,7 +277,8 @@ def index():
 
 @app.get("/tools")
 def specialist_tools():
-    return render_template('index.html')
+    from flask import redirect
+    return redirect("/personal")
 
 
 @app.get("/records")

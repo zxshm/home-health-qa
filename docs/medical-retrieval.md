@@ -8,13 +8,37 @@
 
 ## 在线路径
 
-1. [模型工具循环](../compete/consult_skills.py)根据本轮问题选择技能。只有在授权范围内才可查个人资料。模型调用 `search_knowledge` 时，以原问题查公开索引。它可用 `lookup_topic` 改写或拆分主题，最多补查两次。模型自行选择结束、追问或调用下一项工具。
+1. [模型工具循环](../compete/consult_skills.py)根据本轮问题选择技能。只有在授权范围内才可查个人资料。模型调用 `search_knowledge` 时，以原问题查中文库并用简短英文医学概念检索扩展库。它可用 `lookup_topic` 改写或拆分主题，最多补查两次。模型自行选择结束、追问或调用下一项工具。
 2. [医学索引](../compete/medical_index.py)将 108 条内置公开问答合并到内存，使用 SQLite FTS5 的 BM25 和可选的多语言 MiniLM 向量。标题和别名向量与问答向量相加后归一化，以 FAISS 检索。候选按排名倒数融合，并结合标题重合、语义相似度和适用条件筛选。每次最多向模型返回四条。分数只反映检索相关性。
 3. 需要论文时，模型可用 `search_pubmed` 查询 [Europe PMC](https://europepmc.org/RestfulWebService) 的 PubMed 条目，最多两次工具查询。临时连接故障或部分网关错误可在预算内用同一检索式重试一次。模型先看题名、出版年、文献类型及 PMID，再用 `read_abstract` 选择本轮返回的摘要，最多三篇。只读标题的论文不能进入引用。连接超时、词表未通过或空结果会在过程或工具反馈中说明。摘要有长度限制，部分仅显示首尾片段。系统不抓取任意网址，不提供全文检索或系统综述。
 4. [逐句复核](../compete/medical_review.py)将问题、草稿、候选片段、相关个人线索与工具计算交给同一服务的另一次模型请求。每句独立标注为有来源、个人事实、通用原理、局限与交流、反驳或不足。程序检查来源和片段编号、数字与含数字的标识符，从本轮材料中取回所选句子。核验未通过可重写一次，仍有问题时可以只展示有支持的本地摘要或英文摘要片段。没有可核实的片段时提示未能核实。
 5. 未经核实的候选不会自动出现在综合回答的引用中。药品标签、固定计算、紧急提示以及本机模式有各自的处理路径。旧版专项问答继续使用基础索引与原有核验逻辑。
 
 模型仍可能误解文章和适用人群。自动核验只能减少部分错误，不能证明内容正确。原文复核、撤稿检查和本地摘要人工维护仍有必要。新收录的六条资料包含来源、类别、适用范围、定位和核对日期。原有条目的元数据尚不完整。
+
+## 扩展医学库
+
+在项目根目录安装依赖，构建完成后重启服务。首次构建会下载公开语料及多语言向量模型。原始数据与索引存放在被 Git 忽略的本机目录，不随源码分发。
+
+    python -m pip install -r compete/requirements-onnx.txt
+    python -B -X utf8 compete/build_medical_corpus.py
+    python -B -X utf8 tests/evaluate_corpus.py
+
+| 资料 | 正文片段数 | 取材范围 |
+| --- | ---: | --- |
+| [MedlinePlus](https://medlineplus.gov/xml.html) | 2,430 | 2026-12-17 英文健康主题摘要，保留标题、同义词和官方网址 |
+| [MedQuAD](https://github.com/abachaa/MedQuAD) | 20,659 | GARD、GHR、NIDDK、NINDS、NHLBI、CancerGov、CDC 的历史问答 |
+| 合计 | 23,089 | 18,259,902 个英文正文字符，5,456 个去重网址 |
+
+另有 108 条中文问答，回答正文 5,830 个字符，共 103 个网址。合计 23,197 个检索单元，包含同一网页的不同片段。论文通过外部服务按需补查，未计入本机规模。64,303 个英文检索词只用于限制联网查询输入。
+
+[构建脚本](../compete/build_medical_corpus.py) 校验下载摘要，剔除空答案、纯导航、重复或过短片段，对长文分段。使用 SQLite FTS5 和可选 FAISS 向量检索，编码对象为标题和每段开头的正文。按网页去重后与中文候选合并。可使用 --keyword-only 仅建立关键词索引。正常启动不触发语料下载。未安装扩展库时中文库仍可使用。
+
+更新主题快照时，先在 NLM 官网核实来源、许可和 XML 摘要，再给构建命令同时传入 --topics-date 和 --topics-sha256。更换上游版本须重新统计。旧快照可能下线，校验不符时停止导入，保留已发布的索引。构建后可在「知识与能力」或服务状态的 personal_rag.corpus 查看实际数据。
+
+MedQuAD 按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 标注。引用 Asma Ben Abacha 和 Dina Demner-Fushman，*A Question-Entailment Approach to Question Answering*，BMC Bioinformatics，2019。原集包含已去掉答案的问答，索引仅使用通过筛选的正文。部分遗传学主题链接已改到 MedlinePlus Genetics，历史链接可能失效。2019 表示语料版本，不能当作指南更新日期。MedlinePlus 资料使用遵循 [NLM 使用说明](https://medlineplus.gov/about/using/usingcontent/)。转载时须另行核对第三方权利。
+
+[检索冒烟测试](../tests/evaluate_corpus.py) 提供固定中文问题和英文主题词，检查前四条中是否有预期英文标题。本机结果为首位 6/20，前四位 19/20。中文候选优先占位，干眼问题没有对应的英文标题命中。该测试不含模型翻译和最终回答，不能当作医学准确率或独立盲测。
 
 ## 运行与隐私
 

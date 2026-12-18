@@ -45,7 +45,7 @@ def read_units(engine, pixels):
             not remaining
             or not re.search(r"\d$", original)
             or not find_indicators(original)
-            or report_drafts(original)["rows"]
+            or report_drafts(result["text"])["rows"]
         ):
             return
         remaining -= 1
@@ -59,13 +59,20 @@ def read_units(engine, pixels):
             value, confidence = candidates[0][:2]
         except (AttributeError, IndexError, ValueError, RuntimeError, TypeError):
             return
+        # 允许在数值和参考范围之间补单位，数字、范围和项目名必须逐字相同。
+        import difflib
         value = compact(value)
-        if confidence < 0.7 or not value.startswith(original):
+        if confidence < .7:
             return
-        suffix = value[len(original) :]
-        if not re.fullmatch(r"[a-zA-Zμµ%/°℃]+", suffix):
+        changes=[a for a in difflib.SequenceMatcher(None,original,value,autojunk=False).get_opcodes() if a[0]!="equal"]
+        if len(changes)!=1:
             return
-        combined = result["text"] + " " + suffix
+        op,start,end,i,j=changes[0]
+        if op!="insert" or not re.fullmatch(r"[a-zA-Zμµ%/°℃]+",value[i:j]):
+            return
+        plain=unicodedata.normalize("NFKC",result["text"])
+        offsets=[m.start() for m in re.finditer(r"\S",plain)]+[len(plain)]
+        combined=plain[:offsets[start]]+" "+value[i:j]+" "+plain[offsets[start]:]
         if len(report_drafts(combined)["rows"]) == 1:
             result.update(
                 text=combined,

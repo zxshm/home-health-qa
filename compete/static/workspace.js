@@ -47,6 +47,7 @@ function switchThread(id) {
     if (busy) return false;
     if (id && id === sid) return true;
     if ($('question').value.trim() && !confirm('切换对话会清空未发出的文字，继续吗？')) return false;
+    clearUploads();
     const previous = threads.get(sid);
     resetDue();
     if (previous) {
@@ -78,7 +79,15 @@ function responseTools(out,result,question) {
         try { await navigator.clipboard.writeText(text); notice('已复制回答和可用来源'); }
         catch { notice('未获剪贴板权限，请手动选择文字复制'); }
     }));
-    row.append(button('修改问题',()=>prefill(question)));
+    if (question) row.append(button('修改问题',()=>prefill(question)));
+    if (question && !result.ephemeral && !result.proposal && !result.changes && !result.refresh &&
+        ['健康咨询','私人咨询','资料不足','未完成','文献片段','资料摘要'].includes(result.mode)) {
+        row.append(button('重新回答',()=>{
+            if (busy || uploads.length || $('question').value.trim()) return notice('请先处理未发出的内容');
+            $('question').value=question;
+            $('composer').requestSubmit();
+        }));
+    }
     if (result.mode === '健康周报') {
         row.append(button('导出周报', () => {
             if (!confirm('周报包含健康信息，将以明文保存在下载目录。继续吗？')) return;

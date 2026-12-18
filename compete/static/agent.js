@@ -173,14 +173,15 @@ async function showLibrary() {
     };
     for (const item of items) {
         const row = el('article','');
-        row.append(el('strong',item.title),el('small',item.count+' 页'),button('删除',() => {
-            if (!confirm('从本机资料库移除这份资料？')) return;
+        row.append(el('strong',item.title),el('small',item.count+' 页'),button(item.original?'撤销归档':'删除',() => {
+            if (!confirm(item.original?'移除原件和未修改的关联测量？':'从本机资料库移除这份资料？')) return;
             task(async () => {
                 await api('personal/library',{action:'delete',id:item.id,confirmed:true});
                 endProposal();
                 await showLibrary();
             });
         }));
+        if (item.original) row.append(button('下载原件',()=>task(()=>downloadOriginal(item))));
         agentBody.append(row);
     }
 }
@@ -188,8 +189,14 @@ $('jobsNav').onclick = () => openProfile(() => task(() => refreshJobs(true)));
 $('libraryNav').onclick = () => openProfile(() => task(showLibrary));
 $('skillsNav').onclick = () => task(async () => {
     const {skills,tools} = await api('personal/skills');
-    panel('技能与工具');
+    panel('知识与能力');
     agentBody.append(el('small','模型可按需查看以下专业指引。具体可用工具随档案授权和执行进度变化。'));
+    const rag=(await api('health')).personal_rag;
+    if (rag) {
+        const c=rag.corpus;
+        agentBody.append(el('h3','本机医学资料'),el('p',rag.chinese_entries+' 条中文问答（正文 '+rag.chinese_characters.toLocaleString()+' 字符）'+(c?.available?' · '+c.passages.toLocaleString()+' 段英文资料 · '+c.urls.toLocaleString()+' 个英文来源网址':' · 扩展索引未安装')));
+        if(c?.available) agentBody.append(el('small','英文正文 '+c.characters.toLocaleString()+' 字符 · '+(c.vector_ready?'关键词与跨语言向量':'关键词检索')+'。历史资料只供背景参考。'));
+    }
     for (const skill of Object.values(skills)) agentBody.append(fold(skill.title,skill.content));
     agentBody.append(fold('全部工具 · '+Object.keys(tools).length,Object.entries(tools).map(([key,desc]) => key+'  '+desc).join('\n\n')));
 });

@@ -49,6 +49,7 @@ async function task(fn) {
     finally { busy = false; controls.forEach(x => x.disabled = false); }
 }
 function clearChat(resetScope = true) {
+    clearUploads();
     discardThreads();
     sid = '';
     $('messages').replaceChildren();
@@ -131,8 +132,6 @@ async function session(state) {
     }
     const info = await api('health');
     updateModel(info);
-    $('readReport').hidden = !info.ocr_status?.is_ready;
-    $('scan').hidden = !unlocked || $('readReport').hidden;
 }
 $('login').onsubmit = event => {
     event.preventDefault();
@@ -219,13 +218,9 @@ function prefill(text) {
     resizeQuestion();
     field.focus();
 }
-document.querySelectorAll('[data-seed]').forEach(node => node.onclick = () => prefill(node.dataset.seed));
 document.querySelectorAll('[data-close]').forEach(node => node.onclick = () => node.closest('dialog').close());
 $('chatHome').onclick = () => $('question').focus();
 $('privacy').onclick = () => $('policy').showModal();
-$('more').onclick = () => $('tools').showModal();
-$('attach').onclick = () => $('files').showModal();
-$('files').querySelector('a').onclick = () => $('files').close();
 let afterLogin;
 function openProfile(next) {
     if (next && unlocked) return next();
@@ -235,7 +230,6 @@ function openProfile(next) {
 }
 $('plansNav').onclick = () => openProfile(openBoard);
 $('memoryNav').onclick = () => openProfile(() => draft());
-$('addMemory').onclick = () => { $('files').close(); $('memoryNav').click(); };
 $('space').onclick = $('scope').onclick = () => { configure(preference); openProfile(); };
 $('done').onclick = $('closeSide').onclick = () => $('side').close();
 $('side').onclose = () => { $('password').value = ''; afterLogin = null; };
@@ -268,25 +262,6 @@ $('keep').onclick = () => {
     $('brief').close();
     draft('past', text);
 };
-function answerBlock(text) {
-    // 仅识别逐行列举的条目，模型和用户文字始终按纯文本处理。
-    const block = el('div', '', 'answer');
-    let list;
-    for (const line of text.split('\n')) {
-        const bullet = line.match(/^\s*[-*•]\s+(.+)/);
-        if (bullet) {
-            if (!list) {
-                list = el('ul', '');
-                block.append(list);
-            }
-            list.append(el('li', bullet[1].trimEnd()));
-        } else {
-            list = null;
-            if (line.trim()) block.append(el('p', line.trimEnd()));
-        }
-    }
-    return block;
-}
 function show(result, question) {
     const out = $('messages');
     const mode = el('div', result.mode, 'mode');
@@ -300,6 +275,7 @@ function show(result, question) {
         out.append(steps);
     }
     out.append(answerBlock(result.answer));
+    for(const d of result.reports || []) out.append(reportPanel(d));
     $('question').placeholder = result.followup || defaultHint;
     if (result.facts.length) {
         const panel = el('details', '');
@@ -323,7 +299,7 @@ function show(result, question) {
     for (const ref of result.references) {
         const panel = el('details', '');
         panel.append(el('summary', (ref.source || '相关科普') + ' · ' + ref.question));
-        const info = [ref.kind, ref.year, ref.population, ref.section, ref.checked && '核对日期 ' + ref.checked];
+        const info = [ref.kind, ref.year, ref.version, ref.population, ref.section, ref.checked && '核对日期 ' + ref.checked];
         if (info.some(Boolean)) panel.append(el('small', info.filter(Boolean).join(' · ')));
         if (ref.support?.length) {
             for (const item of ref.support) {
@@ -372,11 +348,12 @@ $('question').onkeydown = event => {
 $('composer').onsubmit = event => {
     event.preventDefault();
     const question = $('question').value.trim();
-    if (!question || busy) return;
+    if (busy || (!question && !uploads.length)) return;
+    const label=[question,uploads.length ? '附 '+uploads.length+' 份资料' : ''].filter(Boolean).join('\n');
     task(async () => {
         $('welcome').hidden = true;
         const pending = el('div', '正在查阅相关资料…', 'pending');
-        const bubble = el('div', question, 'user');
+        const bubble = el('div', label, 'user');
         $('messages').append(bubble, pending);
         pending.scrollIntoView();
         $('question').value = '';
@@ -384,7 +361,7 @@ $('composer').onsubmit = event => {
         try {
             const result = await sendTurn(question,pending,event.submitter === $('localWeek'));
             sid = result.session_id;
-            if (!result.draft && !['对象核对','紧急提示','先去除身份信息'].includes(result.mode)) {
+            if (!result.reports && !result.draft && !['对象核对','紧急提示','先去除身份信息'].includes(result.mode)) {
                 bubble.dataset.include = 'true';
                 $('review').hidden = false;
             }

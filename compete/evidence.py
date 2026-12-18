@@ -257,5 +257,5 @@ def verify_citations(text, refs):
 
 def as_reference(hit):
     ref = {key: hit.get(key, "") for key in ("question", "source", "url", "answer")}
-    ref.update({key: hit[key] for key in ("kind", "population", "year", "section", "checked") if hit.get(key)})
+    ref.update({key: hit[key] for key in ("kind", "population", "year", "section", "checked", "version") if hit.get(key)})
     return ref

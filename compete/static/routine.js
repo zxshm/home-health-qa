@@ -11,10 +11,9 @@ function clearBoard() {
     plans = [];
     scheduled = null;
     $('today').hidden = $('badge').hidden = true;
-    for (const key of ['board','scheduleDialog','scanDialog']) $(key).close();
+    for (const key of ['board','scheduleDialog']) $(key).close();
     for (const key of ['plans','chart','planTitle']) $(key).replaceChildren();
     $('statusText').textContent = '';
-    $('scan').hidden = true;
     $('scheduleForm').reset();
 }
 function updateOptIn() {
@@ -218,28 +217,9 @@ function calendar(item) {
     setTimeout(() => URL.revokeObjectURL(link.href),1000);
 }
 
-$('scan').onclick = () => { $('files').close(); $('scanDialog').showModal(); };
-$('closeScan').onclick = () => $('scanDialog').close();
-$('scanDialog').onclose = () => {
-    $('photo').value = $('scanned').value = $('drugName').value = $('scanState').textContent = '';
-};
-$('photo').onchange = () => task(async () => {
-    const file = $('photo').files[0];
-    if (!file) return;
-    $('scanState').textContent = '正在本机识别…';
-    $('scanned').value = $('drugName').value = '';
-    const body = new FormData();
-    body.append('image',file,'label');
-    const response = await healthFetch('/api/ocr',{method:'POST',body});
-    const result = await response.json();
-    if (!$('scanDialog').open) return;
-    $('scanState').textContent = result.success ? '文字可能识别错误。请对照包装核实，不要据此用药。' : result.error;
-    $('scanned').value = result.text || '';
+task(async () => {
+    const text=$('question').dataset.comparison;
+    delete $('question').dataset.comparison;
+    await session(await api('profile'));
+    if (text && unlocked) prefill(text);
 });
-$('drugDraft').onclick = () => {
-    const name = $('drugName').value.trim();
-    if (!name) return notice('请先核对并填写药名');
-    $('scanDialog').close();
-    draft('drug',name);
-};
-task(async () => session(await api('profile')));

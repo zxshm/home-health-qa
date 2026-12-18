@@ -34,10 +34,28 @@ class MedicalIndex(RAGService):
             except Exception:
                 self.vector_status = "本机向量组件不可用，仅使用 BM25"
 
+        from medical_corpus import Corpus
+        self.corpus = Corpus(self.model) if docs is None else None
+
+    def search_agent(self, question, query="", top_k=4):
+        local = self.search(question, top_k=top_k)
+        if not self.corpus:
+            return local
+        try:
+            extra = self.corpus.search(query or question, top_k)
+        except Exception:
+            return local
+        base = min(2, len(local))
+        return (local[:base] + extra + local[base:])[:top_k]
+
     def get_status(self):
         status = super().get_status()
         status.pop("max_context_length")
-        status.update(top_k=4)
+        status.update(top_k=4, chinese_entries=self.count,
+                      chinese_characters=sum(len(r["answer"]) for r in self.catalog.values()),
+                      chinese_urls=len({r.get("url") for r in self.catalog.values() if r.get("url")}))
+        if self.corpus:
+            status.update(corpus=self.corpus.stats, document_count=self.count+self.corpus.stats["passages"])
         return status
 
     def _rank(self, query, top_k):

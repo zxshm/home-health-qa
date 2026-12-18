@@ -25,6 +25,23 @@ def new_agent(query=WHITE, search=medical_index.search, web=True, background=Fal
 
 
 class MedicalTests(unittest.TestCase):
+    def test_attachment_measurement_tool(self):
+        a=new_agent("解读检验单")
+        a.r.attachment_facts=["糖化血红蛋白 6.2 %"]
+        for name in ("observe","recall"):
+            result=a.measurement(name,{"code":"HBA1C"})
+            self.assertEqual(result,a.r.attachment_facts)
+            self.assertFalse(a.results)
+
+    def test_followup_evidence_requires_tool(self):
+        a=new_agent("这个结论适用于我吗")
+        a.history=["上轮提问"]
+        ref=dict(question="主题",answer="上轮公开原文",url="https://example.org")
+        a.state["evidence"]=dict(question=a.history[0],refs=[ref])
+        self.assertNotIn("上轮公开原文",str(a.r.messages))
+        a.dialog("recall_dialog",{"turn":"1"})
+        self.assertEqual(a.r.refs,[ref])
+
     def test_original_false_positive(self):
         old = RAGService(public_only=True)
         self.addCleanup(old.db.close)

@@ -54,10 +54,12 @@ class PersonalTests(unittest.TestCase):
             html = page.get_data(as_text=True)
             self.assertIn('id="composer"', html)
             self.assertIn('id="permissions" hidden', html)
-            self.assertIn('href="/tools?mode=report"', html)
+            self.assertNotIn('/tools?mode=', html)
+            self.assertIn('id="upload" type="file" multiple', html)
+            self.assertIn('id="archive"',html)
             self.assertNotIn('id="init-panel"', html)
             self.assertNotIn("不应嵌入页面的测试习惯", html)
-        self.assertIn('id="init-panel"', self.c.get("/tools?mode=qa").get_data(as_text=True))
+        self.assertEqual(self.c.get('/tools?mode=qa').location,'/personal')
         self.assertIn('id="desk"', self.c.get("/records").get_data(as_text=True))
 
     def test_scope_and_confirmation(self):
