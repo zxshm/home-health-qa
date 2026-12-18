@@ -2,75 +2,89 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b172b">
-<meta name="description" content="一次提问，健康智能体调用三个工具，读取已授权的虚构档案、计算指标变化、检索本地知识库。片尾对照不授权档案的科普查询。">
-<meta property="og:title" content="居家健康科普智能问答系统 · 87 秒实操演示">
-<meta property="og:image" content="https://zxshm.github.io/home-health-qa/poster.webp?v=2">
-<title>居家健康科普智能问答系统 · 作品演示</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f8f2">
+<meta name="description" content="从上课犯困的咨询到睡眠计划与回访。实录健康智能体查阅授权资料、检索本地知识库、调用工具计算指标变化的过程。">
+<meta property="og:title" content="私人健康助手如何用好档案？｜居家健康智能体实操">
+<meta property="og:image" content="https://zxshm.github.io/home-health-qa/poster.webp?v=3">
+<title>私人健康助手 · 1 分 55 秒实操演示</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 85% 10%,#123346,transparent 60%),#0b172b;color:#f5faff;min-height:100vh;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
-main{max-width:min(1140px,calc(149vh - 230px));margin:auto;width:94%;padding:clamp(14px,3vh,34px) 0 28px}
-header,footer,nav,a,button{display:flex;align-items:center}
-header,footer{justify-content:space-between;gap:14px;flex-wrap:wrap}
-header{margin-bottom:18px}
-h1{font-size:clamp(20px,2.5vw,32px);line-height:1.25;margin:0 0 6px;letter-spacing:.015em}
-p{margin:0;color:#b8cadd;font-size:14px}
-a,button{font:inherit;color:inherit;gap:8px;text-decoration:none}
-a{color:#76edd4;font-weight:600;font-size:15px}
+body{margin:0;background:#f8f8f2;color:#153f34;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{width:94%;max-width:clamp(780px,calc(165vh - 340px),1170px);margin:auto;padding:clamp(14px,3vh,36px) 0 24px}
+header,footer,button,a{display:flex;gap:12px;align-items:center}
+header,footer{justify-content:space-between;flex-wrap:wrap}
+header{margin-bottom:16px}
+h1{font:700 clamp(23px,2.4vw,36px)/1.4 "STZhongsong","Songti SC",SimSun,serif;margin:0 0 6px}
+p{margin:0;font-size:14px;color:#526a60}
+a{color:#216451;text-decoration:none;font-weight:600;font-size:14px}
 a:hover{text-decoration:underline}
-video{display:block;width:100%;aspect-ratio:16/9;background:#081425;border:1px solid #30465a;border-radius:15px;box-shadow:0 14px 52px #03091344}
-.stage{position:relative}
-#cover{position:absolute;inset:0;overflow:hidden;padding:0;border:1px solid #365466;border-radius:15px;display:block;width:100%;height:100%;background:#081425}
+.stage{position:relative;overflow:hidden;border-radius:17px;box-shadow:0 9px 30px #18473413;border:1px solid #d2e0d6;background:#113c34}
+video{display:block;width:100%;aspect-ratio:16/9}
+#cover{border:0;padding:0;position:absolute;inset:0;width:100%;height:100%;background:#fcfaf1;display:block}
 #cover[hidden]{display:none}
-#cover img{width:100%;height:100%;display:block}
-#cover:hover{border-color:#67edcd}
-nav{display:grid;gap:12px;grid-template-columns:repeat(4,1fr);margin:16px 0 17px}
-button{cursor:pointer;border:1px solid #33485e;background:#112136;border-radius:10px;justify-content:center;padding:11px 4px;color:#e2eef7;transition:background .18s}
-button span{color:#84dccf;font:600 14px ui-monospace,monospace}
-button:hover,button[aria-current=true]{background:#163e47;border-color:#62d8be}
-:focus-visible{outline:3px solid #8fe5ff;outline-offset:3px}
+#cover img{display:block;width:100%;height:100%}
+#cover span{position:absolute;top:69%;left:6%;color:white;background:#164e40;display:flex;align-items:center;gap:.7em;border-radius:2em;padding:.68em 1.25em;font-size:clamp(11px,1.5vw,19px);font-weight:500}
+#cover:hover span{background:#0d362d}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:16px 0}
+button{cursor:pointer;border:1px solid #d8e3d9;background:white;color:#194939;border-radius:11px;font:inherit;justify-content:center;padding:12px 4px;font-size:14px}
+nav button span{font:600 13px ui-monospace,monospace;color:#42705f}
+button:hover,button[aria-current=true]{background:#e2efe6;border-color:#8fb397}
+:focus-visible{outline:3px solid #cf7f3d;outline-offset:-3px}
 footer p{font-size:13px}
-@media(max-width:780px),(max-aspect-ratio:1/1){main{max-width:none;width:94%;padding-top:22px}nav{grid-template-columns:repeat(2,1fr);gap:9px}button{font-size:14px}header{gap:8px}footer{gap:9px}header p{font-size:13px}video{border-radius:10px}h1{font-size:clamp(18px,5.6vw,28px)}}
-@media(max-height:530px) and (orientation:landscape){main{max-width:148vh;padding:8px 0}header{margin-bottom:8px}header p{display:none}h1{font-size:18px}nav{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:850px),(max-aspect-ratio:1/1){
+main{max-width:none;padding-top:20px}nav{grid-template-columns:repeat(2,1fr)}nav button:last-child{grid-column:1/-1}
+header,footer{gap:8px}header p{font-size:13px}button{gap:8px}
+}
+@media(max-height:520px) and (orientation:landscape){
+main{max-width:none;padding-top:6px}header{margin:0 0 6px}header p{display:none}h1{font-size:18px}.stage{width:145vh;margin:auto}
+}
 </style>
 </head>
 <body>
 <main>
 <header>
-<div><h1>居家健康科普智能问答系统</h1>
-<p>智能体工具调用演示　·　01:27　·　中文配音与字幕</p></div>
-<a href="https://github.com/zxshm/home-health-qa" target="_blank" rel="noopener">GitHub 源码 ↗</a>
+<div><h1>私人健康助手如何用好档案？</h1><p>居家健康智能体　·　01:55　·　无配音，中文字幕</p></div>
+<a href="https://github.com/zxshm/home-health-qa" target="_blank" rel="noopener">GitHub 项目 ↗</a>
 </header>
 <div class="stage">
-<video id="demo" poster="poster.webp?v=2" controls playsinline preload="auto" aria-label="健康智能体从授权查档案到检索知识库，逐步展示三次工具调用" src="play.mp4?v=2">当前浏览器无法播放视频，请打开下方的 MP4 链接。</video>
-<button id="cover" hidden aria-label="播放 87 秒演示视频"><img src="poster.webp?v=2" alt="一个问题，三次工具调用。点击播放"></button>
+<video id="demo" controls playsinline preload="metadata" poster="poster.webp?v=3" src="play.mp4?v=3" aria-label="私人健康助手实际操作，内嵌中文字幕">请通过下方链接打开 MP4 视频。</video>
+<button id="cover" hidden aria-label="播放 1 分 55 秒实操视频"><img src="poster.webp?v=3" alt=""><span>▶　播放演示</span></button>
 </div>
-<nav aria-label="跳转到视频章节">
-<button data-time="23.73"><span>00:24</span>查询档案</button>
-<button data-time="33.31"><span>00:33</span>计算变化</button>
-<button data-time="42.17"><span>00:42</span>检索与引用</button>
-<button data-time="71.53"><span>01:12</span>不授权对照</button>
+<nav aria-label="跳到指定章节">
+<button data-time="3"><span>00:03</span>健康档案</button>
+<button data-time="17.4"><span>00:17</span>私人咨询</button>
+<button data-time="42.5"><span>00:43</span>计划与随访</button>
+<button data-time="69.7"><span>01:10</span>多步工具调用</button>
+<button data-time="99.9"><span>01:40</span>用药与安全</button>
 </nav>
-<footer><p>虚构数据演示，操作与等待时间经剪辑。仅供健康科普，不用于诊断或用药。</p><a href="demo.mp4?v=2">1080p 高清 MP4 ↗</a></footer>
+<footer>
+<p>使用虚构档案，操作与等待时间经剪辑。多步指标对比在独立演示页录制。仅供科普，不能替代诊疗。</p>
+<a href="demo.mp4?v=3">1080p 高清 MP4 ↗</a>
+</footer>
 </main>
 <script>
 const player=document.querySelector('video')
 const cover=document.querySelector('#cover')
-cover.hidden=false
-cover.onclick=()=>{cover.hidden=true;player.play().catch(()=>player.focus())}
-player.onplay=()=>{cover.hidden=true}
 const chapters=[...document.querySelectorAll('nav button')]
-for(const chapter of chapters) chapter.onclick=()=>{
-  const jump=()=>{player.currentTime=Number(chapter.dataset.time)}
-  if(player.readyState>0) jump()
-  else player.addEventListener('loadedmetadata',jump,{once:true})
+const start=()=>{
+  cover.hidden=true
   player.play().catch(()=>player.focus())
 }
+cover.hidden=false
+cover.onclick=start
+player.onplay=()=>{cover.hidden=true}
+let pendingTime=null
+player.onloadedmetadata=()=>{if(pendingTime!==null){player.currentTime=pendingTime;pendingTime=null}}
+for(const chapter of chapters) chapter.onclick=()=>{
+  const time=Number(chapter.dataset.time)
+  if(player.readyState>0) player.currentTime=time
+  else pendingTime=time
+  start()
+}
 player.ontimeupdate=()=>{
-  const active=chapters.filter(c=>Number(c.dataset.time)<=player.currentTime).pop()
-  for(const c of chapters) c.setAttribute('aria-current',String(active===c))
+  const current=chapters.filter(c=>Number(c.dataset.time)<=player.currentTime).pop()
+  for(const c of chapters)c.setAttribute('aria-current',String(c===current))
 }
 </script>
 </body></html>
