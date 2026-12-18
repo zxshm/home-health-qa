@@ -21,6 +21,11 @@ a,button{font:inherit;color:inherit;gap:8px;text-decoration:none}
 a{color:#76edd4;font-weight:600;font-size:15px}
 a:hover{text-decoration:underline}
 video{display:block;width:100%;aspect-ratio:16/9;background:#081425;border:1px solid #30465a;border-radius:15px;box-shadow:0 14px 52px #03091344}
+.stage{position:relative}
+#cover{position:absolute;inset:0;overflow:hidden;padding:0;border:1px solid #365466;border-radius:15px;display:block;width:100%;height:100%;background:#081425}
+#cover[hidden]{display:none}
+#cover img{width:100%;height:100%;display:block}
+#cover:hover{border-color:#67edcd}
 nav{display:grid;gap:12px;grid-template-columns:repeat(4,1fr);margin:16px 0 17px}
 button{cursor:pointer;border:1px solid #33485e;background:#112136;border-radius:10px;justify-content:center;padding:11px 4px;color:#e2eef7;transition:background .18s}
 button span{color:#84dccf;font:600 14px ui-monospace,monospace}
@@ -38,7 +43,10 @@ footer p{font-size:13px}
 <p>使用演示　·　01:17　·　中文配音与字幕</p></div>
 <a href="https://github.com/zxshm/home-health-qa" target="_blank" rel="noopener">GitHub 源码 ↗</a>
 </header>
+<div class="stage">
 <video id="demo" poster="poster.webp" controls playsinline preload="metadata" aria-label="使用演示，从体检报告到科普原文" src="demo.mp4">当前浏览器无法播放视频，请打开下方的 MP4 链接。</video>
+<button id="cover" hidden aria-label="播放 77 秒演示视频"><img src="poster.webp" alt="两次体检，指标变了多少？点击播放"></button>
+</div>
 <nav aria-label="跳转到视频章节">
 <button data-time="7"><span>00:07</span>报告提取</button>
 <button data-time="23.5"><span>00:23</span>趋势对比</button>
@@ -49,7 +57,11 @@ footer p{font-size:13px}
 </main>
 <script>
 const player=document.querySelector('video')
-const chapters=[...document.querySelectorAll('button')]
+const cover=document.querySelector('#cover')
+cover.hidden=false
+cover.onclick=()=>{cover.hidden=true;player.play().catch(()=>player.focus())}
+player.onplay=()=>{cover.hidden=true}
+const chapters=[...document.querySelectorAll('nav button')]
 for(const chapter of chapters) chapter.onclick=()=>{
   player.currentTime=Number(chapter.dataset.time)
   player.play().catch(()=>player.focus())
