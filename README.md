@@ -1,5 +1,13 @@
 # 居家健康智能体与知识库问答
 
+## [▶ 观看实操演示 · 1 分 17 秒](https://zxshm.github.io/home-health-qa/)
+
+从两次虚构体检记录出发，看系统如何提取报告、对比糖化血红蛋白，再通过健康智能体检索知识库，回到 MedlinePlus 核对原文。
+
+[![点击播放居家健康助手演示，两次体检的指标变了多少？](https://raw.githubusercontent.com/zxshm/home-health-qa/gh-pages/poster.webp)](https://zxshm.github.io/home-health-qa/)
+
+[打开播放页](https://zxshm.github.io/home-health-qa/) · [直接播放 MP4](https://zxshm.github.io/home-health-qa/demo.mp4) · 中文配音与字幕，已剪短模型等待时间。
+
 一个用 Flask、浏览器和微信小程序实现的中文健康科普原型。可以离线查资料、整理检查记录，也可以接入支持工具调用的语言模型，完成计算、检索和提醒草稿等多步任务。
 
 > 仅供学习和原型演示。请使用虚构数据。模型回答、检索结果和图片识别均可能出错，不能用于诊断、开处方或调整用药。遇到紧急情况，请直接联系当地急救服务。
