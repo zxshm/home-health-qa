@@ -1,7 +1,6 @@
 'use strict';
 
-const modes = {local:'仅本机', private:'私人助手', temporary:'临时咨询'};
-const originalNotice = document.querySelector('.dataNote').textContent;
+const modes = {local:'仅本机', private:'结合档案', temporary:'临时咨询'};
 let preference = {mode:'temporary'}, reviewTarget = null, currentDue = '', metrics = [];
 function describe() {
     const mode = $('consultMode').value;
@@ -13,12 +12,11 @@ function describe() {
 }
 function scopeTitle() {
     const count = selected().length;
-    $('modelName').hidden = !$('modelName').textContent || preference.mode === 'local';
+    updateModel();
     $('scopeText').textContent = count ? '限定 ' + count + ' 类' : modes[preference.mode];
     $('scope').classList.toggle('selected', !!count || preference.mode !== 'temporary');
-    document.querySelector('.dataNote').textContent = preference.mode === 'local' ?
-        '当前在本地服务处理，不调用外部对话模型。' : originalNotice;
-    if (unlocked) $('profileHint').textContent = modes[preference.mode] + ' · 设置偏好';
+
+    if (unlocked) $('profileHint').textContent = modes[preference.mode] + ' · 偏好';
 }
 function configure(data) {
     preference = data;
@@ -32,7 +30,7 @@ function configure(data) {
     $('limited').open = false;
     $('choices').hidden = !unlocked;
     $('access').textContent = unlocked ? (data.changed ? '模型服务地址已变化，已切换到本机处理。' :
-        '偏好随档案加密保存，可随时修改。保存后新开对话。') : '直接提问，或解锁档案后开启私人助手。';
+        '偏好随档案加密保存，可随时修改。保存后新开对话。') : '直接提问，或解锁档案后选择「结合档案」。';
     describe();
     scopeTitle();
 }
@@ -62,6 +60,9 @@ function renderExtras(out,result) {
         graph.append(el('strong',data.name));
         const chart = el('div','');
         graph.append(chart);
+        if (result.mode === '健康周报') {
+            graph.append(button('继续分析'+data.name, () => prefill('请结合我的'+data.name+'记录，解释两周的变化、可能影响比较的因素，以及下周可以做的一件事。')));
+        }
         drawChart(chart,data);
         out.append(graph);
     }
@@ -126,15 +127,36 @@ async function askDue(pending) {
         notice(error.message);
     }
 }
-async function sendTurn(question,pending) {
+async function sendTurn(question,pending,local_week) {
     const request_id = crypto.randomUUID();
-    const body = {question,scope:selected(),session_id:sid,assistant:true,request_id,mode:preference.mode};
+    const body = {question,scope:selected(),session_id:sid,assistant:true,request_id,local_week,mode:preference.mode};
     if (reviewTarget) Object.assign(body,{review:reviewTarget.id,cycle:reviewTarget.cycle});
+    const log = el('details','','live');
+    log.open = true;
+    log.append(el('summary','正在查阅相关资料…'),el('ol',''));
+    const stop = button('停止',async () => {
+        stop.disabled = true;
+        try {
+            await api('personal/progress/'+request_id,undefined,'DELETE');
+            stop.textContent = '已请求停止';
+            log.firstChild.textContent = '正在等待当前调用结束，不再执行后续步骤';
+        } catch (error) { stop.disabled = false; notice(error.message); }
+    });
+    stop.title = '阻止后续步骤，已发出的请求可能计费';
+    pending.replaceChildren(log,stop);
+    let polling = false;
     const watch = setInterval(async () => {
+        if (polling) return;
+        polling = true;
         try {
             const {steps} = await api('personal/progress/' + request_id);
-            if (steps.length) pending.textContent = steps.at(-1) + '…';
-        } catch { /* 发送结果由主请求处理 */ }
+            if (steps.length && pending.isConnected && !stop.disabled) {
+                log.firstChild.textContent = '正在处理 · ' + steps.length + ' 步';
+                log.lastChild.replaceChildren(...steps.map(text => el('li',text)));
+                if ($('scroll').scrollHeight - $('scroll').scrollTop - $('scroll').clientHeight < 160)
+                    pending.scrollIntoView({block:'nearest'});
+            }
+        } catch { /* 发送结果由主请求处理 */ } finally { polling = false; }
     }, 850);
     try {
         const result = await api('personal/chat',body);

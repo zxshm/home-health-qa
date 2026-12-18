@@ -1,7 +1,11 @@
 {% macro icon(name) -%}<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><use href="#i-{{ name }}"/></svg>{%- endmacro %}
-{% macro brand() -%}<a class="brand" href="/"><img alt="" src="/static/mark.svg" width="38" height="38">居家健康</a>{%- endmacro %}
+{% macro brand() -%}<a class="brand" href="/"><img alt="" src="/static/mark.svg" width="38" height="38">知安</a>{%- endmacro %}
 {% macro symbols() -%}
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <path id="i-chart" d="M3 3v16q0 2 2 2h16M8 16v-4m5 4V6m5 10V9"/>
+  <path id="i-sliders" d="M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m6 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/>
+  <path id="i-layers" d="m12 3 10 5-10 5L2 8Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>
+  <path id="i-history" d="M3 10a9 9 0 1 1 2 8M3 5v5h5m4-3v6l3 2"/>
   <path id="i-panel" d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM9 4v16"/>
   <path id="i-plus" d="M12 4v16M4 12h16"/>
   <path id="i-edit" d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6M18 3a2.1 2.1 0 0 1 3 3l-10 10-4 1 1-4Z"/>

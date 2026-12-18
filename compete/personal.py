@@ -67,6 +67,11 @@ def progress(rid):
     return companion.progress(rid)
 
 
+@personal.delete("/progress/<rid>")
+def cancel_turn(rid):
+    return companion.cancel(rid)
+
+
 @personal.post("/undo")
 def undo():
     return companion.undo(_body())

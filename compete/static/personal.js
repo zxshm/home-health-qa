@@ -49,7 +49,7 @@ async function task(fn) {
     finally { busy = false; controls.forEach(x => x.disabled = false); }
 }
 function clearChat(resetScope = true) {
-    if (sid) api('personal/chat/' + sid, undefined, 'DELETE').catch(() => {});
+    discardThreads();
     sid = '';
     $('messages').replaceChildren();
     $('review').hidden = true;
@@ -119,7 +119,7 @@ async function session(state) {
     $('login').hidden = unlocked;
     $('profileName').textContent = unlocked ? '个人档案' : '访客模式';
     $('profileHint').textContent = unlocked ? '已解锁 · 设置授权' : '解锁或新建档案';
-    $('sideTitle').textContent = unlocked ? '助手偏好' : '个人档案';
+    $('sideTitle').textContent = unlocked ? '档案与偏好' : '个人档案';
     $('lock').hidden = $('permissions').hidden = !unlocked;
     metrics = state.catalog || (await api('profile')).catalog;
     configure(unlocked ? await api('personal/settings') : {mode:'temporary'});
@@ -128,8 +128,7 @@ async function session(state) {
         await loadNotes();
     }
     const info = await api('health');
-    $('modelName').textContent = info.model_configured && info.model === 'qwen4-max' ? 'Qwen4 Max' : '';
-    $('modelName').hidden = !$('modelName').textContent || preference.mode === 'local';
+    updateModel(info);
     $('readReport').hidden = !info.ocr_status?.is_ready;
     $('scan').hidden = !unlocked || $('readReport').hidden;
 }
@@ -148,8 +147,7 @@ $('login').onsubmit = event => {
 };
 $('lock').onclick = () => task(async () => session(await api('profile', {action:'lock'})));
 $('fresh').onclick = $('newMobile').onclick = () => {
-    if ((sid || $('question').value) && !confirm('开启新对话？本次对话和未发送的文字会清空。')) return;
-    clearChat();
+    if (!switchThread('')) return;
     $('question').focus();
 };
 $('permissions').onchange = () => { clearChat(false); refreshStatus(); };
@@ -173,8 +171,10 @@ const promptGroups = [
 let group = 0;
 function refreshIdeas() {
     [...$('ideas').children].forEach((item,i) => {
-        item.children[1].textContent = promptGroups[group][i];
-        item.onclick = () => prefill(item.children[1].textContent);
+        const labels = [['睡眠改善','血压测量','日常运动'],['睡眠记录','就诊准备','饮食营养'],['咖啡与睡眠','运动强度','体重管理']];
+        const text = promptGroups[group][i];
+        item.children[1].replaceChildren(el('b',labels[group][i]),el('span',text));
+        item.onclick = () => prefill(text);
     });
 }
 refreshIdeas();
@@ -327,6 +327,7 @@ function show(result, question) {
     if (result.draft && unlocked) {
         out.append(button('核对并保存记忆', () => draft(result.draft.kind, result.draft.text)));
     }
+    responseTools(out,result,question);
     const bubble = mode.previousElementSibling;
     // 保留当前提问作为阅读起点。长问题优先展示回答开头。
     (bubble.offsetHeight < $('scroll').clientHeight / 3 ? bubble : mode).scrollIntoView({block:'start'});
@@ -343,14 +344,14 @@ $('composer').onsubmit = event => {
     if (!question || busy) return;
     task(async () => {
         $('welcome').hidden = true;
-        const pending = el('p', '正在查阅相关资料…', 'pending');
+        const pending = el('div', '正在查阅相关资料…', 'pending');
         const bubble = el('div', question, 'user');
         $('messages').append(bubble, pending);
         pending.scrollIntoView();
         $('question').value = '';
         resizeQuestion();
         try {
-            const result = await sendTurn(question,pending);
+            const result = await sendTurn(question,pending,event.submitter === $('localWeek'));
             sid = result.session_id;
             if (!result.draft && !['对象核对','紧急提示','先去除身份信息'].includes(result.mode)) {
                 bubble.dataset.include = 'true';
@@ -358,6 +359,7 @@ $('composer').onsubmit = event => {
             }
             pending.remove();
             show(result, question);
+            rememberThread(question, result);
             if (result.refresh) await loadNotes().catch(() => notice('已处理，请刷新查看最新记录'));
         } catch (error) {
             bubble.remove();

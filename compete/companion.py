@@ -28,6 +28,8 @@ READ = frozenset((*qa.KINDS, "records"))
 
 
 def provider():
+    if g.client.connection:
+        return g.client.connection.url + "#" + g.client.connection.name
     return current_app.config.get("MODEL_LOCATION", "")
 
 
@@ -536,9 +538,61 @@ def brief(history, topic, items, rows, scope):
     return r
 
 
+WEEKLY = re.compile(r"(?:健康周报|每周健康回顾|(?:总结|汇总|回顾|看看).{0,8}(?:本周|这周|最近一周|过去一周|近七天).{0,5}健康(?:数据|情况|变化))")
+
+
+def weekly_overview(rows, notes, scope):
+    """按授权在本机汇总不同指标，不把缺测当成零，不跨单位比较。"""
+    if not scope & {"records", "plan"}:
+        return local("健康周报", "当前未使用测量记录或计划。解锁后可选择「结合档案」或「仅本机」查看周报。")
+    report = local("健康周报", "", "仅在本机读取已授权的测量和计划")
+    lines = []
+    for code in sorted({row["code"] for row in rows}):
+        graph = routine.week_report(rows, code)
+        if not graph["series"]:
+            continue
+        report["charts"].append(graph)
+        for group in graph["series"]:
+            now, before, unit = group["recent"], group["previous"], group["unit"]
+            if not now["count"]:
+                lines.append(f"• {graph['name']}近七天没有记录，前七天记录了 {before['count']} 天。")
+                continue
+            msg = f"• {graph['name']}近七天均值 {now['average']:g} {unit}，记录了 {now['count']} 天"
+            if before["count"] and min(now["count"],before["count"]) >= 2:
+                delta = round(now["average"] - before["average"],2)
+                msg += f"，比前七天{'多' if delta>0 else '少'} {abs(delta):g} {unit}" if delta else "，与前七天持平"
+            else:
+                msg += "，记录不足以比较两周变化"
+            lines.append(msg+"。")
+    if lines:
+        graph = report["charts"][0]
+        lines.insert(0,f"{graph['dates'][7]} 至 {graph['dates'][-1]} · 先算日均值，缺失日期不参与平均。")
+        report["trace"].append(f"按日期和单位对照两周数据 · {len(report['charts'])} 个指标")
+    plans = [n for n in notes if n["kind"]=="plan"]
+    if plans:
+        lines.append("计划执行情况")
+        for plan in plans:
+            lines.append(f"• {plan['topic']} · {plan['summary']}。" + ("有一项到期回访。" if plan["pending"] else ""))
+        report["trace"].append(f"对照近期打卡与反馈 · {len(plans)} 项计划")
+    report["answer"] = "\n".join(lines) or "还没有可汇总的近期记录。可以直接告诉我今天睡了几小时，或从健康档案导入设备记录。"
+    return report
+
+
+class Cancelled(qa.Stale):
+    pass
+
+
+def cancel(rid):
+    with profiles._lock:
+        if rid not in g.client.progress:
+            return _error("任务已结束或正在保存",409)
+        g.client.progress[rid] = None
+    return jsonify(success=True)
+
+
 def progress(rid):
     with profiles._lock:
-        return jsonify(success=True, steps=list(g.client.progress.get(rid, ())))
+        return jsonify(success=True, steps=list(g.client.progress.get(rid) or ()))
 
 
 def chat(body):
@@ -563,6 +617,8 @@ def chat(body):
         with profiles._lock:
             client.progress[rid] = []
         return respond(body, q.strip(), sid, rid, frozenset(manual))
+    except Cancelled:
+        return _error("已停止，未保存本轮内容。",409)
     except qa.Stale:
         return _error("档案、会话或回访已更新，请刷新后核对", 409)
     except advisor.MeasurementError as e:
@@ -588,8 +644,12 @@ def respond(body, q, sid, rid, manual):
     if sid and (old is None or old["scope"] != scope):
         raise qa.Stale
 
+    committed = False
+
     def check():
         with profiles._lock:
+            if not committed and client.progress.get(rid) is None:
+                raise Cancelled
             if (
                 client.revision != revision
                 or profiles._clients.get(g.token) is not client
@@ -599,8 +659,8 @@ def respond(body, q, sid, rid, manual):
                 raise qa.Stale
 
     def emit(label):
-        check()
         with profiles._lock:
+            check()
             client.progress[rid].append(label)
 
     check()
@@ -683,6 +743,12 @@ def respond(body, q, sid, rid, manual):
             "先去除身份信息",
             "这条内容留在本次页面，未发给模型。去掉姓名、电话或编号后，保留问题和测量值即可。",
         )
+    elif (body.get("local_week") is True and client.account and not manual
+          and cfg["mode"] == "temporary" and q == "请生成我的健康周报"):
+        # 临时咨询中的一次性周报许可不写入会话权限，也不解析成模型上下文。
+        r = weekly_overview(get_records(), [x for x in get_items() if x["kind"]=="plan"], {"records","plan"})
+    elif WEEKLY.search(q) and not qa.MED.search(q) and not medical:
+        r = weekly_overview(records(), items() if "plan" in scope else [], scope)
     elif appointment:
         plans = [x for x in items() if x["kind"] == "plan" and x["topic"] == appointment["category"]]
         if plans:
@@ -906,6 +972,8 @@ def respond(body, q, sid, rid, manual):
                         else "没有新增记录，请检查是否已存在相同内容或同类计划。"
                     )
                 db.commit()
+                committed = True
+                client.progress.pop(rid, None)
                 if saved or action:
                     profiles.invalidate_consultations(client.account)
                     revision = client.revision
@@ -918,6 +986,7 @@ def respond(body, q, sid, rid, manual):
         if not sid and len(pool) >= 8:
             pool.pop(next(iter(pool)))
         session = sid or secrets.token_urlsafe(18)
+        client.progress.pop(rid,None)
         pool[session] = dict(
             history=history,
             scope=manual or (READ if not manual and cfg["mode"] != "temporary" else frozenset()),
@@ -925,4 +994,4 @@ def respond(body, q, sid, rid, manual):
             at=time.monotonic(),
             proposal=proposal,
         )
-        return jsonify(success=True, session_id=session, **r)
+        return jsonify(success=True, session_id=session, ephemeral=bool(no_store or third or private_turn or emergency or r["mode"]=="先去除身份信息"), **r)

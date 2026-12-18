@@ -43,6 +43,7 @@ class Client:
     revision: int = 0
     dialogs: dict = field(default_factory=dict)
     progress: dict = field(default_factory=dict)
+    connection: object = field(default=None, repr=False)
     turning: object = field(default_factory=threading.Lock)
 
 
@@ -235,7 +236,7 @@ def profile():
                 return _error("代号或口令不正确", 401)
     with _lock:
         _failures.pop(uid, None)
-        _rotate(Client(uid, key))
+        _rotate(Client(uid, key, connection=g.client.connection if not g.client.account else None))
     return jsonify(success=True, unlocked=True)
 
 

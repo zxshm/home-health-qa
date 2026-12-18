@@ -1,6 +1,6 @@
 """
 医疗AI助手后端服务
-基于DeepSeek-R1 实现智能预问诊、医学问答、病历解读、用药建议
+使用兼容工具调用的对话模型实现智能预问诊、医学问答、病历解读、用药建议
 支持RAG检索增强生成
 """
 import os
@@ -14,13 +14,15 @@ from model_stream import consume
 from answer_review import DRAFT_RULE, answer_parts, compare_statement, is_statement, review_answer, separate_questions
 from flask import Flask, request, jsonify, render_template, Response, stream_with_context
 import requests
+from flask import g, has_request_context
+import connections
 
 from health_agent import AgentError, run_agent
 from evidence import INSUFFICIENT, as_reference, constraints, detail_required, urgent_notice, verify_citations
 from personal import personal, page as personal_page
 from profiles import profiles, sessions, session_meta, medication_plans
 
-# 模型接口只从服务端环境读取。可选组件按需加载，避免首次启动就下载模型。
+# 默认模型从服务端环境读取，网页可单独配置当前会话。可选组件按需加载，避免首次启动就下载模型。
 API_KEY = os.getenv("LLM_API_KEY", "").strip()
 BASE_URL = os.getenv("LLM_BASE_URL", "").strip().rstrip("/")
 MODEL_ID = os.getenv("LLM_MODEL", "qwen4-max").strip()
@@ -48,7 +50,31 @@ app.config.update(MAX_CONTENT_LENGTH=10 * 1024 * 1024,
 app.register_blueprint(profiles)
 app.register_blueprint(personal)
 app.add_url_rule("/personal", "personal", personal_page)
-app.config["PERSONAL_MODEL"] = lambda: partial(agent_completion, require_tools=True) if BASE_URL and MODEL_ID else None
+
+def default_model():
+    return connections.Model(BASE_URL, MODEL_ID, API_KEY)
+
+
+def active_model():
+    if has_request_context() and getattr(g, "client", None) and g.client.connection:
+        return g.client.connection
+    return default_model()
+
+
+def model_post(*args, **kwargs):
+    if has_request_context() and getattr(g, "client", None) and g.client.connection:
+        with requests.Session() as http:
+            http.trust_env = False
+            return http.post(*args, **kwargs)
+    return requests.post(*args, **kwargs)
+
+
+@app.route("/api/connection", methods=["GET", "POST"])
+def connection():
+    return connections.manage(default_model())
+
+
+app.config["PERSONAL_MODEL"] = lambda: partial(agent_completion, require_tools=True) if active_model().url and active_model().name else None
 app.config["MODEL_LOCATION"] = BASE_URL
 app.config["PERSONAL_SEARCH"] = lambda: search_knowledge_base if RAG_ENABLED else None
 
@@ -135,42 +161,43 @@ def clean_think_tags(text):
 
 
 def service_error():
-    if not BASE_URL or not MODEL_ID:
+    if not active_model().url or not active_model().name:
         return "请先在服务端配置 LLM_BASE_URL 和 LLM_MODEL"
     return "请求处理失败，请检查服务配置和网络连接"
 
 
 def call_deepseek_api(messages, stream=False):
-    if not BASE_URL or not MODEL_ID:
+    model = active_model()
+    if not model.url or not model.name:
         raise RuntimeError("模型服务尚未配置")
     headers = {
         "Content-Type": "application/json"
     }
 
-    if API_KEY:
-        headers["Authorization"] = f"Bearer {API_KEY}"
+    if model.key:
+        headers["Authorization"] = f"Bearer {model.key}"
 
     data = {
-        "model": MODEL_ID,
+        "model": model.name,
         "messages": messages,
         "temperature": 0.1 if DRAFT_RULE in messages[0]["content"] else 0.7,
         "max_tokens": 2048,
         "stream": stream
     }
 
-    if MODEL_ID.lower().startswith("qwen"):
+    if model.name.lower().startswith("qwen"):
         data["enable_thinking"] = False
     if stream:
-        return requests.post(
-            f"{BASE_URL}/chat/completions",
+        return model_post(
+            f"{model.url}/chat/completions",
             headers=headers,
             json=data,
             timeout=120, allow_redirects=False,
             stream=True
         )
     else:
-        response = requests.post(
-            f"{BASE_URL}/chat/completions",
+        response = model_post(
+            f"{model.url}/chat/completions",
             headers=headers,
             json=data,
             timeout=120, allow_redirects=False
@@ -257,6 +284,7 @@ def record_page():
 
 @app.route('/api/health', methods=['GET'])
 def health_check():
+    model = active_model()
     rag_status = {}
     ocr_status = {}
     if RAG_ENABLED:
@@ -270,8 +298,8 @@ def health_check():
     return jsonify({
         "success": True,
         "status": "healthy",
-        "model": MODEL_ID,
-        "model_configured": bool(BASE_URL and MODEL_ID),
+        "model": model.name,
+        "model_configured": bool(model.url and model.name),
         "agent_mode": "agent",
         "rag_enabled": RAG_ENABLED,
         "evidence_review": "auto" if RAG_ENABLED and REVIEW_ENABLED else "off",
@@ -287,14 +315,15 @@ def sse(payload):
 
 
 def agent_completion(messages, tools, timeout, stream=False, require_tools=False):
-    headers = {"Authorization": f"Bearer {API_KEY}"} if API_KEY else {}
-    payload = {"model": MODEL_ID, "messages": messages, "stream": stream, "temperature": 0.2,
+    model = active_model()
+    headers = {"Authorization": f"Bearer {model.key}"} if model.key else {}
+    payload = {"model": model.name, "messages": messages, "stream": stream, "temperature": 0.2,
                "max_tokens": 2048}
     if tools:
         payload.update(tools=tools, tool_choice="required" if require_tools else "auto")
-    if MODEL_ID.lower().startswith("qwen"):
+    if model.name.lower().startswith("qwen"):
         payload["enable_thinking"] = False
-    response = requests.post(f"{BASE_URL}/chat/completions", headers=headers, json=payload,
+    response = model_post(f"{model.url}/chat/completions", headers=headers, json=payload,
                              timeout=timeout, allow_redirects=False, stream=stream)
     if response.status_code in (400, 422):
         response.close()
@@ -309,13 +338,14 @@ def agent_completion(messages, tools, timeout, stream=False, require_tools=False
 
 
 def review_completion(messages, timeout):
-    if not BASE_URL or not MODEL_ID:
+    model = active_model()
+    if not model.url or not model.name:
         raise ValueError("尚未配置模型服务")
-    payload = dict(model=MODEL_ID, messages=messages, temperature=0, stream=False, max_tokens=512)
-    if MODEL_ID.lower().startswith("qwen"):
+    payload = dict(model=model.name, messages=messages, temperature=0, stream=False, max_tokens=512)
+    if model.name.lower().startswith("qwen"):
         payload.update(enable_thinking=False, response_format={"type": "json_object"})
-    headers = {"Authorization": f"Bearer {API_KEY}"} if API_KEY else {}
-    with requests.post(f"{BASE_URL}/chat/completions", headers=headers, json=payload,
+    headers = {"Authorization": f"Bearer {model.key}"} if model.key else {}
+    with model_post(f"{model.url}/chat/completions", headers=headers, json=payload,
                        timeout=timeout, allow_redirects=False) as response:
         if response.status_code != 200:
             raise ValueError("复核请求失败")
@@ -343,7 +373,7 @@ def agent_chat(data, stream=False):
                and (constraints(message) or (REVIEW_ENABLED and detail_required(message))))
     if not fixed and checked and not search_knowledge_base(message, top_k=3):
         fixed = INSUFFICIENT
-    if not fixed and (not BASE_URL or not MODEL_ID):
+    if not fixed and (not active_model().url or not active_model().name):
         return jsonify(success=False, error=service_error()), 503
 
     def events():

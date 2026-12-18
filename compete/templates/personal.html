@@ -6,12 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <meta name="referrer" content="same-origin">
   <meta name="health-view" content="{{ g.client.view }}">
-  <title>私人健康咨询 · 居家健康</title>
+  <title>知安 · 健康对话</title>
   <link rel="icon" href="/static/mark.svg">
   <link rel="stylesheet" href="/static/personal.css">
   <script src="/static/session.js"></script>
   <script src="/static/personal.js" defer></script>
   <script src="/static/companion.js" defer></script>
+  <script src="/static/workspace.js" defer></script>
   <script src="/static/routine.js" defer></script>
 </head>
 <body>
@@ -20,15 +21,18 @@
   <div class="row">{{ brand() }}<button class="bare mobile" id="hideRail" aria-label="关闭导航">{{ icon('close') }}</button></div>
   <button id="fresh">{{ icon('plus') }}新对话</button>
   <nav>
-    <button id="chatHome" aria-current="page">{{ icon('chat') }}健康咨询</button>
+    <button id="chatHome" aria-current="page">{{ icon('chat') }}健康对话</button>
+    <button id="weeklyNav">{{ icon('chart') }}健康周报</button>
     <a href="/records" target="_blank" rel="noopener">{{ icon('folder') }}健康档案{{ icon('diag') }}</a>
-    <button id="plansNav">{{ icon('calendar') }}计划与随访<span id="badge" hidden></span></button>
-    <button id="memoryNav">{{ icon('book') }}健康记忆</button>
-    <h2>常用工具</h2>
+    <button id="plansNav">{{ icon('calendar') }}计划与回访<span id="badge" hidden></span></button>
+    <button id="memoryNav">{{ icon('book') }}我的记忆</button>
+    <h2>工具</h2>
     <a href="/tools?mode=report" target="_blank" rel="noopener">{{ icon('file') }}报告解读{{ icon('diag') }}</a>
     <button data-seed="我想核对用药前的注意事项。药品名称是">{{ icon('pill') }}用药核对</button>
     <button id="more">{{ icon('grid') }}全部工具{{ icon('right') }}</button>
+    <section id="recents" hidden><h2>最近对话<small>仅本页</small></h2><div id="recentList"></div></section>
   </nav>
+  <button id="modelSettings">{{ icon('sliders') }}模型与 API</button>
   <div class="bottom">
     <button id="space"><span class="avatar">{{ icon('user') }}</span><span><b id="profileName">访客模式</b><small id="profileHint">解锁或新建档案</small></span>{{ icon('right') }}</button>
     <button class="bare" id="lock" hidden title="锁定档案" aria-label="锁定档案">{{ icon('lock') }}</button>
@@ -37,7 +41,7 @@
 <button id="veil" aria-label="收起导航" hidden tabindex="-1"></button>
 <main>
   <header>
-    <div><button class="bare" id="toggle" aria-label="切换导航" aria-controls="rail">{{ icon('panel') }}</button><span class="barTitle">私人健康助手</span><small id="modelName" hidden></small></div>
+    <div><button class="bare" id="toggle" aria-label="切换导航" aria-controls="rail">{{ icon('panel') }}</button><button id="modelMenu" title="配置模型与 API">{{ icon('layers') }}<span id="modelName">模型设置</span>{{ icon('down') }}</button></div>
     <div>
       <button id="review" class="quiet" hidden>{{ icon('file') }}就诊小结</button>
       <button id="privacy" class="quiet">{{ icon('shield') }}<span>隐私说明</span></button>
@@ -50,26 +54,27 @@
   </div>
   <section class="chat" aria-label="健康咨询">
     <div id="welcome">
-      <img class="scenery" src="/static/lakeside.svg" alt="">
+      <img class="scenery" src="/static/valley.svg" alt="">
       <div class="greeting"><div class="date">{{ icon('sun') }}<span id="date"></span></div>
         <h1>今天感觉怎么样？</h1>
-        <p>聊聊身体的变化，或一起定个小计划。</p>
+        <p>从睡眠、饮食，或最近的一点变化聊起。</p>
       </div>
     </div>
     <div id="scroll"><div id="messages" role="log" aria-label="咨询内容"></div></div>
     <form id="composer">
       <div class="box">
-        <textarea maxlength="800" id="question" rows="2" required aria-label="咨询问题" placeholder="说说你的情况，或问一个健康问题…"></textarea>
+        <textarea maxlength="800" id="question" rows="2" required aria-label="咨询问题" placeholder="说说你的情况，或问我一个健康问题…"></textarea>
         <div class="controls">
           <button type="button" id="attach" class="quiet">{{ icon('clip') }}添加资料</button>
-          <button type="button" id="scope" class="quiet">{{ icon('folder') }}<span id="scopeText">未使用档案</span>{{ icon('down') }}</button>
+          <button type="button" id="scope" class="quiet">{{ icon('shield') }}<span id="scopeText">未使用档案</span>{{ icon('down') }}</button>
           <button id="send" class="primary" aria-label="发送" title="发送（Enter）">{{ icon('up') }}</button>
         </div>
       </div>
       <small class="dataNote">{{ '提问和授权内容可能发送至模型服务，发送前请去除身份信息。' if online else '当前使用本地资料，仅提供检索、记录核对和固定提示。' }}</small>
+      <button id="localWeek" type="submit" hidden>仅本次在本机汇总</button>
     </form>
     <section id="suggestions" aria-label="提问示例">
-      <div class="row"><h2>可以这样问</h2><button class="quiet" id="shuffle">{{ icon('cycle') }}换一组</button></div>
+      <div class="row"><h2>试试这样问</h2><button class="quiet" id="shuffle">{{ icon('cycle') }}换一组</button></div>
       <div id="ideas">
         {% for i in ['moon','heart','leaf'] %}
         <button><span>{{ icon(i) }}</span><span></span>{{ icon('diag') }}</button>
@@ -77,8 +82,28 @@
       </div>
     </section>
   </section>
-  <footer>仅供健康科普，不能替代医生诊疗。紧急情况请立即联系急救。</footer>
+  <footer>内容仅供参考，不能替代医生诊疗。紧急情况请立即联系急救。</footer>
 </main>
+<dialog id="connection" aria-labelledby="connectionTitle">
+  <div class="row"><h2 id="connectionTitle">模型与 API</h2><button data-close class="bare" aria-label="关闭模型设置">{{ icon('close') }}</button></div>
+  <p id="connected">正在读取当前连接…</p>
+  <div class="switcher"><button id="builtIn">默认服务</button><button id="external">自定义 API</button></div>
+  <form id="linkModel" autocomplete="off">
+    <section id="builtInPanel"><h3 id="defaultName"></h3><p>使用服务端配置的模型。可以发送一次无健康资料的请求，检查模型能否调用工具。</p></section>
+    <section id="externalPanel" hidden>
+      <p>使用兼容 OpenAI Chat Completions 的服务。</p>
+      <div class="presets"><small>本机地址</small><button type="button" data-port="11434">Ollama</button><button type="button" data-port="1234">LM Studio</button></div>
+      <label>接口地址<input type="url" id="endpoint" maxlength="512" spellcheck="false" placeholder="https://api.example.com/v1"></label>
+      <small>公网地址需使用 HTTPS。请勿在地址中填写密钥。</small>
+      <label>模型 ID<input id="modelId" maxlength="150" spellcheck="false" placeholder="服务商提供的模型名称"></label>
+      <label>API Key<input type="password" id="modelKey" maxlength="4096" autocomplete="new-password" placeholder="无密钥的本地模型可留空"></label>
+      <small>密钥仅在服务端会话内存中使用。锁定档案、会话过期或重启后需重填。</small>
+    </section>
+    <div id="probeResult" role="status"></div>
+    <p id="transfer">测试只发送工具检查请求，可能计费。切换会清空本页对话。切换后请核对资料授权，只有启用联网咨询时才发送提问和授权资料。</p>
+    <div class="row"><button type="button" id="tryModel">测试连接</button><button class="primary" id="useModel">验证并启用</button></div>
+  </form>
+</dialog>
 <dialog id="side">
   <div class="row"><h2 id="sideTitle">个人档案</h2><button id="closeSide" class="bare" aria-label="关闭个人档案">{{ icon('close') }}</button></div>
   <p id="access">正在连接档案…</p>
@@ -92,14 +117,14 @@
     <label>使用方式
       <select id="consultMode">
         <option value="temporary">临时咨询 · 默认不查档案</option>
-        <option value="private">私人助手 · 按需查档案并使用模型</option>
+        <option value="private">结合档案 · 按需查阅记录后回答</option>
         <option value="local">仅本机 · 按需查档案，不调用外部模型</option>
       </select>
     </label>
     <p id="explain"></p>
     <div id="autoSettings" hidden>
       <label><input type="checkbox" id="learn">记住习惯、目标和偏好，保留咨询主题 30 天</label>
-      <small>私人助手可用模型筛选自述原句。可撤销，病史、过敏和用药先单独核对。</small>
+      <small>可用模型筛选自述原句。可撤销，病史、过敏和用药先单独核对。</small>
       <label><input type="checkbox" id="follow">采纳计划后自动安排回访，按反馈调整间隔</label>
       <small>解锁后在对话中提醒。关闭此项不取消已排的单次回访。</small>
       <div id="desktopBox" hidden>
@@ -141,7 +166,7 @@
 <dialog id="policy">
   <div class="row"><h2>隐私与数据</h2><button data-close class="bare" aria-label="关闭隐私说明">{{ icon('close') }}</button></div>
   <p>可以直接咨询，无需创建档案。临时咨询默认不查档案、不写入。可在个人档案切换使用方式。</p>
-  <p>确认保存的资料在当前服务端加密存储。私人助手和仅本机模式会按需查阅资料。自动记忆、回访可分别关闭。更换模式会重置对话。使用共用设备时请及时锁定。</p>
+  <p>确认保存的资料在当前服务端加密存储。「结合档案」和「仅本机」模式会按需查阅资料。自动记忆、回访可分别关闭。更换模式会重置对话。使用共用设备时请及时锁定。</p>
   <p>{{ '本次提问、相关追问、筛选出的授权资料和科普片段可能发送至已配置的模型服务。删除本地资料无法撤回已发送的内容。' if online else '私人咨询当前使用本地资料，未配置对话模型。' }}</p>
   <p>请仅用虚构资料试用。遇到急症请立即联系当地急救服务。</p>
 </dialog>

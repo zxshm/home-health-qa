@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>专项工具 · 居家健康</title>
+    <title>专项工具 · 知安</title>
     <link rel="icon" href="/static/mark.svg">
     <meta name="referrer" content="same-origin">
     <meta name="health-view" content="{{ g.client.view }}">
@@ -17,27 +17,27 @@
         }
 
         :root {
-            --primary: #226653;
-            --primary-light: #528c7c;
-            --primary-dark: #164c3e;
+            --primary: #325fe4;
+            --primary-light: #678df5;
+            --primary-dark: #214ed2;
             --success: #10b981;
             --warning: #f59e0b;
             --danger: #ef4444;
-            --gray-50: #fdfcf8;
-            --gray-100: #eef3ec;
-            --gray-200: #dfe7de;
+            --gray-50: #f7f9fd;
+            --gray-100: #eff4fd;
+            --gray-200: #e2e8f3;
             --gray-300: #d1d5db;
             --gray-400: #9ca3af;
             --gray-500: #6b7280;
             --gray-600: #4b5563;
-            --gray-700: #314b3d;
-            --gray-800: #233d35;
+            --gray-700: #334563;
+            --gray-800: #18263d;
             --gray-900: #111827;
         }
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            background: #fdfcf8;
+            background: #f7f9fd;
             min-height: 100vh;
             padding: 20px;
             line-height: 1.6;
@@ -55,7 +55,7 @@
             background: white;
             border-radius: 20px;
             padding: 20px;
-            box-shadow: 0 3px 22px #193f2d08;
+            box-shadow: 0 3px 22px #263e7408;
             border: 1px solid var(--gray-200);
             height: fit-content;
             position: sticky;
@@ -91,7 +91,7 @@
             color: var(--gray-600);
         }
 
-        .records-link { text-decoration:none; background:#edf4ee; color:#226653; }
+        .records-link { text-decoration:none; background:#edf3ff; color:#325fe4; }
         .agent-refs details { margin-top:6px; font-size:13px; color:#526079; cursor:pointer; }
         .agent-refs details p { color:#334155; line-height:1.65; }
         .evidence-note { margin-top:10px; padding:8px; background:#fff7ed; color:#854d0e; font-size:13px; border-radius:8px; }
@@ -113,7 +113,7 @@
         .main-area {
             background: white;
             border-radius: 20px;
-            box-shadow: 0 3px 22px #193f2d08;
+            box-shadow: 0 3px 22px #263e7408;
             border: 1px solid var(--gray-200);
             display: flex;
             flex-direction: column;
@@ -232,11 +232,11 @@
         }
 
         .lookup-button { width: 100%; padding: 12px; margin-top: 10px; border-radius: 12px;
-            border: 1px solid #c2ddcc; color: #226653; background: #edf4ee; cursor: pointer; }
+            border: 1px solid #c6d7fc; color: #325fe4; background: #edf3ff; cursor: pointer; }
         #lookup-results:not(:empty) { margin-top: 14px; font-size: .92rem; color: #475569; }
         #lookup-results article { padding: 16px; margin: 10px 0; background: white; border-radius: 12px;
             line-height: 1.6; border: 1px solid #e2e8f0; overflow-wrap: anywhere; }
-        #lookup-results a { color: #226653; }
+        #lookup-results a { color: #325fe4; }
         #lookup-results p { margin: 6px 0; }
         .agent-step {
             margin: 0 0 8px 52px; padding: 7px 12px; width: fit-content;
@@ -245,7 +245,7 @@
         .agent-refs { margin-top: 14px; padding-top: 10px; border-top: 1px solid #e2e8f0;
             color: #475569; font-size: .83rem; }
         .agent-refs a, .agent-refs span { display: block; margin-top: 5px; overflow-wrap: anywhere; }
-        .agent-refs a { color: #226653; text-underline-offset: 3px; }
+        .agent-refs a { color: #325fe4; text-underline-offset: 3px; }
         .agent-step.failed { background: #fff4df; color: #87480d; }
         .agent-draft { display: block; margin-top: 12px; color: var(--primary); }
         .menu-item[data-mode="agent"] { flex-basis: 100%; }
@@ -706,13 +706,13 @@
         ::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: 3px; }
         #pickTool{display:none}
         .brand,.menu-item {display:flex; align-items:center; text-decoration:none}
-        .brand{gap:9px;color:#1d4e3d;font:700 21px "STZhongsong","Songti SC",SimSun,serif;letter-spacing:.04em}
+        .brand{gap:9px;color:#172b4e;font:700 21px "Microsoft YaHei","PingFang SC",sans-serif;letter-spacing:.04em}
         .ico{width:18px;height:18px;flex-shrink:0}
         .menu-item{border:0;background:none;font-family:inherit;width:100%;padding:11px 8px;gap:9px}
-        .menu-item.active{background:#dce9df;color:var(--primary);box-shadow:none}
-        .sidebar{background:#f0f3eb;max-height:calc(100dvh - 40px);overflow:auto}
+        .menu-item.active{background:#e4edff;color:var(--primary);box-shadow:none}
+        .sidebar{background:#f4f7fc;max-height:calc(100dvh - 40px);overflow:auto}
         .init-panel{padding:clamp(18px,5vw,48px) max(20px,calc((100% - 640px)/2))}
-        .init-panel h3{text-align:left;font:700 28px "STZhongsong","Songti SC",SimSun,serif}
+        .init-panel h3{text-align:left;font:700 28px "Microsoft YaHei","PingFang SC",sans-serif}
         .init-panel .subtitle{text-align:left}
         textarea,input,button,select{font-family:inherit}
         .container{grid-template-columns:230px minmax(0,1fr)}
@@ -722,7 +722,7 @@
             .container{grid-template-columns:minmax(0,1fr)}
             .sidebar{flex-wrap:nowrap;gap:3px;padding:6px;align-items:center}
             .sidebar button[data-mode]{display:none}
-            #pickTool{display:block;order:1;flex:1;min-width:0;background:white;border:1px solid #dce9df;color:var(--primary);border-radius:8px;padding:9px 5px}
+            #pickTool{display:block;order:1;flex:1;min-width:0;background:white;border:1px solid #e4edff;color:var(--primary);border-radius:8px;padding:9px 5px}
             .sidebar a[href="/records"]{display:none}
             .sidebar-header{display:none}
             .menu-item,.menu-item[data-mode="agent"]{flex:0 0 auto;width:auto;white-space:nowrap}
@@ -794,7 +794,7 @@
                     <h3 style="margin-bottom:15px;color:#333;">确认操作</h3>
                     <p id="confirm-message" style="margin-bottom:25px;color:#666;">确定要执行此操作吗？</p>
                     <div style="display:flex;gap:15px;justify-content:center;">
-                        <button id="confirm-cancel" style="padding:10px 25px;border:2px solid #dfe7de;background:white;border-radius:8px;cursor:pointer;font-size:1rem;">取消</button>
+                        <button id="confirm-cancel" style="padding:10px 25px;border:2px solid #e2e8f3;background:white;border-radius:8px;cursor:pointer;font-size:1rem;">取消</button>
                         <button id="confirm-ok" style="padding:10px 25px;border:none;background:#ef4444;color:white;border-radius:8px;cursor:pointer;font-size:1rem;">确定</button>
                     </div>
                 </div>
