@@ -120,7 +120,7 @@ def extract(text):
     return notes[:3], clinical[0] if clinical else None
 
 
-def proposal(question, topic, answer, items):
+def proposal(question, topic, answer, items, selected=None):
     if (
         re.search("如果|假如|假设|例如|比如|模拟|示例|假装|转述|听说", question)
         or NO_PLAN.search(question)
@@ -130,12 +130,12 @@ def proposal(question, topic, answer, items):
         or advisor.GENERAL.search(question)
         or answer["mode"] in ("用药核对", "资料不足", "紧急提示", "对象核对", "睡眠呼吸核对", "就诊小结")
         or qa.progress_only(question)
-        or advisor.WEEK.search(question)
+        or not selected and advisor.WEEK.search(question)
         and not PLAN.search(question)
     ):
         return None
-    label = label_for(topic)
-    if not PLAN.search(question) and not (
+    label = selected or label_for(topic)
+    if not selected and not PLAN.search(question) and not (
         label != "日常"
         and re.search("上课|总是|最近|这几天|一直|经常|反复|好几天|困扰|考试周|复习到", question)
     ):

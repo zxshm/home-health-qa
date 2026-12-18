@@ -84,6 +84,13 @@ def check_person(message):
         raise MeasurementError("请只提供同一个人的测量数据，并标明每次的指标和单位。")
 
 
+def calculate_bmi(height_cm, weight_kg):
+    """调用方已确认同一个人的输入来源和单位，这里统一检查范围和计算精度。"""
+    if not (30 <= height_cm <= 300 and 0.1 <= weight_kg <= 800):
+        raise ValueError("请核对身高和体重")
+    return round(weight_kg / (height_cm / 100) ** 2, 1)
+
+
 def verify_bmi(message, args):
     check_person(message)
     values = readings(message)

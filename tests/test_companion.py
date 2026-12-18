@@ -17,6 +17,11 @@ with patch.dict(os.environ, ENABLE_RAG="public", ENABLE_OCR="0", LLM_BASE_URL=""
     import companion
 
 
+def skill(name, **fields):
+    return dict(tool_calls=[dict(type="function", id=secrets.token_hex(4),
+                                function=dict(name=name, arguments=json.dumps(fields)))])
+
+
 class AssistantTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -201,6 +206,162 @@ class AssistantTests(unittest.TestCase):
         self.assertTrue(r["references"])
         self.assertIn("BMI", self.ask("我身高 170 cm 体重 65 kg，算一下 BMI")["answer"])
 
+    def test_current_values_across_turns(self):
+        self.setmode("private")
+        self.model.side_effect = [
+            skill("observe"), skill("finish_research"),
+            skill("recall", code="HEIGHT", unit="standard"), skill("finish_research"),
+            skill("calculate_bmi"), skill("finish_research"),
+            skill("recall", code="WEIGHT", unit="standard"), skill("finish_research"),
+            skill("recall", code="HEIGHT", unit="standard"), skill("finish_research"),
+            skill("observe"), skill("finish_research"),
+            skill("calculate_bmi"), skill("finish_research"),
+        ]
+        with patch.object(companion, "get_records", side_effect=AssertionError):
+            first = self.ask("我身高175 体重70kg")
+            self.assertIn("175", first["answer"])
+            self.assertNotIn("运动", first["answer"])
+            self.assertIn("175", self.ask("我身高多少")["answer"])
+            result = self.ask("我bmi多少？")
+            self.assertIn("22.9", result["answer"])
+            self.assertIn("本次对话", str(result["trace"]))
+            self.assertIn("计算 BMI", str(result["trace"]))
+            self.assertIn("70", self.ask("那我多重呢？")["answer"])
+            self.assertIn("175", self.ask("还记得我多高吗")["answer"])
+            self.ask("体重改成了72公斤")
+            self.assertIn("23.5", self.ask("算下我的体质指数")["answer"])
+        self.assertEqual(self.model.call_count, 14)
+        self.assertFalse(self.notes())
+        self.assertFalse(self.c.get("/api/records").json["records"])
+
+    def test_semantic_selection_and_tool_feedback(self):
+        self.setmode("private")
+        chain = []
+        def choose(messages, specs, timeout):
+            if not specs:
+                return {"content": "BMI 只能用于初筛。"}
+            choice = ["observe", "calculate_bmi", "search_knowledge", "finish_research"][len(chain)]
+            chain.append((choice, messages[-1]["content"]))
+            return skill(choice)
+        self.model.side_effect = choose
+        r = self.ask("我高1米80，秤上读到144斤，体质指数算出来多少，能说明什么？")
+        self.assertEqual(len(chain), 4)
+        self.assertIn("72", chain[1][1])
+        self.assertIn("22.2", chain[2][1])
+        self.assertIn("BMI", chain[3][1])
+        self.assertIn("22.2", r["answer"])
+        self.assertTrue(r["references"])
+        self.assertNotIn("本机处理", str(r["trace"]))
+
+    def test_model_chosen_read_and_correction(self):
+        self.setmode("private")
+        self.model.side_effect = [
+            skill("observe"), skill("finish_research"),
+            skill("observe"), skill("calculate_bmi"), skill("finish_research"),
+            skill("interpret_bmi"), skill("finish_research"),
+            skill("recall", code="WEIGHT", unit="jin"), skill("finish_research"),
+        ]
+        self.ask("身高1米75，体重70公斤")
+        self.assertIn("23.5", self.ask("秤不准，是144斤，麻烦重算")["answer"])
+        self.assertIn("20 岁", self.ask("落在哪一档")["answer"])
+        self.assertIn("144 斤", self.ask("称上的数换成市斤呢")["answer"])
+
+    def test_tool_boundary_and_clarification(self):
+        self.setmode("temporary")
+        self.model.side_effect = [skill("clarify", question="从什么时候开始的？"),
+                                  skill("read_measurements", code="WEIGHT")]
+        self.assertEqual(self.ask("有点不舒服")["mode"], "需要补充")
+        with patch.object(companion, "get_records", side_effect=AssertionError):
+            result = self.ask("刚刚")
+            self.assertIn("本机处理", str(result["trace"]))
+        messages, specs, _ = self.model.call_args.args
+        self.assertIn("从什么时候开始的", messages[1]["content"])
+        self.assertNotIn("read_measurements", [s["function"]["name"] for s in specs])
+
+    def test_past_request_is_not_replayed_as_new(self):
+        self.setmode("private")
+        self.model.side_effect = [
+            skill("search_knowledge"), skill("finish_research"), dict(content="晚上少喝咖啡。"),
+            skill("weekly_summary"), skill("observe"), skill("finish_research"),
+        ]
+        self.ask("咖啡会影响睡眠吗？")
+        self.assertEqual(self.ask("这周过得怎么样")["mode"], "健康周报")
+        result = self.ask("今天称了一下，74公斤")
+        self.assertIn("74", result["answer"])
+        self.assertNotIn("proposal", result)
+        messages = self.model.call_args.args[0]
+        self.assertNotIn("咖啡", str(messages))
+        self.assertIn("今天称了一下", str(messages))
+
+    def test_history_retrieved_only_when_selected(self):
+        self.setmode("private", learn=False)
+        self.model.side_effect = [
+            skill("clarify", question="大概多久了？"),
+            skill("recall_dialog", turn="1"), skill("finish_research"), dict(content="你说的是白天犯困。")
+        ]
+        self.ask("白天总是犯困")
+        r = self.ask("我之前说的是什么来着？")
+        self.assertIn("白天总是犯困", str(r["facts"]))
+        self.assertIn("核对本次对话原文", str(r["trace"]))
+
+    def test_unverified_model_numbers_cannot_write(self):
+        self.setmode("private", learn=False)
+        self.model.side_effect = [skill("observe", value=99), skill("calculate_bmi"), skill("finish_research")]
+        self.ask("天气不错")
+        answer = self.ask("体质指数还有数据吗")["answer"]
+        self.assertIn("身高", answer)
+        self.assertNotIn("99", answer)
+        self.assertFalse(self.c.get("/api/records").json["records"])
+
+    def test_plan_tool_result_precedes_save(self):
+        self.setmode("private", learn=False)
+        self.model.side_effect = [skill("draft_plan", topic="睡眠"), skill("finish_research"),
+                                  dict(content="先记录作息。")]
+        response = self.ask("作息能帮我安排下吗")
+        self.assertEqual(response["proposal"]["topic"], "睡眠")
+        self.assertIn("待确认行动", self.model.call_args_list[1].args[0][-1]["content"])
+        self.assertFalse(self.notes())
+        self.ask("好")
+        self.assertEqual(self.notes()[0]["kind"], "plan")
+
+    def test_partial_bmi_and_isolation(self):
+        self.setmode("temporary")
+        with patch.object(companion, "get_records", side_effect=AssertionError):
+            self.ask("我的身高是1.8米")
+            need = self.ask("BMI呢？")["answer"]
+            self.assertIn("体重", need)
+            self.assertNotIn("两次", need)
+            self.assertIn("22.2", self.ask("72kg")["answer"])
+            self.sid = ""
+            self.assertNotIn("180", self.ask("我身高多少")["answer"])
+            self.ask("身高180厘米，体重72公斤，不要记录")
+            self.assertNotIn("22.2", self.ask("我的BMI是多少")["answer"])
+
+    def test_current_vs_change(self):
+        self.record("HEIGHT", "180", "cm")
+        self.record("WEIGHT", "78", "kg", days=4)
+        self.record("WEIGHT", "75", "kg")
+        self.assertIn("75", self.ask("我的体重是多少？")["answer"])
+        self.ask("我现在体重72千克")
+        self.assertIn("22.2", self.ask("帮我计算BMI")["answer"])
+        self.assertIn("下降 3 kg", self.ask("最近两次体重变化了多少")["answer"])
+        self.assertIn("72", self.ask("我体重多少")["answer"])
+        self.record("HEART_RATE", "68", "bpm")
+        self.assertIn("68", self.ask("我的心率多少")["answer"])
+
+    def test_no_invented_measurements(self):
+        for msg in ("我朋友身高180cm，体重72kg", "假如身高180厘米体重72公斤",
+                    "腰围180cm，体重72kg", "身高180厘米，目标体重72kg",
+                    "身高180厘米，体重72kg或75kg", "身高180厘米，体重72"):
+            self.sid = ""
+            self.ask(msg)
+            answer = self.ask("我BMI多少？")["answer"]
+            self.assertNotIn("22.2", answer)
+            self.assertNotIn("两次", answer)
+        self.ask("身高180厘米，体重72kg")
+        self.assertEqual(self.ask("突然剧烈头痛，我BMI是多少")["mode"], "紧急提示")
+        self.assertNotIn("22.2", self.ask("我BMI多少？")["answer"])
+
     def test_mixed_units_and_duplicate_dates(self):
         self.record("HBA1C", "6", "%")
         self.record("HBA1C", "42", "mmol/mol", days=2)
@@ -291,14 +452,14 @@ class AssistantTests(unittest.TestCase):
     def test_revise_unfounded_clock_time(self):
         self.setmode("private")
         self.model.side_effect = [
-            {"content": ""},
+            skill("search_knowledge"), skill("finish_research"),
             {"content": "建议提前到下午3点前喝咖啡。"},
             {"content": "避免在睡前喝咖啡。"},
         ]
         result = self.ask("晚上喝咖啡会影响睡眠吗？")
         self.assertNotIn("3点", result["answer"])
         self.assertIn("重新组织回答", str(result["trace"]))
-        self.assertEqual(self.model.call_count, 3)
+        self.assertEqual(self.model.call_count, 4)
 
     def test_incomplete_week(self):
         chart = {"series": [{"recent": {"count": 1}}]}
@@ -342,6 +503,7 @@ class AssistantTests(unittest.TestCase):
     def test_semantic_memory_grounded_across_chats(self):
         self.setmode("private")
         self.model.side_effect = [
+            skill("clarify", question="你想怎么安排活动？"),
             {
                 "content": json.dumps(
                     {
@@ -354,6 +516,7 @@ class AssistantTests(unittest.TestCase):
                     }
                 )
             },
+            skill("clarify", question="下班后通常有空吗？"),
             {"content": json.dumps({"notes": [{"part": 0, "slot": "availability"}]})},
         ]
         self.ask("我平日通勤靠地铁，工作日只有午休能离开工位，室内比户外更适合我。")
@@ -364,7 +527,7 @@ class AssistantTests(unittest.TestCase):
         answer = self.ask("给我一个运动计划")
         self.assertIn("离开工位", str(answer["facts"]))
         self.assertNotIn("只有午休", str(answer["facts"]))
-        self.assertEqual(self.model.call_count, 2)
+        self.assertEqual(self.model.call_count, 4)
 
     def test_no_inferred_sensitive_or_void_memory(self):
         self.setmode("private")

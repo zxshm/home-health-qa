@@ -11,7 +11,7 @@ from evidence import (INSUFFICIENT, as_reference, clinical_topics, constraints, 
 from medical_terms import CATALOG, normalize
 from model_stream import consume
 from answer_review import DRAFT_RULE, review_answer
-from measurements import VALUE, MeasurementError, verify_bmi, verify_pair
+from measurements import calculate_bmi, VALUE, MeasurementError, verify_bmi, verify_pair
 
 MAX_ROUNDS = 3
 MAX_CALLS = 6
@@ -76,10 +76,7 @@ def parse_args(raw, spec):
 def execute(name, args, message, search, references):
     if name == "calculate_bmi":
         verify_bmi(message, args)
-        height, weight = args["height_cm"], args["weight_kg"]
-        if not (30 <= height <= 300 and 0.1 <= weight <= 800):
-            raise ValueError
-        bmi = round(weight / (height / 100) ** 2, 1)
+        bmi = calculate_bmi(args["height_cm"], args["weight_kg"])
         return {"bmi": bmi}, f"BMI {bmi:.1f}"
     if name == "compare_measurements":
         code, unit = verify_pair(message, args)

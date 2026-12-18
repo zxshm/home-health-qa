@@ -10,6 +10,8 @@ from urllib.parse import urlsplit
 from flask import current_app, g, jsonify
 
 import advisor
+import dialog_values
+from consult_skills import Agent
 import desktop_reminders
 import drug_labels
 import care
@@ -679,6 +681,7 @@ def respond(body, q, sid, rid, manual):
     no_store = care.NO_STORE.search(q)
     if third or private_turn or emergency:
         history, pending, scope, automatic = [], None, frozenset(), False
+    metrics = state.get("metrics", {}) if fresh and not (third or private_turn or emergency) else {}
     write = automatic and not no_store
     topic = advisor.subject(q, history)
     adjusting = bool(
@@ -706,6 +709,17 @@ def respond(body, q, sid, rid, manual):
             rows = get_records() if "records" in scope else []
         return rows
 
+    def memory_summary():
+        allowed = {"goal", "habit", "preference", "basic"} & scope
+        facts = qa.recall(items(), allowed, "")
+        r = local(
+            "记忆回顾", "\n".join(facts) or "没有可用的相关记录。", "仅在本机核对背景、习惯、目标和偏好"
+        )
+        r["facts"] = facts
+        return r
+
+    model = None if cfg["mode"] == "local" or private_turn else current_app.config["PERSONAL_MODEL"]()
+    next_metrics = {"values": metrics.get("values", {})}
     changes = []
     action = proposal = None
     remember = False
@@ -747,7 +761,7 @@ def respond(body, q, sid, rid, manual):
           and cfg["mode"] == "temporary" and q == "请生成我的健康周报"):
         # 临时咨询中的一次性周报许可不写入会话权限，也不解析成模型上下文。
         r = weekly_overview(get_records(), [x for x in get_items() if x["kind"]=="plan"], {"records","plan"})
-    elif WEEKLY.search(q) and not qa.MED.search(q) and not medical:
+    elif not model and WEEKLY.search(q) and not qa.MED.search(q) and not medical:
         r = weekly_overview(records(), items() if "plan" in scope else [], scope)
     elif appointment:
         plans = [x for x in items() if x["kind"] == "plan" and x["topic"] == appointment["category"]]
@@ -814,17 +828,12 @@ def respond(body, q, sid, rid, manual):
                     r["answer"] = "已记下这次遇到的困难。可以先试试下面这个调整，原来的打卡会保留。"
         elif proposal and proposal["kind"] == "adjust":
             proposal = helper.tailor(proposal, q, [], [])
-    elif re.fullmatch(
+    elif not model and re.fullmatch(
         r"(?:看看|说说|列出|你还|还|告诉我|查看|查询|你)?(?:记住了什么|记得我什么|我的记忆|我的个人档案|记住了哪些|我的习惯|我的偏好|我的目标)(?:是什么|有哪些|吗)?[？?。！! ]*",
         q,
     ):
-        allowed = {"goal", "habit", "preference", "basic"} & scope
-        facts = qa.recall(items(), allowed, "")
-        r = local(
-            "记忆回顾", "\n".join(facts) or "没有可用的相关记录。", "仅在本机核对背景、习惯、目标和偏好"
-        )
-        r["facts"] = facts
-    elif advisor.BRIEF.search(q):
+        r = memory_summary()
+    elif not model and advisor.BRIEF.search(q):
         r = brief(history, q, items(), records(), scope)
     elif re.search("报告|化验单|检验单", q) and (advisor.readings(q) or "\n" in q) and not qa.MED.search(q):
         r = report(q, records, current_app.config["PERSONAL_SEARCH"]())
@@ -863,36 +872,72 @@ def respond(body, q, sid, rid, manual):
             )
         proposal = medical if cfg["learn"] else None
     else:
-        lines = advisor.inline_math(q)
+        search = current_app.config["PERSONAL_SEARCH"]()
+        remember = True
+        lines, r, agent = [], None, None
+        if model:
+            research = advisor.Research(q, q, scope, items, records, search, model, check, emit)
+            research.end = min(research.end, helper.until)
+            documents = {"visit_summary": lambda: brief(history, q, items(), records(), scope)}
+            if scope & {"records", "plan"}:
+                documents["weekly_summary"] = lambda: weekly_overview(records(), items() if "plan" in scope else [], scope)
+            if scope & {"goal", "habit", "preference", "basic"}:
+                documents["memory_summary"] = memory_summary
+            def draft_action(label, research):
+                context = dict(mode="咨询", facts=research.facts, charts=research.charts)
+                if label == "活动" and any(
+                    x["kind"] == "history" and qa.LIMIT.search(x["text"]) for x in items()
+                ):
+                    context["mode"] = "活动限制核对"
+                base = care.proposal(q, q, context, items(), selected=label)
+                if context["mode"] == "活动限制核对":
+                    return base
+                return helper.tailor(base, q, research.facts, research.refs)
+
+            builder = draft_action if write and not medical and not adjusting else None
+            agent = Agent(research, history, metrics, builder, documents)
+            r = agent.run()
+            if r and not no_store and not medical:
+                next_metrics = agent.state
+        if agent and not r and WEEKLY.search(q):
+            r = weekly_overview(records(), items() if "plan" in scope else [], scope)
+        if agent and not r and advisor.BRIEF.search(q):
+            r = brief(history, q, items(), records(), scope)
+        if not r:
+            # 无在线服务或调用失败，离线逻辑不会自行请求其他模型。
+            measured = None if medical or adjusting else dialog_values.respond(
+                care.NO_STORE.sub("", q), metrics, records, "records" in scope
+            )
+            if measured:
+                r, updated = measured
+                if not no_store and not private_turn:
+                    next_metrics = updated
+            else:
+                lines = advisor.inline_math(q)
+                if lines:
+                    r = local("本机计算", "\n".join(lines), "核对本次输入、单位和顺序")
+                elif auto and not adjusting and not care.PLAN.search(q) and not re.search(
+                    "怎么|怎样|[?？]|犯困|不适|难受|建议|怎么办|睡不着|困扰", q
+                ):
+                    r = local("日常记录", "了解了。")
+                else:
+                    research = advisor.Research(q, topic, scope, items, records, search, None, check, emit)
+                    r = research.complete()
+            if agent:
+                r["trace"][:0] = agent.r.trace + ["已切换为本机处理"]
+        direct = r["mode"] in ("本机计算", "本次对话", "测量档案", "就诊小结", "健康周报", "记忆回顾")
+        if direct:
+            remember = False
+            lines = [r["answer"]]
+            auto = []
         if write and cfg["learn"] and not medical and not lines and not advisor.GENERAL.search(q):
             auto = helper.extract(q, auto)
-        remember = True
-        if lines:
-            r = local("本机计算", "\n".join(lines), "核对本次输入、单位和顺序")
-        elif (
-            auto
-            and not adjusting
-            and not care.PLAN.search(q)
-            and not re.search("怎么|怎样|[?？]|犯困|不适|难受|建议|怎么办|睡不着|困扰", q)
-        ):
-            r = local(
-                "日常记录",
-                "了解了。"
-                + ("这次只用于当前对话。" if not cfg["learn"] else "以后给建议时会结合相关的有效记录。"),
-            )
-        else:
-            model = (
-                None if cfg["mode"] == "local" or private_turn else current_app.config["PERSONAL_MODEL"]()
-            )
-            search = current_app.config["PERSONAL_SEARCH"]()
-            emit("正在选择需要的资料")
-            research = advisor.Research(q, topic, scope, items, records, search, model, check, emit)
-            research.end = min(research.end, helper.until)
-            r = research.complete()
         if write:
             if cfg["learn"] and medical:
                 proposal = medical
-            elif not lines and r["mode"] != "日常记录":
+            elif agent and agent.proposal:
+                proposal = agent.proposal
+            elif not lines and r["mode"] != "日常记录" and (not agent or adjusting or not agent.calls):
                 proposal = care.proposal("调整计划" if adjusting else q, topic, r, items())
                 if proposal and not (adjusting and re.search("太难|太复杂|简单点|没时间", q)):
                     proposal = helper.tailor(proposal, q, r["facts"], r["references"])
@@ -980,7 +1025,7 @@ def respond(body, q, sid, rid, manual):
                     r["refresh"] = True
     with profiles._lock:
         check()
-        # 仅保留短期提问，绝不重放模型答案、已撤回的记忆或工具结果。
+        # 会话只保留可用提问、核过的测量与最近追问，不重放整段答案或档案工具结果。
         if remember and not (no_store or private_turn or medical or auto and cfg["learn"]):
             history = (history + [q])[-4:]
         if not sid and len(pool) >= 8:
@@ -989,6 +1034,7 @@ def respond(body, q, sid, rid, manual):
         client.progress.pop(rid,None)
         pool[session] = dict(
             history=history,
+            metrics=next_metrics,
             scope=manual or (READ if not manual and cfg["mode"] != "temporary" else frozenset()),
             revision=revision,
             at=time.monotonic(),
