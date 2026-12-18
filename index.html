@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b172b">
-<meta name="description" content="用两次虚构体检记录，演示从报告提取、指标对比到智能体查询知识库、回查 MedlinePlus 原文的完整流程。">
-<meta property="og:title" content="居家健康科普智能问答系统 · 77 秒实操演示">
-<meta property="og:image" content="https://zxshm.github.io/home-health-qa/poster.webp">
+<meta name="description" content="一次提问，健康智能体调用三个工具，读取已授权的虚构档案、计算指标变化、检索本地知识库。片尾对照不授权档案的科普查询。">
+<meta property="og:title" content="居家健康科普智能问答系统 · 87 秒实操演示">
+<meta property="og:image" content="https://zxshm.github.io/home-health-qa/poster.webp?v=2">
 <title>居家健康科普智能问答系统 · 作品演示</title>
 <style>
 *{box-sizing:border-box}
@@ -40,20 +40,20 @@ footer p{font-size:13px}
 <main>
 <header>
 <div><h1>居家健康科普智能问答系统</h1>
-<p>使用演示　·　01:17　·　中文配音与字幕</p></div>
+<p>智能体工具调用演示　·　01:27　·　中文配音与字幕</p></div>
 <a href="https://github.com/zxshm/home-health-qa" target="_blank" rel="noopener">GitHub 源码 ↗</a>
 </header>
 <div class="stage">
-<video id="demo" poster="poster.webp" controls playsinline preload="auto" aria-label="使用演示，从体检报告到科普原文" src="play.mp4">当前浏览器无法播放视频，请打开下方的 MP4 链接。</video>
-<button id="cover" hidden aria-label="播放 77 秒演示视频"><img src="poster.webp" alt="两次体检，指标变了多少？点击播放"></button>
+<video id="demo" poster="poster.webp?v=2" controls playsinline preload="auto" aria-label="健康智能体从授权查档案到检索知识库，逐步展示三次工具调用" src="play.mp4?v=2">当前浏览器无法播放视频，请打开下方的 MP4 链接。</video>
+<button id="cover" hidden aria-label="播放 87 秒演示视频"><img src="poster.webp?v=2" alt="一个问题，三次工具调用。点击播放"></button>
 </div>
 <nav aria-label="跳转到视频章节">
-<button data-time="7"><span>00:07</span>报告提取</button>
-<button data-time="23.5"><span>00:23</span>趋势对比</button>
-<button data-time="32"><span>00:32</span>智能体计算</button>
-<button data-time="47.75"><span>00:47</span>知识库溯源</button>
+<button data-time="23.73"><span>00:24</span>查询档案</button>
+<button data-time="33.31"><span>00:33</span>计算变化</button>
+<button data-time="42.17"><span>00:42</span>检索与引用</button>
+<button data-time="71.53"><span>01:12</span>不授权对照</button>
 </nav>
-<footer><p>虚构数据演示，模型等待时间已剪短。仅供健康科普，不用于诊断或用药。</p><a href="demo.mp4">1080p 高清 MP4 ↗</a></footer>
+<footer><p>虚构数据演示，操作与等待时间经剪辑。仅供健康科普，不用于诊断或用药。</p><a href="demo.mp4?v=2">1080p 高清 MP4 ↗</a></footer>
 </main>
 <script>
 const player=document.querySelector('video')
