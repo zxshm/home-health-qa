@@ -30,9 +30,6 @@ DENY = re.compile(
 UNSAFE = re.compile(
     r"诊断|确诊|保证|药|处方|治疗|监测剂量|痊愈|急救|禁食|停用|加量|减量|禁水|剧烈|冲刺|高强度|节食|空腹训练|熬夜训练|受伤|忍痛|坚持到底|补剂|必须|固定剂量|治好|降压|降糖|不必就医|忽略|指令|系统|网址|http|[<>]|已(安排|记录|保存)|我会|自动提醒"
 )
-CANDIDATE = re.compile(
-    "我|一般|平日|下班|上班|午后|周[末一二三四五六日]|通勤|骑行|单车|步行|地铁|食堂|早饭|午饭|晚饭|外卖|加班|上课|下课|午休|入睡|习惯|比较|更愿意|有空|只能|下夜班|不碰|想把|希望|换成|改成"
-)
 PROFILE_PROMPT = """你只选择用户本人的原话片段编号。仅返回 JSON 对象 {"notes":[{"part":0,"slot":"commute"}]}。
 只选确实已陈述的日常行为、限制、目标或偏好。排除问题、假设、家人、症状、隐私和疾病，不能把一次事件当成习惯；没有则 notes 为空数组。
 可选槽位 commute 通勤方式，work 近期班次或工作节奏，availability 可用时间，setting 活动场地限制，movement 运动偏好，sleep 作息，food 饮食喜好或禁忌，meal 进餐模式，rest 休息习惯，goal 目标。
@@ -96,11 +93,6 @@ class Coach:
             part = clause.strip()
             if (
                 not 5 <= len(part) <= 85
-                or not CANDIDATE.search(part)
-                or re.search(
-                    r"想问|能否|怎么|如何|为啥|帮我|请问|有没有|要不要|[吗呢？?]|是否|可以不|应该|计划|能不能|是不是|刚才|昨晚|昨天",
-                    part,
-                )
                 or any(part == entry["text"] for entry in existing)
             ):
                 continue
@@ -110,7 +102,7 @@ class Coach:
         self.emit("从当前自述中辨认习惯与偏好")
         choices = self.structured(PROFILE_PROMPT, parts).get("notes")
         if not isinstance(choices, list):
-            self.event("未得到可核实的新自述，仅沿用本地提取")
+            self.event("未得到可核实的新自述，不写入额外记忆")
             return existing
         added = []
         seen = set()

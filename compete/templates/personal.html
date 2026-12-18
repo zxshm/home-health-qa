@@ -13,6 +13,7 @@
   <script src="/static/personal.js" defer></script>
   <script src="/static/companion.js" defer></script>
   <script src="/static/workspace.js" defer></script>
+  <script src="/static/agent.js" defer></script>
   <script src="/static/routine.js" defer></script>
 </head>
 <body>
@@ -25,10 +26,13 @@
     <button id="weeklyNav">{{ icon('chart') }}健康周报</button>
     <a href="/records" target="_blank" rel="noopener">{{ icon('folder') }}健康档案{{ icon('diag') }}</a>
     <button id="plansNav">{{ icon('calendar') }}计划与回访<span id="badge" hidden></span></button>
+    <button id="jobsNav">{{ icon('calendar') }}定时任务<small id="jobCount"></small></button>
+    <button id="libraryNav">{{ icon('folder') }}个人资料库</button>
     <button id="memoryNav">{{ icon('book') }}我的记忆</button>
     <h2>工具</h2>
     <a href="/tools?mode=report" target="_blank" rel="noopener">{{ icon('file') }}报告解读{{ icon('diag') }}</a>
     <button data-seed="我想核对用药前的注意事项。药品名称是">{{ icon('pill') }}用药核对</button>
+    <button id="skillsNav">{{ icon('layers') }}技能与工具</button>
     <button id="more">{{ icon('grid') }}全部工具{{ icon('right') }}</button>
     <section id="recents" hidden><h2>最近对话<small>仅本页</small></h2><div id="recentList"></div></section>
   </nav>
@@ -84,6 +88,10 @@
   </section>
   <footer>内容仅供参考，不能替代医生诊疗。紧急情况请立即联系急救。</footer>
 </main>
+<dialog id="agentPanel" aria-labelledby="agentHeading">
+  <div class="row"><h2 id="agentHeading"></h2><button id="agentClose" class="bare" aria-label="关闭面板">{{ icon('close') }}</button></div>
+  <div id="agentBody"></div>
+</dialog>
 <dialog id="connection" aria-labelledby="connectionTitle">
   <div class="row"><h2 id="connectionTitle">模型与 API</h2><button data-close class="bare" aria-label="关闭模型设置">{{ icon('close') }}</button></div>
   <p id="connected">正在读取当前连接…</p>
@@ -123,7 +131,7 @@
     </label>
     <p id="explain"></p>
     <div id="autoSettings" hidden>
-      <label><input type="checkbox" id="learn">记住习惯、目标和偏好，保留咨询主题 30 天</label>
+      <label><input type="checkbox" id="learn">记住自述的习惯、目标和偏好</label>
       <small>可用模型筛选自述原句。可撤销，病史、过敏和用药先单独核对。</small>
       <label><input type="checkbox" id="follow">采纳计划后自动安排回访，按反馈调整间隔</label>
       <small>解锁后在对话中提醒。关闭此项不取消已排的单次回访。</small>
@@ -137,6 +145,7 @@
     <details id="limited"><summary>只在这次对话指定资料</summary>
     <div id="permissions" hidden>
     <label><input type="checkbox" value="records">相关测量记录</label>
+    <label><input type="checkbox" value="library">个人资料库</label>
     {% for key,name in kinds.items() %}
     <label><input type="checkbox" value="{{key}}">{{name}}<small id="count-{{key}}"></small></label>
     {% endfor %}
@@ -160,6 +169,7 @@
   <p>请先遮挡身份信息。只提取有单位的单项数值，识别可能有误。确认后填入输入框，不自动发送或保存。</p>
   <input type="file" id="reportImage" accept="image/png,image/jpeg">
   <p id="reportState" role="status"></p>
+  <details id="reportRaw" hidden><summary>查看初次识别原文（仅在本机显示）</summary><pre id="rawLines"></pre></details>
   <textarea id="reportRows" rows="5" aria-label="核实并修改提取的数值"></textarea>
   <button class="primary" id="askReport">已核对，带入对话</button>
 </dialog>

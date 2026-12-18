@@ -77,6 +77,275 @@ class AssistantTests(unittest.TestCase):
             self.c.post("/api/records", json=dict(records=[row], confirmed=True)).status_code, 200
         )
 
+    def jobs(self):
+        return self.c.get("/api/personal/jobs").json["jobs"]
+
+    def create_job(self, kind="notify", when="10:01", cadence="daily"):
+        result = self.c.post(
+            "/api/personal/jobs",
+            json=dict(
+                confirmed=True,
+                action="create",
+                task="虚构健康记录",
+                when=when,
+                cadence=cadence,
+                job_type=kind,
+            ),
+        )
+        self.assertEqual(result.status_code, 200, result.json)
+        return next(j for j in self.jobs() if j["job_type"] == kind)
+
+    def run_jobs(self):
+        import clock_reminders
+        import profiles
+        from flask import g
+
+        with app.app.test_request_context("/"):
+            g.token = self.c.get_cookie(profiles.COOKIE).value
+            g.client = profiles._clients[g.token]
+            check = lambda: None
+            clock_reminders.run_due(lambda job: companion.execute_scheduled(job, check), check)
+
+    def test_model_owns_intent(self):
+        self.setmode("private")
+        self.model.side_effect = [
+            skill("draft_reminder", task="测血糖", when="10:00", cadence="daily", start="auto"),
+            skill("list_tasks"),
+            skill("reschedule", index="1", when="20:30", cadence="135", start="auto"),
+            skill("list_tasks"),
+            skill("manage_task", action="pause", index="1"),
+            skill("list_tasks"),
+            skill("manage_task", action="resume", index="1"),
+            skill("list_tasks"),
+            skill("manage_task", action="delete", index="1"),
+        ]
+        with patch.object(companion, "plan_control", side_effect=AssertionError), patch.object(
+            companion, "measure_request", side_effect=AssertionError
+        ), patch.object(companion, "reminder", side_effect=AssertionError):
+            result = self.ask("每天十点提醒我测血糖")
+            self.assertEqual(result["proposal"]["job"]["at"], "2025-03-05T10:00")
+            self.assertFalse(self.jobs())
+            self.ask("确认保存")
+            self.assertEqual(len(self.jobs()), 1)
+            self.assertFalse(self.notes())
+            self.ask("换到一三五晚上八点半")
+            self.ask("好")
+            self.assertEqual(self.jobs()[0]["days"], [1, 3, 5])
+            self.assertEqual(self.jobs()[0]["at"], "2025-03-05T20:30")
+            for q, status in [("先停停", "paused"), ("继续吧", "active"), ("删掉它", "")]:
+                self.ask(q)
+                self.ask("确认保存")
+                self.assertEqual([j["status"] for j in self.jobs()], [status] if status else [])
+
+    def test_no_fallback_and_no_unconfirmed_action(self):
+        self.setmode("private")
+        self.model.side_effect = TimeoutError
+        r = self.ask("帮我做个运动计划，提醒我打卡")
+        self.assertEqual(r["mode"], "未完成")
+        self.assertNotIn("proposal", r)
+        self.assertFalse(self.jobs())
+        self.assertFalse(self.notes())
+        self.setmode("temporary")
+        self.model.side_effect = [
+            skill("draft_reminder", task="起床", when="07:30", cadence="weekdays", start="auto")
+        ]
+        self.assertEqual(self.ask("工作日七点半叫我")["mode"], "提醒未保存")
+        self.assertFalse(self.jobs())
+
+    def test_task_conflict_duplicate_and_isolation(self):
+        j = self.create_job()
+        data = dict(confirmed=True, action="pause", id=j["id"], version=j["version"])
+        self.assertEqual(
+            self.c.post(
+                "/api/personal/jobs",
+                json=dict(
+                    confirmed=True,
+                    action="create",
+                    task=j["task"],
+                    when="10:01",
+                    cadence="daily",
+                    job_type="notify",
+                ),
+            ).status_code,
+            400,
+        )
+        self.assertEqual(self.c.post("/api/personal/jobs", json=data).status_code, 200)
+        self.assertEqual(self.c.post("/api/personal/jobs", json=dict(data, action="delete")).status_code, 400)
+        self.assertNotIn(j["task"].encode(), self.path.read_bytes())
+        self.signin("unlock")
+        self.assertEqual(self.jobs()[0]["status"], "paused")
+        self.user = dict(name=secrets.token_hex(9), password=secrets.token_hex(12))
+        self.signin("create")
+        self.assertFalse(self.jobs())
+
+    def test_due_and_weekdays(self):
+        import clock_reminders as clock
+
+        self.now = datetime(2025, 3, 7, 18, 30)
+        self.assertEqual(clock.draft("下班", "weekdays", "12:00")["job"]["at"], "2025-03-10T12:00")
+        self.assertEqual(
+            clock.draft("休息", "67", "12:00", "notify", "2025-03-16")["job"]["at"], "2025-03-16T12:00"
+        )
+        with self.assertRaises(ValueError):
+            clock.draft("错误", "once", "2025-03-07T12:00")
+        j = self.create_job(when="18:31")
+        self.assertEqual(len(clock.notification_times([j], self.now)), 30)
+        self.now += timedelta(days=3, minutes=2)
+        self.run_jobs()
+        self.run_jobs()
+        j = self.jobs()[0]
+        self.assertEqual(len(j["runs"]), 1)
+        self.assertEqual(j["at"], "2025-03-11T18:31")
+        self.assertTrue(j["unread"])
+        self.assertTrue(j["runs"][0]["ok"])
+
+    def test_scheduled_read_only_and_failure(self):
+        self.setmode("private")
+        self.record()
+        self.create_job("agent")
+        self.create_job("weekly", "2025-03-04T10:01", "once")
+        self.model.side_effect = [skill("weekly_summary")]
+        self.now += timedelta(minutes=2)
+        self.run_jobs()
+        self.assertEqual(self.model.call_count, 1)
+        tools = {t["function"]["name"] for t in self.model.call_args.args[1]}
+        self.assertTrue(
+            {
+                "change_plan",
+                "revise_plan",
+                "draft_reminder",
+                "schedule_agent",
+                "remember_fact",
+                "save_measurement",
+            }.isdisjoint(tools)
+        )
+        self.assertEqual({j["status"] for j in self.jobs()}, {"active", "done"})
+        for j in self.jobs():
+            self.assertIn("睡眠", j["runs"][0]["result"])
+        self.now += timedelta(days=1)
+        self.setmode("local")
+        self.run_jobs()
+        active = next(j for j in self.jobs() if j["status"] == "active")
+        self.assertFalse(active["runs"][-1]["ok"])
+        self.assertEqual(self.model.call_count, 1)
+
+    def test_skill_discovery_and_private_library(self):
+        import io
+
+        self.setmode("private", learn=False)
+        skills = self.c.get("/api/personal/skills").json["skills"]
+        guide = next(k for k, v in skills.items() if "睡眠" in v["title"])
+        path = "/api/personal/library"
+        text = "上夜班期间，卧室临街，睡眠容易被打断。"
+        preview = self.c.post(path, data={"file": (io.BytesIO(text.encode()), "demo.txt")})
+        self.assertEqual(preview.json["pages"], [text])
+        self.assertFalse(self.c.get(path).json["items"])
+        doc = dict(title="睡眠观察", pages=["第一页", text], confirmed=True)
+        self.assertEqual(self.c.post(path, json=dict(doc, title="姓名：测试")).status_code, 400)
+        self.assertEqual(self.c.post(path, json=doc).status_code, 200)
+        self.assertNotIn(text.encode(), self.path.read_bytes())
+        self.model.side_effect = [
+            skill("load_skill", skill=guide),
+            skill("search_library", query="睡眠"),
+            skill("finish_research"),
+            dict(content="你记录过卧室临街。"),
+        ]
+        r = self.ask("看看我上传的资料，影响我睡觉的因素有哪些")
+        self.assertIn("第 2 页", str(r["facts"]))
+        self.assertIn(text, str(r["facts"]))
+        self.assertIn("加载技能", str(r["trace"]))
+        self.model.side_effect = [skill("respond", message="您好")]
+        self.sid = ""
+        self.ask("您好", scope=["records"])
+        self.assertNotIn("search_library", [f["function"]["name"] for f in self.model.call_args.args[1]])
+        doc_id = self.c.get(path).json["items"][0]["id"]
+        self.assertEqual(
+            self.c.post(path, json=dict(id=doc_id, confirmed=True, action="delete")).status_code, 200
+        )
+        self.assertFalse(self.c.get(path).json["items"])
+
+    def test_plan_revision_from_model_retains_progress(self):
+        self.setmode("private", learn=False)
+        self.model.side_effect = [
+            skill("draft_plan", topic="睡眠", step="起床时记录感受。", prompt="醒来感觉怎样？", days="3"),
+            skill("finish_research"),
+            dict(content="可以先试试。"),
+            skill("list_plans"),
+            skill("change_plan", index="1", operation="check"),
+            skill("list_plans"),
+            skill("revise_plan", index="1", step="午休后回顾睡眠。", prompt="午休方便吗？"),
+            skill("finish_research"),
+            dict(content="试试午休。"),
+        ]
+        for q in ("睡眠计划", "帮我打卡", "调整到中午"):
+            self.assertIn("proposal", self.ask(q))
+            self.ask("好")
+        self.assertTrue(self.notes()[0]["today"])
+        self.assertIn("午休", self.notes()[0]["text"])
+
+    def test_change_followup_after_plan(self):
+        self.setmode("private", learn=False)
+        self.model.side_effect = [
+            skill("draft_plan", topic="活动", step="午休时轻松走动。", prompt="活动方便吗？", days="3"),
+            skill("finish_research"),
+            dict(content="可以先试试。"),
+            skill("list_plans"),
+            skill("schedule_followup", index="1", due="2025-03-06T15:00"),
+        ]
+        self.ask("帮我做个活动计划")
+        self.ask("确认保存")
+        self.assertNotEqual(self.notes()[0]["due"], "2025-03-06T15:00")
+        self.ask("改到后天下午三点回访我")
+        self.ask("好")
+        self.assertEqual(self.notes()[0]["due"], "2025-03-06T15:00")
+
+    def test_invalid_plan_is_returned_to_model(self):
+        self.setmode("private", learn=False)
+        self.model.side_effect = [
+            skill("draft_plan", topic="活动", step="剧烈冲刺", prompt="如何？", days="3"),
+            skill("draft_plan", topic="活动", step="午休时轻松走动。", prompt="活动方便吗？", days="3"),
+            skill("finish_research"),
+            dict(content="请核对下方行动。"),
+        ]
+        result = self.ask("帮我制订活动计划")
+        self.assertIn("未通过核对", str(result["trace"]))
+        self.assertIn("轻松", result["proposal"]["text"])
+        self.assertNotIn("冲刺", str(result))
+        self.assertFalse(self.notes())
+
+    def test_job_start_day_and_invalid_parameters(self):
+        data = dict(
+            confirmed=True,
+            action="create",
+            job_type="notify",
+            task="散步",
+            cadence="daily",
+            when="10:30",
+            start="2025-03-06",
+        )
+        for bad in [
+            dict(start=[]),
+            dict(when="25:16"),
+            dict(cadence="0"),
+            dict(job_type=[]),
+            dict(confirmed=False),
+        ]:
+            self.assertEqual(self.c.post("/api/personal/jobs", json=dict(data, **bad)).status_code, 400)
+        self.assertEqual(self.c.post("/api/personal/jobs", json=data).status_code, 200)
+        self.assertEqual(self.jobs()[0]["at"], "2025-03-06T10:30")
+
+    def test_pdf_preview_no_silent_write(self):
+        import fitz
+        import io
+
+        path = "/api/personal/library"
+        with fitz.open() as doc:
+            page = doc.new_page()
+            page.insert_text((70, 70), "HbA1c 5.5 %")
+            result = self.c.post(path, data={"file": (io.BytesIO(doc.tobytes()), "example.pdf")})
+        self.assertIn("5.5 %", result.json["pages"][0])
+        self.assertFalse(self.c.get(path).json["items"])
+
     def test_revoke_correct_and_expire(self):
         self.ask("最近是考试周，我每天晚上喝咖啡")
         self.assertEqual(len(self.notes()), 2)
@@ -273,7 +542,8 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(self.ask("有点不舒服")["mode"], "需要补充")
         with patch.object(companion, "get_records", side_effect=AssertionError):
             result = self.ask("刚刚")
-            self.assertIn("本机处理", str(result["trace"]))
+            self.assertEqual(result["mode"], "未完成")
+            self.assertNotIn("proposal",result)
         messages, specs, _ = self.model.call_args.args
         self.assertIn("从什么时候开始的", messages[1]["content"])
         self.assertNotIn("read_measurements", [s["function"]["name"] for s in specs])
@@ -306,7 +576,7 @@ class AssistantTests(unittest.TestCase):
 
     def test_unverified_model_numbers_cannot_write(self):
         self.setmode("private", learn=False)
-        self.model.side_effect = [skill("observe", value=99), skill("calculate_bmi"), skill("finish_research")]
+        self.model.side_effect = [skill("observe", value=99), skill("respond",message="你好"), skill("calculate_bmi"), skill("finish_research")]
         self.ask("天气不错")
         answer = self.ask("体质指数还有数据吗")["answer"]
         self.assertIn("身高", answer)
@@ -315,7 +585,7 @@ class AssistantTests(unittest.TestCase):
 
     def test_plan_tool_result_precedes_save(self):
         self.setmode("private", learn=False)
-        self.model.side_effect = [skill("draft_plan", topic="睡眠"), skill("finish_research"),
+        self.model.side_effect = [skill("draft_plan", topic="睡眠", step="睡前记下困意。", prompt="睡前感觉怎样？", days="3"), skill("finish_research"),
                                   dict(content="先记录作息。")]
         response = self.ask("作息能帮我安排下吗")
         self.assertEqual(response["proposal"]["topic"], "睡眠")
@@ -326,6 +596,12 @@ class AssistantTests(unittest.TestCase):
 
     def test_partial_bmi_and_isolation(self):
         self.setmode("temporary")
+        self.model.side_effect = [
+            skill("observe"), skill("finish_research"), skill("calculate_bmi"),skill("finish_research"),
+            skill("observe"),skill("calculate_bmi"),skill("finish_research"),
+            skill("recall",code="HEIGHT",unit="standard"),skill("finish_research"),
+            skill("observe"),skill("finish_research"),skill("calculate_bmi"),skill("finish_research")
+        ]
         with patch.object(companion, "get_records", side_effect=AssertionError):
             self.ask("我的身高是1.8米")
             need = self.ask("BMI呢？")["answer"]
@@ -552,17 +828,10 @@ class AssistantTests(unittest.TestCase):
     def test_model_tailored_plan_has_own_followup(self):
         self.setmode("private")
 
-        def response(messages, tools, timeout):
-            system = messages[0]["content"]
-            if "step" in system:
-                return {
-                    "content": json.dumps(
-                        dict(step="遛狗时身体允许就轻松走一段，记下感受。", prompt="遛狗时走起来感觉如何？")
-                    )
-                }
-            return {"content": ""}
-
-        self.model.side_effect = response
+        self.model.side_effect = [
+            skill("draft_plan", topic="活动", step="遛狗时身体允许就轻松走一段，记下感受。", prompt="遛狗时走起来感觉如何？",days="3"),
+            skill("finish_research"), dict(content="先试一次轻松的活动。")
+        ]
         result = self.ask("我想利用遛狗的机会制定个运动计划")
         self.assertIn("遛狗", result["proposal"]["text"])
         self.ask("好")
@@ -603,12 +872,14 @@ class AssistantTests(unittest.TestCase):
 
     def test_drug_labels_and_denials(self):
         self.setmode("private")
+        self.model.side_effect = [skill("remember_fact",kind="drug",quote="我正在服用华法林")]+[skill("check_medication") for _ in range(5)]
         self.ask("我正在服用华法林")
         self.ask("好")
         result = self.ask("我头痛可以吃布洛芬吗？")
         self.assertIn("出血", result["answer"])
         self.assertIn("dailymed.nlm.nih.gov", result["references"][0]["url"])
-        self.model.assert_not_called()
+        self.assertEqual(self.model.call_count,2)
+        self.assertNotIn("华法林",str(self.model.call_args.args[0]))
         self.sid = ""
         self.assertFalse(self.ask("布洛芬能吃吗？", scope=["history"])["references"])
         self.setmode("temporary")

@@ -185,6 +185,22 @@ class SafetyTests(unittest.TestCase):
             execute("draft_reminder", {"local_time": "2032-01-01 10:00"},
                     "查一下已有的提醒 2032-01-01 10:00，不用新建", None, [])
 
+    def test_second_read_never_changes_a_number(self):
+        from rapid_service import read_units
+        from unittest.mock import MagicMock
+
+        pixels=MagicMock()
+        pixels.__getitem__.return_value.shape=(32,300,3)
+        row=[(20,18,0,"糖化血红蛋白 5.5",0.8)]
+        engine=MagicMock()
+        for content,score,expected in [("糖化血红蛋白5.5%",0.85,True),("糖化血红蛋白5.6%",0.9,False),
+                                         ("糖化血红蛋白5.5%",0.4,False),("糖化血红蛋白5.50%",0.99,False)]:
+            engine.text_recognizer.return_value=([(content,score)],0.01)
+            result=dict(text=row[0][3],confidence=0.8)
+            read_units(engine,pixels)(result,row)
+            self.assertEqual("original" in result,expected)
+            self.assertIn("5.5",result["text"])
+
     def test_ocr_lines_and_units(self):
         def cell(x, y, text, score):
             return [[(x, y), (x+50, y), (x+50, y+20), (x, y+20)], text, score]

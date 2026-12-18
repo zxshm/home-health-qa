@@ -80,14 +80,14 @@ function renderExtras(out,result) {
     const p = result.proposal;
     if (!p) return;
     const plan = p.kind === 'plan';
-    const label = p.kind === 'clinical' ? '多条健康自述' : p.kind === 'adjust' ? '计划修改' : p.kind === 'measurement' ? '测量值' : [...$('kind').options].find(o => o.value === p.kind).text;
+    const label = p.kind === 'reminder' ? '定时任务' : p.kind === 'operation' ? '计划操作' : p.kind === 'clinical' ? '多条健康自述' : p.kind === 'adjust' ? '计划修改' : p.kind === 'measurement' ? '测量值' : [...$('kind').options].find(o => o.value === p.kind)?.text || '操作';
     const box = el('section','','offer');
     box.append(el('strong',plan ? p.topic + ' · 建议下一步' : '核对' + label),el('p',p.text));
     if (p.kind === 'clinical') box.querySelector('p').style.whiteSpace = 'pre-line';
     if (p.prompt && (p.follow || !plan)) box.append(el('small','下次想问你 · ' + p.prompt));
     if (plan) box.append(el('small',p.follow ? '采纳后 ' + p.days + ' 天再问你，根据反馈调整。' : '采纳后只保存计划。'));
     const actions = el('div','','actions');
-    actions.append(button(plan ? '按这个来' : '确认保存', () => quick(plan ? '按这个来' : '确认保存')),
+    actions.append(button(plan ? '按这个来' : p.action === 'delete' ? '确认删除' : p.action || p.kind === 'operation' ? '确认变更' : '确认保存', () => quick(plan ? '按这个来' : '确认保存')),
         button('先不了', () => quick('先不了')), el('small','也可以直接回复“好”'));
     box.append(actions);
     out.append(box);
@@ -169,6 +169,9 @@ async function sendTurn(question,pending,local_week) {
 }
 $('readReport').onclick = () => { $('files').close(); $('reportScan').showModal(); };
 $('reportScan').onclose = () => {
+    $('rawLines').textContent = '';
+    $('reportRaw').hidden = true;
+    $('reportRaw').open = false;
     $('reportRows').value = $('reportImage').value = $('reportState').textContent = '';
 };
 $('reportImage').onchange = () => task(async () => {
@@ -177,12 +180,18 @@ $('reportImage').onchange = () => task(async () => {
     $('reportRows').value = '';
     $('reportState').textContent = '正在本机识别…';
     const body = new FormData();
+    $('reportRaw').hidden = true;
     body.append('image',file,'report');
+    body.append('purpose','report');
     const result = await (await healthFetch('/api/ocr',{method:'POST',body})).json();
     if (!result.success) throw new Error(result.error);
     const {rows} = await api('report/preview',{text:result.text});
     if (!$('reportScan').open) return;
     $('reportState').textContent = rows.length ? '识别到 ' + rows.length + ' 项，请对照原件核对单位及数值。' : '没有识别到可靠的单项数值。请手动填写指标、数值和单位。';
+    $('rawLines').textContent = result.original || result.text;
+    $('reportRaw').hidden = false;
+    $('reportRaw').open = !rows.length || !!result.retried;
+    if (result.retried) $('reportState').textContent += ' 整行重读补全了 ' + result.retried + ' 项单位，务必核对原图。';
     $('reportRows').value = rows.map(r => metrics.find(m => m.code === r.code)?.name + ' ' + r.value + ' ' + r.unit).join('\n');
 });
 $('askReport').onclick = () => {

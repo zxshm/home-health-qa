@@ -25,7 +25,7 @@ const PRESET_TYPES = [
 
 Page({
   data: {
-    assistantMode:'temporary', modeIndex:0, modeNames:['临时咨询','私人助手','仅本机服务'],
+    assistantMode:'temporary', modeIndex:0, modeNames:['临时咨询','结合档案','仅本机服务'],
     learn:false, follow:false, host:'', dueText:'',
     activeTab: 'data', personalId:'', personalScope:[], phoneType:'', previousQuestions:[],
     optIn:false, pendingCount:0, reviewIndex:-1, reviewNote:'', reviewChoice:0,
@@ -709,7 +709,7 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
       if (this.version !== app.globalData.sessionVersion) return this.resetConsultation();
       const p = result.proposal;
       const extra = (result.changes || []).map(x => x.label + ' ' + (x.text || ''));
-      if (p) extra.push((p.kind === 'plan' ? '下一步 · ' : '核对记忆 · ') + p.text +
+      if (p) extra.push((({plan:'下一步',reminder:'核对任务',operation:'计划操作',adjust:'修改计划',measurement:'核对测量'})[p.kind] || '核对记忆') + ' · ' + p.text +
         (p.follow ? ' 采纳后 ' + p.days + ' 天回访。' : '') + ' 确认请回复“好”。');
       if (result.refresh) await this.preferences(generation).catch(() => {});
       if (generation !== this.generation) return;

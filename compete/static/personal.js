@@ -79,6 +79,7 @@ function draft(kind = 'habit', text = '', id = '') {
 }
 async function loadNotes() {
     const {items,serverTime} = await api('personal/memory');
+    await refreshJobs();
     updatePlans(items.filter(item => item.kind === 'plan'));
     $('list').replaceChildren();
     for (const option of $('kind').options) {
@@ -109,6 +110,7 @@ function change(id, method, body) {
     });
 }
 async function session(state) {
+    clearAgent();
     unlocked = false;
     clearChat();
     unlocked = state.unlocked;
@@ -294,6 +296,7 @@ function show(result, question) {
         const steps = el('details', '', 'steps');
         steps.append(el('summary', '查看查询过程 · ' + result.trace.length + ' 项'));
         for (const label of result.trace) steps.append(el('span', label));
+        if (result.usage) steps.append(el('small', '模型调用 ' + result.usage.calls + ' 次' + (result.usage.tokens ? ' · ' + result.usage.tokens + ' tokens' : '')));
         out.append(steps);
     }
     out.append(answerBlock(result.answer));
@@ -324,6 +327,14 @@ function show(result, question) {
         sources.append(panel);
     }
     renderExtras(out,result);
+    if (result.mode === '提醒未保存' && !result.ephemeral && (preference.mode === 'temporary' || selected().length)) {
+        const resume = button(unlocked ? '查看档案权限，保留原问题' : '解锁档案，保留原问题', () => {
+            if ($('question').value.trim()) return notice('请先处理输入框里的文字');
+            prefill(question);
+            $('space').click();
+        });
+        out.append(resume);
+    }
     if (result.draft && unlocked) {
         out.append(button('核对并保存记忆', () => draft(result.draft.kind, result.draft.text)));
     }

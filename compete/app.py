@@ -331,7 +331,13 @@ def agent_completion(messages, tools, timeout, stream=False, require_tools=False
     if stream and "text/event-stream" in response.headers.get("Content-Type", ""):
         return response
     response.raise_for_status()
-    choice = response.json()["choices"][0]
+    data = response.json()
+    if require_tools and has_request_context():
+        usage = getattr(g, "model_usage", {"calls": 0, "tokens": 0})
+        usage["calls"] += 1
+        usage["tokens"] += int((data.get("usage") or {}).get("total_tokens") or 0)
+        g.model_usage = usage
+    choice = data["choices"][0]
     if choice.get("finish_reason") not in (None, "stop", "tool_calls"):
         raise AgentError("模型输出未完成，请缩短问题后重试。")
     return choice["message"]
@@ -933,12 +939,17 @@ def ocr_image_api():
                 "error": "本地 OCR 未启用，请安装对应识别依赖，并配置 ENABLE_OCR 和 OCR_ENGINE"
             }), 503
 
-        result = local_ocr_image(image_bytes)
+        if request.form.get("purpose") == "report" and os.getenv("OCR_ENGINE") == "rapidocr":
+            result = local_ocr_image(image_bytes, report=True)
+        else:
+            result = local_ocr_image(image_bytes)
 
         if result.get('success'):
             return jsonify({
                 "success": True,
                 "text": result['text'],
+                "original": result.get("original",result["text"]),
+                "retried": result.get("retried",0),
                 "engine": result.get('engine', 'PaddleOCR'),
                 "confidence": result.get('confidence', 0),
                 "line_count": result.get('line_count', 0),
@@ -1199,4 +1210,7 @@ if __name__ == '__main__':
 
     print("=" * 50)
 
+    if not debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        import clock_reminders
+        clock_reminders.start(app)
     app.run(debug=debug, host=os.getenv("HOST", "127.0.0.1"), port=port)

@@ -207,7 +207,7 @@ class Research:
             self.compare = self.chart_request = self.overview = False
             self.direct = set()
             self.codes = set(CATALOG) if "records" in scope else set()
-            self.kinds = set(scope) - {"records"}
+            self.kinds = set(scope) & set(qa.KINDS)
             if GENERAL.search(question) and "我" not in question:
                 self.codes.clear()
                 self.kinds.clear()
@@ -423,9 +423,9 @@ class Research:
         if (
             self.math
             and not (self.model and self.refs)
-            and not qa.PLAN.search(self.q)
+            and (not self.plan_draft if self.model else not qa.PLAN.search(self.q))
             and (self.compare and self.direct or self.chart_request or "BMI" in self.direct)
-            and not qa.ADJUST.search(self.q)
+            and (self.model or not qa.ADJUST.search(self.q))
         ):
             lines = list(self.math)
             lines.extend(f for f in self.facts if f.startswith("行动计划"))
@@ -459,7 +459,7 @@ class Research:
         specific = [x for x in PRIMARY if self.refs and self.refs[0]["url"]==x["url"]]
         if specific and any(token in specific[0]["keywords"] for token in ("流鼻血","烫伤","割伤","中暑","荨麻疹","耳鸣","牙痛","虫咬","腹痛")):
             return "本地科普",specific[0]["answer"]+"\n"+specific[0]["followup"]
-        if self.model and (self.refs or self.facts or self.plan_draft or qa.PLAN.search(t)):
+        if self.model and (self.refs or self.facts or self.plan_draft or self.math):
             self.messages = [
                 dict(
                     role="system",
@@ -467,7 +467,7 @@ class Research:
                         "先调用一次资料查询工具，按问题选择与本次回答直接相关的类别，避免读取无关资料。",
                         "查询已完成。",
                     )
-                    + "优先直接回答本轮问题，计算结果只出现一次。保留工具给出的数字和适用人群条件。有待确认计划时只简述依据，界面会列出具体行动，不要另外制定其他方案或承诺执行。需要追问时只问一个关键问题。记录不足七天时应说明实际有几天，不能概括整周。禁止添加资料里没有的具体钟点或频率。不要把考试周当成用户已表示有压力。",
+                    + "本系统可经确认安排提醒和修改已有计划。不要声称缺乏系统功能，也不能声称操作已完成。优先直接回答本轮问题，计算结果只出现一次。保留工具给出的数字和适用人群条件。有待确认计划时只简述依据，界面会列出具体行动，不要另外制定其他方案或承诺执行。需要追问时只问一个关键问题。记录不足七天时应说明实际有几天，不能概括整周。禁止添加资料里没有的具体钟点或频率。不要把考试周当成用户已表示有压力。",
                 ),
                 dict(
                     role="user",
@@ -502,6 +502,14 @@ class Research:
                 raise
             except Exception:
                 self.step("生成服务暂不可用，使用本地资料")
+        if self.model:
+            if self.plan_draft:
+                return "核对计划", "行动草案已列在下方。请核对是否符合你的安排，确认后才会保存。"
+            if self.refs:
+                return "科普原文", "没有得到可核实的综合回答。以下是检索到的资料原文。\n" + self.refs[0]["answer"]
+            if self.math or self.facts:
+                return "资料核对", "\n".join(self.math + self.facts)
+            return "资料不足", "没有取得可核实的相关资料。请补充具体情况或换个角度提问。"
         if DROWSY.search(t) and self.facts and not qa.BREATH.search(t):
             lines = []
             sleep = [ch for ch in self.charts if ch["name"] == CATALOG["SLEEP"][0]]

@@ -317,3 +317,16 @@ dialog::backdrop{backdrop-filter:blur(4px)}
 #connection .presets small{margin:0 4px 0 0}
 .presets button{background:#f1f5fe;border:0;color:#3055b2;font-size:12px;padding:5px 11px}
 .presets button:hover{background:#e2ecff}
+
+#agentPanel{width:min(620px,94vw);overflow-wrap:anywhere}
+#agentBody{display:grid;gap:14px;margin-top:16px;min-width:0}
+#agentBody article,#agentBody details{padding:14px 0;border-top:1px solid var(--line);min-width:0}
+#agentBody p{white-space:pre-wrap;font-size:14px;margin:6px 0}
+#agentBody small{display:block;color:var(--muted);margin:5px 0}
+#agentBody summary{cursor:pointer;font-weight:600}
+#agentBody article button{margin:6px 6px 0 0;padding:5px 12px}
+#agentBody label{display:block;font-size:14px}
+#agentBody input,#agentBody select,#agentBody textarea{margin-top:5px}
+#jobCount{margin-left:auto;color:var(--accent)}
+#agentBody .remove{color:#aa3940}
+#rawLines{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}

@@ -37,7 +37,7 @@ foreach ($item in @(Get-OwnReminders)) {
 foreach ($entry in $want) {
     if ($kept.ContainsKey($entry.id)) { continue }
     $doc = [Windows.Data.Xml.Dom.XmlDocument]::new()
-    $doc.LoadXml('<toast><visual><binding template="ToastGeneric"><text>日程提醒</text><text>有一项回顾到期，方便时打开助手查看。</text></binding></visual></toast>')
+    $doc.LoadXml('<toast><visual><binding template="ToastGeneric"><text>日程提醒</text><text>有一项任务到期，方便时打开健康对话查看。</text></binding></visual></toast>')
     $when = [DateTimeOffset]::FromUnixTimeSeconds([long]$entry.time)
     $toast = [Windows.UI.Notifications.ScheduledToastNotification]::new($doc,$when)
     $toast.Id = $entry.id
@@ -97,13 +97,14 @@ def schedule(key, times):
 def reconcile(response):
     """每次写入后重新读取已提交状态，避免两个页面同时改期时覆盖较新的队列。"""
     from companion import preferences, get_items
+    import clock_reminders, routine
 
     if (
         response.status_code != 200
         or not enabled()
         or not g.client.account
         or request.endpoint
-        not in {"personal.chat", "personal.memory", "personal.undo", "personal.settings"}
+        not in {"personal.chat", "personal.memory", "personal.undo", "personal.settings", "personal.jobs"}
     ):
         return response
     if request.method == "GET" and request.endpoint != "personal.settings":
@@ -120,6 +121,8 @@ def reconcile(response):
                 if cfg.get("desktop")
                 else []
             )
+            if cfg.get("desktop"):
+                times += clock_reminders.notification_times(clock_reminders.listing(),routine.now())
             count = schedule(g.client.key, times)
             response.headers["X-Review-Queue"] = str(count)
         except Exception:

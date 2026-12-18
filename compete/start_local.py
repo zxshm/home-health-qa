@@ -41,6 +41,8 @@ def main():
     app.app.config["DESKTOP_REMINDERS"] = True
     app.app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]
     print(f"打开 http://127.0.0.1:{args.port}/personal ，仅用虚构资料试用。百炼调用可能计费。")
+    import clock_reminders
+    clock_reminders.start(app.app)
     app.app.run(host="127.0.0.1", port=args.port, debug=False, use_reloader=False)
 
 

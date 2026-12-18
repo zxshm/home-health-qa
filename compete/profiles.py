@@ -132,6 +132,8 @@ def database():
             db.execute("CREATE TABLE IF NOT EXISTS records (uid BLOB, rid TEXT, value BLOB, PRIMARY KEY(uid,rid))")
             db.execute("CREATE TABLE IF NOT EXISTS memories (uid BLOB, mid TEXT, value BLOB, PRIMARY KEY(uid,mid))")
             db.execute("CREATE TABLE IF NOT EXISTS preferences (uid BLOB PRIMARY KEY, value BLOB)")
+            db.execute("CREATE TABLE IF NOT EXISTS jobs (uid BLOB, jid TEXT, value BLOB, PRIMARY KEY(uid,jid))")
+            db.execute("CREATE TABLE IF NOT EXISTS library (uid BLOB, did TEXT, value BLOB, PRIMARY KEY(uid,did))")
             yield db
     finally:
         db.close()

@@ -12,6 +12,9 @@ from flask import Blueprint, current_app, g, jsonify, render_template, request
 import profiles
 import companion
 import desktop_reminders
+import clock_reminders
+import personal_library
+import skill_library
 import care
 from consultation import consult, KINDS, Stale
 from measurements import validate_record
@@ -55,6 +58,102 @@ def display(mid, blob):
 @personal.route("/settings", methods=["GET", "POST"])
 def settings():
     return companion.settings(_body() if request.method == "POST" else None)
+
+
+@personal.get("/skills")
+def skills():
+    from consult_skills import SKILLS
+
+    return jsonify(
+        success=True,
+        skills=skill_library.discover(),
+        tools={name: s.description for name, s in SKILLS.items()},
+    )
+
+
+@personal.route("/library", methods=["GET", "POST"])
+def library():
+    if not g.client.account:
+        return _error("请先解锁档案", 401)
+    if request.method == "GET":
+        with database() as db:
+            return jsonify(
+                success=True,
+                items=[
+                    dict(id=d["id"], title=d["title"], count=len(d["pages"]))
+                    for d in personal_library.documents(db)
+                ],
+            )
+    if "file" in request.files:
+        try:
+            pages = personal_library.preview(request.files["file"])
+        except Exception:
+            return _error("无法解析。请选择未加密 PDF 或 UTF-8 文本，扫描件请改用图片识别。")
+        if sum(map(len, pages)) > 100000:
+            return _error("资料超出十万字。")
+        return jsonify(success=True, pages=pages)
+    data = _body()
+    if data.get("confirmed") is not True:
+        return _error("请核对后确认。")
+    try:
+        with database() as db:
+            db.execute("BEGIN IMMEDIATE")
+            with profiles._lock:
+                if not active(g.client.revision):
+                    return _error("档案已锁定", 409)
+                personal_library.change(db, data)
+                db.commit()
+                profiles.invalidate_consultations(g.client.account)
+    except ValueError as e:
+        return _error(str(e))
+    return jsonify(success=True)
+
+
+@personal.route("/jobs", methods=["GET", "POST"])
+def jobs():
+    if not g.client.account:
+        return _error("请先解锁档案", 401)
+    revision = g.client.revision
+    if request.method == "GET":
+        return jsonify(
+            success=True,
+            jobs=[{k: v for k, v in j.items() if k != "provider"} for j in clock_reminders.listing()],
+            now=routine.now().isoformat(timespec="minutes"),
+        )
+    data = _body()
+    if data.get("confirmed") is not True:
+        return _error("请确认任务操作")
+    action = data.get("action")
+    if action not in ("create", *clock_reminders.ACTIONS):
+        return _error("未知任务操作")
+    proposal = dict(action=action, id=data.get("id"), version=data.get("version"))
+    if action == "create":
+        proposal.pop("id")
+    elif not isinstance(data.get("id"), str):
+        return _error("任务无效")
+    try:
+        if action in ("create", "edit"):
+            cfg = companion.preferences()
+            if cfg["mode"] == "temporary" or data.get("job_type") == "agent" and cfg["mode"] != "private":
+                return _error("请先开启档案咨询，定时调用模型需选择结合档案。")
+            proposal.update(
+                clock_reminders.draft(
+                    start=data.get("start", ""),
+                    **{key: data[key] for key in ("task", "cadence", "when", "job_type")},
+                )
+            )
+        with database() as db:
+            db.execute("BEGIN IMMEDIATE")
+            with profiles._lock:
+                if not active(revision):
+                    raise Stale
+                message = clock_reminders.apply(db, proposal)
+                db.commit()
+    except (KeyError, TypeError, AttributeError, Stale):
+        return _error("请重新核对任务参数")
+    except ValueError as e:
+        return _error(str(e))
+    return jsonify(success=True, message=message)
 
 
 @personal.get("/due")
