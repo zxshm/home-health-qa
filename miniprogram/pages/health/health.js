@@ -26,7 +26,7 @@ const PRESET_TYPES = [
 Page({
   data: {
     activeTab: 'data', personalId:'', personalScope:[], phoneType:'', previousQuestions:[],
-    opened:false, profileOpen:false, notes:[], editing:'', saving:false, noteKind:0, noteText:'',
+    opened:false, profileOpen:false, promptHint:'', notes:[], editing:'', saving:false, noteKind:0, noteText:'',
     fields, noteLabels:fields.slice(0,-1).map(x => x.name),
     metrics:phoneMetrics.map(x => ({id:x.id, name:x.name})),
     showMenu: false,
@@ -527,7 +527,7 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
     this.version = app.globalData.sessionVersion;
     this.setData({personalId:'', personalScope:[], phoneType:'', chatMessages:[], chatInput:'',
       chatInitialized:false, canSend:false, isThinking:false, opened:false, notes:[], noteText:'',
-      editing:'', saving:false, previousQuestions:[]});
+      editing:'', saving:false, promptHint:'', previousQuestions:[]});
     if (this.data.activeTab === 'chat') this.initChatWithWelcome();
   },
 
@@ -638,7 +638,7 @@ ${healthHistory.slice(0, 5).map(r => `${r.date}: ${r.values.map(v => `${v.name}=
       const answer = {id:id+'a', role:'assistant', content:result.answer, mode:result.mode,
         trace:result.trace.join(' → '), facts:result.facts, references:result.references,
         draft:result.draft || null, savable:result.mode === '模型咨询'};
-      this.setData({personalId:result.session_id, chatMessages:[...messages,answer].slice(-30),
+      this.setData({personalId:result.session_id, promptHint:result.followup || '', chatMessages:[...messages,answer].slice(-30),
         isThinking:false,previousQuestions:result.draft ? this.data.previousQuestions : [...this.data.previousQuestions,question].slice(-4),
         lastMsgId:'msg-' + answer.id});
     } catch (error) {

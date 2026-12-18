@@ -135,7 +135,8 @@ class PersonalTests(unittest.TestCase):
             seen.append(json.dumps(messages, ensure_ascii=False))
             if tools:
                 return {"tool_calls":[dict(type="function", id=str(i), function=dict(
-                    name=t["function"]["name"], arguments="{}")) for i, t in enumerate(tools)]}
+                    name=t["function"]["name"], arguments=json.dumps({"memory":["habit"],"knowledge":True})))
+                    for i, t in enumerate(tools)]}
             return dict(content="先记录睡前咖啡和入睡时间。")
         app.app.config["PERSONAL_MODEL"] = lambda: model
         result = self.ask("我白天困", ["habit"]).json

@@ -98,6 +98,8 @@ async function main() {
   };
   const first = await ask('上课总犯困怎么办？');
   assert.deepEqual(first.facts,[]);
+  assert.match(first.references[0].question,/白天经常犯困/);
+  assert.match(page.data.promptHint,/睡着/);
   await page.openPersonal();
   assert.equal(page.data.profileOpen,true);
   page.setData({noteKind:1,noteText:'晚上九点喝咖啡'});
@@ -118,6 +120,7 @@ async function main() {
   assert.equal(page.data.personalId,'');
   assert.deepEqual(page.data.personalScope,[]);
   assert.equal(page.data.phoneType,'');
+  assert.equal(page.data.promptHint,'');
   assert.doesNotMatch(JSON.stringify(page.data.chatMessages),/咖啡/);
   await lastRequest;
   console.log('私人咨询的按需授权、手机历史数值、追问、加密记忆和离开清理通过');

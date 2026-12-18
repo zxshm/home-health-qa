@@ -38,7 +38,7 @@
     </div>
   </aside>
   <section class="chat">
-    <div class="row bar"><div><strong>私人健康咨询</strong><small>{{ '可用模型' if online else '本地模式' }}</small></div><button id="fresh">＋ 新咨询</button></div>
+    <div class="row bar"><div><strong>私人健康咨询</strong><small>{{ '可用模型' if online else '本地模式' }}</small></div><div class="row"><button class="link" id="review" hidden>就诊小结</button><button id="fresh">＋ 新咨询</button></div></div>
     <div id="scroll">
       <div id="welcome">
         <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="21" fill="#d9f5ec"/><path d="M12 33h10l6-14 9 26 5-12h10" stroke="#087662" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
@@ -48,7 +48,7 @@
           <button><b>睡眠与精力</b>我最近上课总犯困，怎么回事？</button>
           <button><b>用药前核对</b>我头疼，能吃布洛芬吗？</button>
           <button><b>日常计划</b>我想减脂，帮我安排一周的运动和饮食。</button>
-          <button><b>继续上次的话题</b>之前那个问题又出现了，能帮我回顾吗？</button>
+          <button><b>日常不适</b>我经常头疼，有必要记什么吗？</button>
         </div>
       </div>
       <div id="messages" role="log"></div>
@@ -58,10 +58,16 @@
         <textarea maxlength="800" id="question" rows="2" required aria-label="咨询问题" placeholder="描述不舒服的地方、持续时间，或说说你的目标…"></textarea>
         <div class="row"><button type="button" class="link" id="scope">未授权个人资料</button><button id="send" class="primary">发送 ↑</button></div>
       </div>
-      <small>{{ '提问、最近四条提问、匹配的授权资料与科普片段可能发送至配置的模型。' if online else '未配置模型，仅提供本地检索、记录核对和固定提示。' }}仅供科普，急症请立即联系急救。</small>
+      <small>{{ '提问、相关追问、匹配的授权资料与科普片段可能发送至配置的模型。' if online else '未配置模型，仅提供本地检索、记录核对和固定提示。' }}仅供科普，急症请立即联系急救。</small>
     </form>
   </section>
 </main>
+<dialog id="brief">
+  <div class="row"><h2>就诊前，整理我的描述</h2><button id="dismiss">关闭</button></div>
+  <p>仅汇总本页已发送的自述，排除记忆草稿和模型回答。请删去无关内容，补充起病时间、变化和伴随症状。关闭后不保留编辑。</p>
+  <textarea id="summary" rows="9" aria-label="就诊小结草稿"></textarea>
+  <div class="row"><small id="size"></small><button id="keep" class="primary">核对并存为以往咨询</button></div>
+</dialog>
 <dialog id="drawer">
   <div class="row"><h2>我的记忆与计划</h2><button id="close">关闭</button></div>
   <p>只保存你核实过的事实或行动。编辑计划会重新开始打卡。保存后会清空当前对话。</p>

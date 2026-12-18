@@ -2,6 +2,7 @@
 
 const $ = id => document.getElementById(id);
 const boxes = [...document.querySelectorAll('#permissions input')];
+const defaultHint = $('question').placeholder;
 const selected = () => boxes.filter(x => x.checked).map(x => x.value);
 let sid = '', unlocked = false, editing = '', busy = false, timer;
 
@@ -45,6 +46,10 @@ function clearChat(resetScope = true) {
     if (sid) api('personal/chat/' + sid, undefined, 'DELETE').catch(() => {});
     sid = '';
     $('messages').replaceChildren();
+    $('review').hidden = true;
+    $('brief').close();
+    $('summary').value = '';
+    $('question').placeholder = defaultHint;
     $('welcome').hidden = false;
     if (resetScope) {
         boxes.forEach(x => x.checked = false);
@@ -130,10 +135,37 @@ for (const idea of $('ideas').children) {
         $('question').focus();
     };
 }
+function countSummary() {
+    const length = $('summary').value.trim().length;
+    $('size').textContent = unlocked ? length + ' / 400 字' : '草稿仅在本页显示，解锁后可保存。';
+    $('keep').hidden = !unlocked;
+    $('keep').disabled = !length || length > 400;
+}
+$('review').onclick = () => {
+    const items = document.querySelectorAll('#messages .user[data-include]');
+    $('summary').value = [...items].map(item => item.textContent).join('\n');
+    countSummary();
+    $('brief').showModal();
+};
+$('summary').oninput = countSummary;
+$('dismiss').onclick = () => $('brief').close();
+$('brief').onclose = () => { $('summary').value = ''; };
+$('keep').onclick = () => {
+    const text = $('summary').value.trim();
+    $('brief').close();
+    draft('past', text);
+};
 function show(result, question) {
     const out = $('messages');
     const mode = el('div', result.mode, 'mode');
-    out.append(mode, el('div', result.trace.join('  →  '), 'fact'), el('div', result.answer, 'answer'));
+    out.append(mode);
+    if (result.trace.length) {
+        const steps = el('div', '', 'steps');
+        for (const label of result.trace) steps.append(el('span', label));
+        out.append(steps);
+    }
+    out.append(el('div', result.answer, 'answer'));
+    $('question').placeholder = result.followup || defaultHint;
     if (result.facts.length) {
         const panel = el('details', '');
         panel.append(el('summary', '个人资料 · ' + result.facts.length + ' 条，自述或测量记录'));
@@ -142,8 +174,8 @@ function show(result, question) {
     }
     for (const ref of result.references) {
         const panel = el('details', '');
-        panel.append(el('summary', '相关科普 · ' + ref.question), el('p', ref.answer));
-        const link = el('a', ref.source || '查看来源');
+        panel.append(el('summary', (ref.source || '相关科普') + ' · ' + ref.question), el('p', ref.answer));
+        const link = el('a', ref.url ? '打开来源网站 ↗' : '本地资料');
         if (/^https?:\/\//i.test(ref.url)) {
             link.href = ref.url;
             link.target = '_blank';
@@ -157,7 +189,7 @@ function show(result, question) {
     } else if (unlocked && !['紧急提示','对象核对'].includes(result.mode)) {
         out.append(button('记住这次提问', () => draft('past', question)),
             button('记录一条习惯', () => draft('habit', question)));
-        if (!['用药核对','记录核对','活动限制核对'].includes(result.mode))
+        if (!['用药核对','记录核对','活动限制核对','睡眠呼吸核对','资料不足'].includes(result.mode))
             out.append(button('整理为行动计划', () => draft('plan', result.answer)));
     }
     mode.scrollIntoView({block:'start'});
@@ -182,6 +214,10 @@ $('composer').onsubmit = event => {
         try {
             const result = await api('personal/chat', {question, scope:selected(), session_id:sid});
             sid = result.session_id;
+            if (!result.draft && !['对象核对','紧急提示'].includes(result.mode)) {
+                bubble.dataset.include = 'true';
+                $('review').hidden = false;
+            }
             show(result, question);
         } catch (error) {
             bubble.remove();

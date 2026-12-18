@@ -1,0 +1,218 @@
+[
+  {
+    "question": "反复头疼时可以怎样观察和记录？",
+    "keywords": "头疼 头痛 脑袋疼 脑袋痛",
+    "answer": "反复头痛可以记头痛日记，观察可能的诱因。注意补水、规律进餐，避免长时间盯着屏幕。反复发作或越来越重应就医。突然出现极剧烈的头痛要立即求助急救。",
+    "followup": "头痛是突然发生的，还是逐渐出现的？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/symptoms/headaches/"
+  },
+  {
+    "question": "打鼾伴憋醒或呼吸暂停，需要就医吗？",
+    "keywords": "打呼噜 打呼 打鼾 鼾声 憋醒 睡眠呼吸暂停 睡着后呼吸停",
+    "answer": "睡觉时反复呼吸停顿、喘气或憋醒，尤其伴白天明显困倦，应就医评估。可以请观察到这些情况的人描述经过，医生可能安排睡眠检查。",
+    "followup": "有没有人观察到你睡着后呼吸停顿，白天也很困吗？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/sleep-apnoea/"
+  },
+  {
+    "question": "入睡困难、夜间易醒时可以先做什么？",
+    "keywords": "睡不着 失眠 入睡困难 难入睡 夜里醒 夜醒 早醒 半夜醒 睡不踏实",
+    "answer": "有困意时再上床，保持规律起床时间，白天适当活动。茶、咖啡和酒精可能影响睡眠。习惯调整没有帮助或已影响日常生活时应就医。",
+    "followup": "主要是难入睡、夜间容易醒，还是早醒后睡不回去？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/insomnia/"
+  },
+  {
+    "question": "持续疲劳和没精神可能与哪些因素有关？",
+    "keywords": "疲劳 乏力 疲倦 没力气 没精神 总觉得累 老觉得累 浑身无力 好累",
+    "answer": "睡眠、日常活动、饮食、压力及某些治疗都可能影响精力。原因不明、持续数周或影响日常的疲劳需要就医评估，不能只归咎于熬夜。",
+    "followup": "这种疲惫持续了多久，休息后能缓解吗？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/symptoms/tiredness-and-fatigue/"
+  },
+  {
+    "question": "白天经常犯困和普通疲劳有什么区别？",
+    "keywords": "犯困 白天困 白天很困 嗜睡 打瞌睡 想睡觉 老是困 特别困 打盹 白天总困 白天睡着",
+    "answer": "白天反复睡着和单纯感觉疲劳有所区别。可以记录睡眠时间。如果经常在白天睡着，或困倦已经影响生活，应就医查找原因。",
+    "followup": "是觉得没力气，还是会控制不住地睡着？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/excessive-daytime-sleepiness-hypersomnia/"
+  },
+  {
+    "question": "换季鼻塞、打喷嚏时怎样观察过敏线索？",
+    "keywords": "鼻塞 鼻子堵 鼻子不通气 打喷嚏 鼻痒 鼻子痒 过敏性鼻炎 流清涕",
+    "answer": "花粉等诱因可能引起喷嚏、鼻痒、鼻塞或眼睛痒和流泪，表现可能与感冒相似。留意症状与环境接触的关系，尽量避开已知诱因。影响睡眠或日常生活时请就医。",
+    "followup": "接触花粉或灰尘后会更明显吗？有没有鼻痒、眼痒？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/allergic-rhinitis/"
+  },
+  {
+    "question": "普通感冒期间可以如何照顾自己？",
+    "keywords": "感冒了 伤风 感冒怎么办 感冒怎么 感冒后",
+    "answer": "注意休息、补充水分和正常饮食。成人可尝试用温盐水漱口缓解咽部不适。症状加重、持续不改善或伴气短时请就医。",
+    "followup": "症状从哪天开始，有没有加重？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/common-cold/"
+  },
+  {
+    "question": "咳嗽时怎样护理，什么情况应就医？",
+    "keywords": "咳嗽 干咳 咳痰 一直咳 老咳",
+    "answer": "休息并注意补充水分。咳嗽超过三周应就医。症状迅速加重、出现胸痛、呼吸费力或咳血时需要紧急评估。",
+    "followup": "咳了多久，是干咳还是有痰？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/cough/"
+  },
+  {
+    "question": "嗓子疼、咽痛时怎么减轻不适？",
+    "keywords": "嗓子疼 嗓子痛 咽痛 咽喉痛 喉咙痛 喉咙疼 咽喉疼",
+    "answer": "注意补水和休息，可以选择凉的或柔软的食物，避开烟雾。若无法吞咽、流口水或出现呼吸困难，应立即寻求急救。",
+    "followup": "能正常喝水和吞咽吗？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/symptoms/sore-throat/"
+  },
+  {
+    "question": "口干、尿少等脱水表现要注意什么？",
+    "keywords": "脱水 尿很少 尿量减少 尿少 口干舌燥",
+    "answer": "口干、尿量减少、尿色深或头晕可能与脱水有关。恶心时可先小口补充液体。站起后头晕不缓解、呼吸急促或异常嗜睡应紧急就医。",
+    "followup": "现在能喝下水吗，尿量与平时相比怎样？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/dehydration/"
+  },
+  {
+    "question": "腹泻或呕吐时怎样补充水分？",
+    "keywords": "腹泻 拉肚子 拉稀 呕吐 上吐下泻 吐了好几次",
+    "answer": "注意休息和补液。恶心时从小口喝水开始，能吃时再进食，暂时避开高脂或辛辣食物。持续呕吐、喝不进水或出现血便应及时就医。",
+    "followup": "今天能喝下水并保持正常排尿吗？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/symptoms/diarrhoea-and-vomiting/"
+  },
+  {
+    "question": "排便费力、便秘时有哪些生活调整？",
+    "keywords": "便秘 排便困难 排便费力 拉不出 大便干 排不出",
+    "answer": "逐渐增加膳食纤维，补充水分，适当活动，留出固定时间如厕，有便意时不要一直忍着。反复便秘、出现便血或不明原因体重下降应就医。",
+    "followup": "最近饮食、活动量或排便习惯有变化吗？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/constipation/"
+  },
+  {
+    "question": "饭后反酸、烧心时要注意哪些习惯？",
+    "keywords": "胃酸 反酸 烧心 反流 泛酸 酸水",
+    "answer": "反酸或烧心可能在饭后、躺下或弯腰时加重。可尝试少量多餐，避开个人诱因，临睡前不要进食。经常烧心、吞咽困难或体重无故下降应就医。",
+    "followup": "主要在饭后出现，还是平躺时更明显？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/heartburn-and-acid-reflux/"
+  },
+  {
+    "question": "腰背疼痛时是否需要一直躺着？",
+    "keywords": "腰疼 腰痛 后背疼 背痛 下背痛 腰酸背痛",
+    "answer": "一般腰背痛可在能够耐受时维持日常活动，避免长时间卧床。突然剧烈疼痛或快速加重需紧急评估。若新出现大小便控制异常或会阴麻木，请立即急诊。",
+    "followup": "疼痛是否与受伤有关，有没有新出现的腿麻或无力？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/back-pain/"
+  },
+  {
+    "question": "久坐后脖子疼、颈部僵硬怎么办？",
+    "keywords": "脖子疼 颈痛 颈部僵硬 脖子僵 颈椎疼 脖子痛 肩颈酸",
+    "answer": "长时间保持同一姿势可能引起颈部不适。注意坐姿，适时变换姿势，在舒适范围内轻柔活动颈部。转头困难时不要驾驶，持续数周未缓解应就医。",
+    "followup": "转头是否受限，有没有伴随手臂麻木？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/symptoms/neck-pain-and-stiff-neck/"
+  },
+  {
+    "question": "站起来头晕时怎样避免摔倒？",
+    "keywords": "头晕 晕眩 眩晕 站起来眼前发黑 头昏",
+    "answer": "出现头晕时可先躺下，缓解后再慢慢起身。避免突然改变姿势，头晕时不要驾驶、爬梯或操作重型机械。反复发作应就医。",
+    "followup": "是站起时发晕，还是感觉周围在旋转？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/symptoms/dizziness/"
+  },
+  {
+    "question": "心慌、心悸时哪些情况需要及时处理？",
+    "keywords": "心慌 心悸 心跳很快 心跳加速 心跳突然快 心跳快 心脏怦怦",
+    "answer": "剧烈运动、咖啡因、压力或睡眠不足等都可能与心悸有关。反复出现或越来越频繁应就医。当前心悸不缓解，或伴胸痛、气短、晕厥时应立即急救。",
+    "followup": "心慌现在还持续吗，有没有胸痛、气短或快要晕倒的感觉？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/symptoms/heart-palpitations/"
+  },
+  {
+    "question": "偏头痛有哪些常见表现？",
+    "keywords": "偏头痛 偏头疼 一侧头痛",
+    "answer": "偏头痛可能表现为一侧搏动性头痛，活动时加重，并伴恶心、怕光或怕声音。这些症状不能单独确诊。突然发生的极剧烈头痛应立即寻求急救。",
+    "followup": "是否伴有恶心，或对光线、声音特别敏感？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/migraine/"
+  },
+  {
+    "question": "饭后消化不良时可以先调整什么？",
+    "keywords": "消化不良 饭后腹胀 饭后胃胀 吃完饭胃胀",
+    "answer": "进食后可能出现饱胀、烧心等消化不良表现。可以减少咖啡、茶、可乐和酒精，避免临睡前吃东西。反复发生或疼痛明显应就医。",
+    "followup": "进食后多久出现，主要是饱胀还是疼痛？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/indigestion/"
+  },
+  {
+    "question": "成人发烧时在家应注意什么？",
+    "keywords": "发烧 发热 高烧 低烧 体温高",
+    "answer": "成人发热期间要休息、注意补水，尽量待在家里并避免与他人密切接触。居家护理后仍不改善或反而加重，应及时就医。",
+    "followup": "测到的体温是多少，发热持续多久了？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/symptoms/fever-in-adults/"
+  },
+  {
+    "question": "压力太大时怎样从小事开始调整？",
+    "keywords": "压力大 压力太大 压力很大 压力好大 精神紧绷 压力山大",
+    "answer": "压力可能影响睡眠、进食和情绪。可以试试调整时间安排、练习放松呼吸、与可信任的人交流。感觉难以应对时应向专业人员求助。",
+    "followup": "现在影响最大的是睡眠、食欲，还是日常学习和工作？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/feelings-and-symptoms/stress/"
+  },
+  {
+    "question": "膝盖痛时是否应该继续负重？",
+    "keywords": "膝疼 膝痛 膝盖痛 膝盖疼 膝盖不舒服 膝关节痛",
+    "answer": "膝痛时先减少负重，避免久站。若无法活动膝盖或承重、明显肿胀变形，或膝部红热同时伴发热，应紧急就医。",
+    "followup": "目前能正常承重走路吗，是否有明显肿胀？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/symptoms/knee-pain/"
+  },
+  {
+    "question": "疑似吃坏东西时怎么照顾自己？",
+    "keywords": "吃坏肚子 吃坏东西 食物中毒",
+    "answer": "注意休息，少量多次补充液体，能进食后再恢复饮食。不要仅凭某次进食就判断病因。持续呕吐、无法补液或有血便应及时就医。",
+    "followup": "症状从什么时候开始，现在能喝下水吗？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/food-poisoning/"
+  },
+  {
+    "question": "在家测血压时姿势和准备有哪些要点？",
+    "keywords": "量血压 测血压 自测血压 测量血压 血压怎么测 血压怎么量 血压测量",
+    "answer": "测量前安静坐至少五分钟。背部有支撑，双脚平放地面，双腿不交叉。袖带贴裸露皮肤，手臂有支撑并与胸部同高，测量时不要说话。记录读数供复诊时参考。",
+    "followup": "测量前是否静坐休息，手臂有没有支撑？",
+    "source": "美国 CDC",
+    "url": "https://www.cdc.gov/high-blood-pressure/measure/index.html"
+  },
+  {
+    "question": "睡了很久仍然没精神，该关注什么？",
+    "keywords": "睡不够 睡够 睡眠质量 睡醒还是困 睡醒很累 睡醒还是累 睡很久 睡得很久",
+    "answer": "睡眠质量还取决于是否连续、醒后能否恢复精力。夜里反复醒来、睡够仍疲惫或困倦都值得留意。持续有睡眠问题请咨询医生。",
+    "followup": "夜里是否经常醒，早上醒来感觉恢复了吗？",
+    "source": "美国 CDC",
+    "url": "https://www.cdc.gov/sleep/about/index.html"
+  },
+  {
+    "question": "想减脂或减重，怎样定一个能执行的计划？",
+    "keywords": "减脂 减重 减肥 控制体重 瘦身",
+    "answer": "把目标拆成具体可行的行为，同时关注饮食、日常活动、睡眠和压力。记录当前习惯，先从少数能做到的改变开始，定期回顾和调整。",
+    "followup": "你最容易先改变哪件事，平时什么时候方便活动？",
+    "source": "美国 CDC",
+    "url": "https://www.cdc.gov/healthy-weight-growth/losing-weight/index.html"
+  },
+  {
+    "question": "晚上喝茶或咖啡会影响入睡吗？",
+    "keywords": "咖啡 咖啡因 浓茶 奶茶 熬夜 晚睡",
+    "answer": "咖啡因的兴奋作用可能持续数小时，下午或晚上摄入可能妨碍入睡。工作日与周末尽量保持相近的作息，睡前留出安静放松的时间。",
+    "followup": "最后一次喝含咖啡因的饮品通常在几点？",
+    "source": "美国 NHLBI",
+    "url": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits"
+  }
+]

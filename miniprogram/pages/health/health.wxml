@@ -351,7 +351,9 @@
           </block>
           <view class="trace" wx:for="{{item.facts}}" wx:for-item="fact" wx:key="*this">{{fact}}</view>
           <view class="trace" wx:for="{{item.references}}" wx:for-item="ref" wx:key="question">
-            <text selectable>相关科普 · {{ref.source}}\n{{ref.answer}}\n{{ref.url}}</text>
+            <text selectable>{{ref.source}} · {{ref.question}}
+{{ref.answer}}
+{{ref.url}}</text>
           </view>
           <text wx:if="{{item.role === 'user' || item.savable}}" bindtap="remember" data-index="{{index}}" class="remember">{{item.role === 'user' ? '整理为记忆' : '整理为行动计划'}}</text>
         </view>
@@ -377,7 +379,7 @@
       <view class="input-wrapper">
         <textarea
           class="chat-input"
-          placeholder="描述你的困扰或继续追问…"
+          placeholder="{{promptHint || '描述你的困扰或继续追问…'}}"
           value="{{chatInput}}"
           bindinput="onChatInput"
           confirm-type="send"
@@ -391,7 +393,7 @@
     </block>
   </view>
 
-  <view wx:if="{{activeTab === 'chat'}}" class="trace">提问、近四次提问与匹配资料可能发送至模型。仅供科普，急症请立即联系急救。</view>
+  <view wx:if="{{activeTab === 'chat'}}" class="trace">提问、相关追问与匹配资料可能发送至模型。仅供科普，急症请立即联系急救。</view>
   <view wx:else class="status-bar">
     <view class="status-item">
       <view class="status-dot"></view>

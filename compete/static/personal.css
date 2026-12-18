@@ -51,6 +51,10 @@ h1{margin:12px 0 0;font-size:clamp(23px,2.4vw,36px);letter-spacing:-.04em}
 .user{background:var(--tint);width:fit-content;max-width:88%;margin:26px 0 18px auto;padding:12px 18px;border-radius:18px 18px 2px 18px}
 .answer{line-height:1.85;margin:10px 0}
 .mode{color:var(--teal);font-weight:bold}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.steps span{background:var(--tint);color:#285e54;padding:4px 9px;border-radius:6px;font-size:12px}
+#brief textarea{line-height:1.8}
+@media(max-width:520px){.bar small{display:none}.bar .row{gap:8px}.bar button{font-size:13px}}
 details{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px}
 summary{cursor:pointer;color:var(--teal)}
 .fact{padding:6px 0}

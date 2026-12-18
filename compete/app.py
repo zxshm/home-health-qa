@@ -48,7 +48,7 @@ app.config.update(MAX_CONTENT_LENGTH=10 * 1024 * 1024,
 app.register_blueprint(profiles)
 app.register_blueprint(personal)
 app.add_url_rule("/personal", "personal", personal_page)
-app.config["PERSONAL_MODEL"] = lambda: agent_completion if BASE_URL and MODEL_ID else None
+app.config["PERSONAL_MODEL"] = lambda: partial(agent_completion, require_tools=True) if BASE_URL and MODEL_ID else None
 app.config["PERSONAL_SEARCH"] = lambda: search_knowledge_base if RAG_ENABLED else None
 
 
@@ -269,12 +269,12 @@ def sse(payload):
     return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
 
-def agent_completion(messages, tools, timeout, stream=False):
+def agent_completion(messages, tools, timeout, stream=False, require_tools=False):
     headers = {"Authorization": f"Bearer {API_KEY}"} if API_KEY else {}
     payload = {"model": MODEL_ID, "messages": messages, "stream": stream, "temperature": 0.2,
                "max_tokens": 2048}
     if tools:
-        payload.update(tools=tools, tool_choice="auto")
+        payload.update(tools=tools, tool_choice="required" if require_tools else "auto")
     if MODEL_ID.lower().startswith("qwen"):
         payload["enable_thinking"] = False
     response = requests.post(f"{BASE_URL}/chat/completions", headers=headers, json=payload,
