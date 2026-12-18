@@ -10,7 +10,7 @@ from cryptography.exceptions import InvalidTag
 
 import consultation as qa
 import routine
-from daily import DROWSY, followup, matches, unsupported_action
+from daily import DROWSY, PRIMARY, followup, matches, unsupported_action
 from evidence import as_reference
 from health_agent import execute, parse_args, tool
 from measurements import FAMILY, PERSON, MeasurementError, readings, sampling_conditions
@@ -311,6 +311,9 @@ class Research:
                 n
                 for n in rows
                 if self.overview
+                or (qa.FIT.search(self.topic) and n.get("semantic") in ("commute","work","availability","setting","movement","goal"))
+                or (qa.SLEEP.search(self.topic) and n.get("semantic") in ("sleep","rest","work"))
+                or (qa.FOOD.search(self.topic) and n.get("semantic") in ("food","meal"))
                 or relevant(n["text"], self.topic)
                 or (
                     n["kind"] == "plan"
@@ -558,6 +561,10 @@ class Research:
                 return "以往咨询", "上次留下的线索是：\n" + "\n".join(past) + "\n这次和当时有什么变化？"
             if qa.PAST.search(self.q):
                 return "以往咨询", "没有找到可用的相关咨询记录。可以补充上次的主要问题。"
+        # 急症和伤口处理依照核对好的原文摘要展示，避免生成时遗漏警示。
+        specific = [x for x in PRIMARY if self.refs and self.refs[0]["url"]==x["url"]]
+        if specific and any(token in specific[0]["keywords"] for token in ("流鼻血","烫伤","割伤","中暑","荨麻疹","耳鸣","牙痛","虫咬","腹痛")):
+            return "本地科普",specific[0]["answer"]+"\n"+specific[0]["followup"]
         if self.model and (self.refs or self.facts or qa.PLAN.search(t)):
             self.messages = [
                 dict(

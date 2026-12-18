@@ -24,6 +24,10 @@ function configure(data) {
     $('consultMode').value = data.mode;
     $('learn').checked = !data.configured || !!data.learn;
     $('follow').checked = !data.configured || !!data.follow;
+    $('desktopBox').hidden = !data.desktopAvailable;
+    $('desktop').checked = !!data.desktop;
+    $('queueState').textContent = data.queue === 'error' ? '同步失败，请重新保存偏好。' :
+        data.desktop && data.queue ? '已核对 ' + data.queue + ' 个待提醒时间' : '';
     $('limited').open = false;
     $('choices').hidden = !unlocked;
     $('access').textContent = unlocked ? (data.changed ? '模型服务地址已变化，已切换到本机处理。' :
@@ -34,13 +38,14 @@ function configure(data) {
 $('consultMode').onchange = describe;
 $('saveMode').onclick = () => task(async () => {
     const data = await api('personal/settings', {confirmed:true,mode:$('consultMode').value,
-        learn:$('learn').checked,follow:$('follow').checked});
+        learn:$('learn').checked,follow:$('follow').checked,
+        ...(preference.desktopAvailable ? {desktop:$('desktop').checked} : {})});
     boxes.forEach(x => x.checked = false);
     clearChat(false);
     configure(data);
     $('side').close();
     await loadNotes();
-    notice('已保存 · ' + modes[data.mode]);
+    if (data.queue !== 'error') notice('已保存 · ' + modes[data.mode] + (data.queue && data.desktop ? ' · 系统提醒 ' + data.queue + ' 项' : ''));
 });
 function endProposal() {
     for (const node of document.querySelectorAll('.offer .actions')) node.remove();
@@ -73,9 +78,11 @@ function renderExtras(out,result) {
     const p = result.proposal;
     if (!p) return;
     const plan = p.kind === 'plan';
-    const label = p.kind === 'adjust' ? '计划修改' : p.kind === 'measurement' ? '测量值' : [...$('kind').options].find(o => o.value === p.kind).text;
+    const label = p.kind === 'clinical' ? '多条健康自述' : p.kind === 'adjust' ? '计划修改' : p.kind === 'measurement' ? '测量值' : [...$('kind').options].find(o => o.value === p.kind).text;
     const box = el('section','','offer');
     box.append(el('strong',plan ? p.topic + ' · 建议下一步' : '核对' + label),el('p',p.text));
+    if (p.kind === 'clinical') box.querySelector('p').style.whiteSpace = 'pre-line';
+    if (p.prompt && (p.follow || !plan)) box.append(el('small','下次想问你 · ' + p.prompt));
     if (plan) box.append(el('small',p.follow ? '采纳后 ' + p.days + ' 天再问你，根据反馈调整。' : '采纳后只保存计划。'));
     const actions = el('div','','actions');
     actions.append(button(plan ? '按这个来' : '确认保存', () => quick(plan ? '按这个来' : '确认保存')),
@@ -130,6 +137,8 @@ async function sendTurn(question,pending) {
     }, 850);
     try {
         const result = await api('personal/chat',body);
+        if (result.queue === 'error') result.trace.push('系统提醒未同步，请检查设置后重试');
+        else if (result.queue && preference.desktop) result.trace.push('Windows 系统队列已核对 · ' + result.queue + ' 个待提醒时间');
         reviewTarget = null;
         endProposal();
         return result;

@@ -9,10 +9,13 @@ from medical_terms import normalize
 LIBRARY = Path(__file__).parent / "knowledge"
 DAILY = json.loads((LIBRARY / "daily_qa.json").read_text(encoding="utf8"))
 MANAGEMENT = json.loads((LIBRARY / "management_qa.json").read_text(encoding="utf8"))
-TOPICS = DAILY + MANAGEMENT
+PRIMARY = json.loads((LIBRARY / "primary_care.json").read_text(encoding="utf8"))
+TOPICS = DAILY + MANAGEMENT + PRIMARY
 # 疾病结论、儿童和孕期等问题不能套用普通成人自护建议。
 SPECIAL = re.compile(r"小孩|儿童|小朋友|宝宝|婴|幼儿|孕|哺乳|新生儿|确诊|是不是得了|是不是患|术后|处方|剂量|吃药|用药|(?<![0-9一二三四五六七八九十两百])(?:[0-9]|1[0-7]|[一二三四五六七八九两]|十[一二三四五六七]?)岁")
-DANGER = re.compile(r"(?:突然|突发|一下子).{0,8}(?:剧烈头[疼痛]|头[疼痛](?:欲裂|得(?:非常|很)?厉害|得要命|(?:非常|很)?剧烈))|"
+DANGER = re.compile(r"(?:突然|突发).{0,4}(?:听力下降|听不见|剧烈腹痛|一侧无力)|(?:舌头|嘴唇|咽喉|喉咙).{0,4}(?:突然肿|肿起来|肿大)|"
+                    r"(?:中暑|高温).{0,10}(?:意识不清|意识模糊|抽搐)|喷射性出血|出血不止|止不住血|(?:鼻血|出血|流血).{0,4}止不住|"
+                    r"(?:突然|突发|一下子).{0,8}(?:剧烈头[疼痛]|头[疼痛](?:欲裂|得(?:非常|很)?厉害|得要命|(?:非常|很)?剧烈))|"
                     r"(?:头[疼痛]|脑袋疼).{0,5}(?:突然|一下子).{0,4}(?:剧烈|炸开|要爆炸)|"
                     r"无法吞咽|吞不下口水|呕血|吐血|咳出大量血|大小便失禁|会阴麻木|"
                     r"(?:心慌|心悸|心跳很快).{0,14}(?:快晕|要晕|气短|没有缓解|一直不停)|"

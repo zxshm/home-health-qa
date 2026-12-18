@@ -338,3 +338,170 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(r.status_code, 409)
         self.signin("unlock")
         self.assertFalse(self.notes())
+
+    def test_semantic_memory_grounded_across_chats(self):
+        self.setmode("private")
+        self.model.side_effect = [
+            {
+                "content": json.dumps(
+                    {
+                        "notes": [
+                            {"part": 0, "slot": "commute"},
+                            {"part": 1, "slot": "availability"},
+                            {"part": 2, "slot": "setting"},
+                            {"part": 99, "slot": "food"},
+                        ]
+                    }
+                )
+            },
+            {"content": json.dumps({"notes": [{"part": 0, "slot": "availability"}]})},
+        ]
+        self.ask("我平日通勤靠地铁，工作日只有午休能离开工位，室内比户外更适合我。")
+        self.assertEqual(len(self.notes()), 3)
+        self.ask("我改成下班后才方便离开工位")
+        self.assertEqual(len(self.notes()), 3)
+        self.setmode("local")
+        answer = self.ask("给我一个运动计划")
+        self.assertIn("离开工位", str(answer["facts"]))
+        self.assertNotIn("只有午休", str(answer["facts"]))
+        self.assertEqual(self.model.call_count, 2)
+
+    def test_no_inferred_sensitive_or_void_memory(self):
+        self.setmode("private")
+        self.model.return_value = {
+            "content": json.dumps(
+                {
+                    "notes": [
+                        {"part": 0, "slot": "commute", "text": "伪造内容"},
+                        {"part": False, "slot": "setting"},
+                        {"part": 0, "slot": "drug"},
+                    ]
+                }
+            )
+        }
+        self.ask("我平日通勤坐地铁")
+        self.assertFalse(self.notes())
+        self.ask("我平日通勤坐地铁，这次不要记录")
+        self.ask("如果我每天开车通勤")
+        self.ask("我妈早上通常搭地铁")
+        self.assertFalse(self.notes())
+
+    def test_model_tailored_plan_has_own_followup(self):
+        self.setmode("private")
+
+        def response(messages, tools, timeout):
+            system = messages[0]["content"]
+            if "step" in system:
+                return {
+                    "content": json.dumps(
+                        dict(step="遛狗时身体允许就轻松走一段，记下感受。", prompt="遛狗时走起来感觉如何？")
+                    )
+                }
+            return {"content": ""}
+
+        self.model.side_effect = response
+        result = self.ask("我想利用遛狗的机会制定个运动计划")
+        self.assertIn("遛狗", result["proposal"]["text"])
+        self.ask("好")
+        self.now += timedelta(days=8)
+        self.assertIn("遛狗", self.c.get("/api/personal/due").json["due"][0]["question"])
+
+    def test_guard_limits_and_commute(self):
+        from coach import Coach
+
+        draft = dict(kind="plan", topic="活动", text="记下活动感受")
+        for text in ["午休在地铁站走动并记录感受", "午休走5分钟后记录感受", "午休去跑步并记录感受"]:
+            m = Mock(return_value={"content": json.dumps(dict(step=text, prompt="你今天感觉怎么样？"))})
+            c = Coach(m, lambda: None, lambda label: None)
+            plan = c.tailor(
+                draft,
+                "我不喜欢跑步，帮我做个运动计划",
+                ["日常习惯（2025-02-05）我通勤靠地铁", "偏好与限制（2025-02-05）只有午休方便，在室内"],
+                [],
+            )
+            self.assertIn("室内", plan["text"])
+            self.assertNotIn("地铁", plan["text"])
+            self.assertNotIn("5分钟", plan["text"])
+
+    def test_review_adjustment_preserves_progress(self):
+        self.ask("我想制定运动计划")
+        self.ask("好")
+        self.ask("打卡")
+        self.now += timedelta(days=7)
+        r = self.ask("运动没坚持，午休被临时会议占了")
+        self.assertEqual(r["proposal"]["kind"], "adjust")
+        self.assertNotIn("午休", r["proposal"]["text"])
+        self.ask("好")
+        item = self.notes()[0]
+        self.assertEqual(len(item["reviews"]), 1)
+        self.assertEqual(item["previous"], 1)
+        self.assertIn("原地", item["text"])
+        self.assertEqual(item["repeat"], 1)
+
+    def test_drug_labels_and_denials(self):
+        self.setmode("private")
+        self.ask("我正在服用华法林")
+        self.ask("好")
+        result = self.ask("我头痛可以吃布洛芬吗？")
+        self.assertIn("出血", result["answer"])
+        self.assertIn("dailymed.nlm.nih.gov", result["references"][0]["url"])
+        self.model.assert_not_called()
+        self.sid = ""
+        self.assertFalse(self.ask("布洛芬能吃吗？", scope=["history"])["references"])
+        self.setmode("temporary")
+        self.assertFalse(self.ask("我没在吃华法林，想问布洛芬")["references"])
+        self.assertIn("禁忌", self.ask("非布司他和硫唑嘌呤可以一起吃吗")["answer"])
+        self.assertIn("不能排除", self.ask("阿莫西林和布洛芬")["answer"])
+
+    def test_multiple_medical_statements(self):
+        r = self.ask("我对青霉素过敏，正在服用华法林，以前得过胃炎")
+        self.assertEqual(r["proposal"]["kind"], "clinical")
+        self.assertFalse(self.notes())
+        self.ask("确认保存")
+        self.assertEqual({n["kind"] for n in self.notes()}, {"allergy", "drug", "history"})
+        self.assertIn("出血", self.ask("能吃布洛芬吗")["answer"])
+
+    def test_drug_index_complete(self):
+        from drug_labels import INDEX, NAMES, check
+
+        self.assertEqual(len(INDEX), 49)
+        for pair, rule in INDEX.items():
+            q = "和".join(NAMES[d][0] for d in pair)
+            refs = check(q, [])[1]
+            self.assertEqual(len(refs), 1, q)
+            self.assertIn(rule["id"], refs[0]["url"])
+            en = " and ".join(d.replace("_", " ") for d in pair)
+            self.assertEqual(len(check(en, [])[1]), 1, en)
+
+    def test_new_sources(self):
+        from daily import PRIMARY, matches
+
+        self.assertEqual(len(PRIMARY), 31)
+        for item in PRIMARY:
+            phrase = item["keywords"].split()[0]
+            self.assertEqual(matches(phrase + "怎么办")[0], item, phrase)
+        self.assertIn("dry-eyes", self.ask("眼睛干涩怎么办")["references"][0]["url"])
+        self.assertEqual(self.ask("耳鸣还突然听力下降")["mode"], "紧急提示")
+        self.assertEqual(self.ask("鼻血止不住怎么办")["mode"], "紧急提示")
+        self.assertIn("流动水", self.ask("烫伤该怎么办")["answer"])
+
+    def test_queue_opt_in_and_cancel(self):
+        import desktop_reminders
+
+        with patch.object(desktop_reminders, "enabled", return_value=True), patch.object(
+            desktop_reminders, "schedule", return_value=1
+        ) as sync:
+            self.ask("一周后提醒我记录睡眠")
+            sync.assert_not_called()
+            payload = dict(confirmed=True, mode="local", learn=True, follow=True, desktop=True)
+            reply = self.c.post("/api/personal/settings", json=payload)
+            self.assertEqual(reply.headers.get("X-Review-Queue"), "1")
+            self.assertEqual(len(sync.call_args.args[1]), 1)
+            self.assertTrue(all(isinstance(ts, int) for ts in sync.call_args.args[1]))
+            self.sid = ""
+            self.ask("取消睡眠回访")
+            self.assertEqual(sync.call_args.args[1], [])
+            sync.side_effect = RuntimeError
+            reply = self.c.post("/api/personal/settings", json=dict(payload, desktop=False))
+            self.assertEqual(reply.headers["X-Review-Queue"], "error")
+            self.assertFalse(reply.json["desktop"])

@@ -99,9 +99,14 @@
     <p id="explain"></p>
     <div id="autoSettings" hidden>
       <label><input type="checkbox" id="learn">记住习惯、目标和偏好，保留咨询主题 30 天</label>
-      <small>可撤销。病史、过敏和用药先单独核对。</small>
+      <small>私人助手可用模型筛选自述原句。可撤销，病史、过敏和用药先单独核对。</small>
       <label><input type="checkbox" id="follow">采纳计划后自动安排回访，按反馈调整间隔</label>
-      <small>页面打开且已解锁时提醒。关闭此项不取消已排的单次回访。</small>
+      <small>解锁后在对话中提醒。关闭此项不取消已排的单次回访。</small>
+      <div id="desktopBox" hidden>
+        <label><input type="checkbox" id="desktop">同时安排 Windows 系统提醒</label>
+        <small>关闭网页后仍有效，仅显示通用提示。系统需已登录并允许 Python 通知。取消勾选并保存可移除待发提醒。</small>
+        <small id="queueState" role="status"></small>
+      </div>
     </div>
     <button class="primary" id="saveMode">保存偏好并返回</button>
     <details id="limited"><summary>只在这次对话指定资料</summary>
@@ -178,7 +183,7 @@
       <option value="3">3 天后再问</option><option value="7">7 天后再问</option>
       <option value="14">14 天后再问</option><option value="30">30 天后再问</option>
     </select></label>
-    <p>页面打开并解锁时显示到期提醒，错过的回访会在下次解锁后显示。需要离线提醒时请另存日历。</p>
+    <p>解锁时显示到期提醒。可在助手偏好中开启 Windows 提醒，或另存日历。</p>
     <label><input id="agree" type="checkbox" required> 同意按以上时间随访</label>
     <button class="primary">确认开启随访</button>
   </form>

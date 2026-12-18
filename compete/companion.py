@@ -10,7 +10,10 @@ from urllib.parse import urlsplit
 from flask import current_app, g, jsonify
 
 import advisor
+import desktop_reminders
+import drug_labels
 import care
+from coach import Coach
 import consultation as qa
 import profiles
 import routine
@@ -60,6 +63,13 @@ def settings(body):
         ):
             return _error("请确认咨询方式")
         data = {k: body[k] for k in DEFAULT} if body["mode"] != "temporary" else dict(DEFAULT)
+        old = preferences()
+        if "desktop" in body and (not desktop_reminders.enabled() or type(body["desktop"]) is not bool):
+            return _error("系统提醒仅可在本机网页配置")
+        data["desktop"] = bool(
+            body["mode"] != "temporary" and body.get("desktop", old.get("desktop", False))
+        )
+        g.clear_desktop = old.get("desktop", False) or ("desktop" in body and not data["desktop"])
         data["provider"] = provider()
         value = _seal(g.client.key, json.dumps(data).encode(), uid + b":assistant")
         with database() as db:
@@ -78,6 +88,7 @@ def settings(body):
     return jsonify(
         success=True,
         **preferences(),
+        desktopAvailable=desktop_reminders.enabled(),
         configured=bool(g.client.account and configured()),
         host=urlsplit(provider()).hostname or "",
     )
@@ -130,6 +141,7 @@ def update(db, mid, action):
     item.pop("stamp", None)
     if "replacement" in action:
         item["text"] = action.pop("replacement")
+        item["checkin"] = action.get("prompt", "")
         store(db, mid, item)
         return routine.plan_view(item), None
     if "interval" in action:
@@ -643,6 +655,9 @@ def respond(body, q, sid, rid, manual):
     entry = measure_request(q) if write else None
     appointment = reminder(q) if write else None
     control = None
+    helper = Coach(
+        current_app.config["PERSONAL_MODEL"]() if cfg["mode"] == "private" and write else None, check, emit
+    )
     if (
         write
         and not adjusting
@@ -684,7 +699,12 @@ def respond(body, q, sid, rid, manual):
         if pending["kind"] == "adjust":
             action = (
                 pending["id"],
-                dict(replacement=pending["text"], action="replace", cycle=pending["cycle"]),
+                dict(
+                    replacement=pending["text"],
+                    action="replace",
+                    cycle=pending["cycle"],
+                    prompt=pending.get("prompt", ""),
+                ),
             )
         elif pending["kind"] == "plan":
             changes = [
@@ -694,8 +714,11 @@ def respond(body, q, sid, rid, manual):
                     category=pending["topic"],
                     after=cfg["follow"],
                     days=pending["days"],
+                    checkin=pending.get("prompt", ""),
                 )
             ]
+        elif pending["kind"] == "clinical":
+            changes = pending["entries"]
         else:
             changes = [pending]
         r = local("对话确认", "", "核对上一轮待确认内容")
@@ -710,6 +733,21 @@ def respond(body, q, sid, rid, manual):
     elif control:
         r, action = control
         proposal = r.pop("proposal", None)
+        if (
+            action
+            and action[1]["action"] == "review"
+            and action[1]["outcome"] in ("same", "unsure")
+            and action[1].get("interval", 1)
+        ):
+            plan = next(x for x in items() if x["id"] == action[0])
+            if plan["topic"] in ("活动", "饮食", "压力", "睡眠") and len(q) >= 7:
+                base = dict(kind="adjust", id=plan["id"], topic=plan["topic"], text=plan["text"])
+                revised = helper.tailor(base, q, [], [], feedback=action[1]["outcome"])
+                if revised is not base:
+                    proposal = revised
+                    r["answer"] = "已记下这次遇到的困难。可以先试试下面这个调整，原来的打卡会保留。"
+        elif proposal and proposal["kind"] == "adjust":
+            proposal = helper.tailor(proposal, q, [], [])
     elif re.fullmatch(
         r"(?:看看|说说|列出|你还|还|告诉我|查看|查询|你)?(?:记住了什么|记得我什么|我的记忆|我的个人档案|记住了哪些|我的习惯|我的偏好|我的目标)(?:是什么|有哪些|吗)?[？?。！! ]*",
         q,
@@ -727,7 +765,8 @@ def respond(body, q, sid, rid, manual):
     elif draft and not no_store:
         proposal = (medical or draft) if write else None
         r = local(
-            "待确认记忆", "请核对下面这条记录。" if write else "当前未开启自动记忆，可在解锁后手动保存。"
+            "待确认记忆",
+            "请核对下方内容后再确认。" if write else "当前未开启自动记忆，可在解锁后手动保存。",
         )
         if not write:
             r["draft"] = draft
@@ -739,8 +778,14 @@ def respond(body, q, sid, rid, manual):
     ):
         if qa.MED.search(q):
             facts = qa.recall(items(), scope & {"history", "drug", "allergy"}, q)
-            r = local("用药核对", qa.local_reply(q, facts, []), "本机核对用药、病史和过敏自述")
+            warning, refs = drug_labels.check(q, items())
+            context = "\n".join(facts)
+            if context:
+                warning += "\n请一并核对以下自述。\n" + context
+            r = local("用药核对", warning, "本机核对用药、病史和过敏自述")
+            r["trace"].append(f"本地药品说明书索引 · 命中 {len(refs)} 个药对")
             r["facts"] = facts
+            r["references"] = refs
         elif medical:
             r = local(
                 "核对自述",
@@ -753,6 +798,8 @@ def respond(body, q, sid, rid, manual):
         proposal = medical if cfg["learn"] else None
     else:
         lines = advisor.inline_math(q)
+        if write and cfg["learn"] and not medical and not lines and not advisor.GENERAL.search(q):
+            auto = helper.extract(q, auto)
         remember = True
         if lines:
             r = local("本机计算", "\n".join(lines), "核对本次输入、单位和顺序")
@@ -773,16 +820,27 @@ def respond(body, q, sid, rid, manual):
             )
             search = current_app.config["PERSONAL_SEARCH"]()
             emit("正在选择需要的资料")
-            r = advisor.Research(q, topic, scope, items, records, search, model, check, emit).complete()
+            research = advisor.Research(q, topic, scope, items, records, search, model, check, emit)
+            research.end = min(research.end, helper.until)
+            r = research.complete()
         if write:
             if cfg["learn"] and medical:
                 proposal = medical
             elif not lines and r["mode"] != "日常记录":
                 proposal = care.proposal("调整计划" if adjusting else q, topic, r, items())
+                if proposal and not (adjusting and re.search("太难|太复杂|简单点|没时间", q)):
+                    proposal = helper.tailor(proposal, q, r["facts"], r["references"])
+                    if proposal.get("prompt") and care.PLAN.search(q) and proposal["topic"] == "活动":
+                        if "午休" in proposal["text"]:
+                            r["answer"] = (
+                                "把活动放进你已有的午休空档，不用另外找时间。先看看安排是否方便、身体是否适应。"
+                            )
+                        elif r["mode"] == "本地回顾":
+                            r["answer"] = "先试一个容易做到的动作。可以根据实际感受再改时间或换掉它。"
                 if proposal and adjusting:
                     if re.search("太难|太复杂|简单点|没时间", q):
                         proposal["text"] = "每天只记录一次" + proposal["topic"] + "方面的感受和时间。"
-                    r["answer"] = "我把建议改成了更适合这次要求的一步。" + proposal["text"]
+                    r["answer"] = "按你刚补充的条件调整了这一步，确认后再保存。"
         if (
             write
             and cfg["learn"]
@@ -808,6 +866,7 @@ def respond(body, q, sid, rid, manual):
                             slot="咨询" + label,
                         )
                     )
+    r["trace"].extend(helper.trace)
     if proposal:
         r["proposal"] = dict(proposal, follow=bool(cfg["follow"] and proposal["kind"] == "plan"))
     if changes or action:
@@ -817,6 +876,8 @@ def respond(body, q, sid, rid, manual):
                 check()
                 if action:
                     plan, notice = update(db, *action)
+                    if proposal and proposal["kind"] == "adjust":
+                        proposal["cycle"] = plan["cycle"]
                     if plan["due"] and action[1]["action"] in ("schedule", "review", "snooze"):
                         r["answer"] += "\n下次回访时间 " + plan["due"].replace("T", " ") + "。"
                 measurement = accepting and pending and pending["kind"] == "measurement"
@@ -828,13 +889,16 @@ def respond(body, q, sid, rid, manual):
                     saved = persist(db, changes)
                 if appointment:
                     r["answer"] = (
-                        "已安排单次回访。页面打开且档案解锁时提醒。"
+                        "已安排单次回访。打开助手并解锁后可以直接回应。"
                         if saved and saved[0].get("id")
                         else "没有新增，请检查是否已有计划或记忆已满。"
                     )
                 r["changes"] = saved
                 if accepting and action:
                     r["answer"] = "已更新计划。" + plan["text"]
+                elif accepting and pending["kind"] == "clinical":
+                    count = sum(bool(x.get("id")) for x in saved)
+                    r["answer"] = f"已新增 {count} 条自述。重复或超出容量的内容不会重复写入。"
                 elif accepting and not measurement:
                     r["answer"] = (
                         "已记下。" + saved[0]["text"]

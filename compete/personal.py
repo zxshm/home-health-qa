@@ -11,6 +11,7 @@ from flask import Blueprint, current_app, g, jsonify, render_template, request
 
 import profiles
 import companion
+import desktop_reminders
 import care
 from consultation import consult, KINDS, Stale
 from measurements import validate_record
@@ -18,6 +19,9 @@ from profiles import _body, _error, _open, _seal, database
 
 
 personal = Blueprint("personal", __name__, url_prefix="/api/personal")
+
+
+personal.after_request(desktop_reminders.reconcile)
 
 
 @personal.before_request
@@ -163,7 +167,9 @@ def memory(mid=None):
             db.execute("DELETE FROM memories WHERE uid=? AND mid=?", (uid, mid))
         else:
             item = unpack(mid, row[0]) if mid else {}
-            for field in ("previous", "stamp", "slot", "auto", "expires"):
+            if request.method == "PUT":
+                item.pop("checkin", None)
+            for field in ("previous", "stamp", "slot", "auto", "expires", "semantic"):
                 item.pop(field, None)
             if body.get("action") in ("schedule", "cancel"):
                 item.pop("adaptive", None)

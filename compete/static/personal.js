@@ -31,6 +31,12 @@ async function api(path, body, method = body ? 'POST' : 'GET') {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || '请求失败，请重试');
+    const queue = response.headers.get('X-Review-Queue');
+    if (queue !== null) {
+        result.queue = queue;
+        if (queue === 'error') notice('档案已保留，但系统提醒未同步。请检查 Windows 通知并重新保存偏好。');
+        else if (typeof preference !== 'undefined') preference.queue = queue;
+    }
     return result;
 }
 async function task(fn) {

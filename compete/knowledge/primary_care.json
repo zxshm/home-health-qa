@@ -1,0 +1,250 @@
+[
+  {
+    "question": "盯屏幕后眼睛干涩怎么办？",
+    "keywords": "眼睛干涩 干眼症 眼干 眼睛发干 眼睛干 眼睛有沙子 眼睛又干又涩",
+    "answer": "长时间看屏幕可能加重眼干，可以分段休息，避免风直吹眼睛。佩戴隐形眼镜时眼红或眼痛、视力变化应尽快就医。",
+    "followup": "最近戴隐形眼镜吗，有没有眼痛或视力改变？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/dry-eyes/"
+  },
+  {
+    "question": "眼红且分泌物多时要注意什么？",
+    "keywords": "结膜炎 红眼病 眼屎多 眼睛分泌物 眼睛发红",
+    "answer": "分泌物可能使眼睑粘在一起。勤洗手，避免揉眼和共用毛巾，暂时不用隐形眼镜。眼痛、怕光或视力变化时尽快就医。",
+    "followup": "一只眼还是两只眼，有没有畏光？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/conjunctivitis/"
+  },
+  {
+    "question": "耳朵一直嗡嗡响需要检查吗？",
+    "keywords": "耳鸣 耳朵嗡嗡 耳朵里嗡嗡 耳朵一直响",
+    "answer": "耳鸣可以表现为嗡响、铃声或嘶声。持续、加重或影响睡眠时应检查。与脉搏同步需尽快评估，伴突然听力下降应立即就医。",
+    "followup": "声音是否跟脉搏同步，听力有没有突然变化？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/tinnitus/"
+  },
+  {
+    "question": "耳痛时可以掏耳朵吗？",
+    "keywords": "耳痛 耳朵疼 耳朵痛",
+    "answer": "避免往耳内塞棉签或自行挖耳垢，尽量不让水进入。伴流液、周围肿胀、听力变化或明显发热时及时就医。",
+    "followup": "有没有耳内流液或听力下降？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/earache/"
+  },
+  {
+    "question": "流鼻血时该仰头吗？",
+    "keywords": "流鼻血 鼻出血 鼻子出血",
+    "answer": "坐直并略向前倾，用手捏住鼻孔上方柔软处，持续 10 至 15 分钟，用口呼吸。出血不止、量大、头晕或呼吸困难时立即急诊。",
+    "followup": "已经持续了多久，是否还在出血？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/nosebleed/"
+  },
+  {
+    "question": "口腔溃疡一直不好怎么办？",
+    "keywords": "口腔溃疡 嘴里长溃疡 口疮",
+    "answer": "可使用软毛牙刷，选柔软食物，避开刺激、过烫的食物。超过三周未愈，或变大、出血、明显红痛时应看医生或牙医。",
+    "followup": "这一处溃疡已经多久了？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/mouth-ulcers/"
+  },
+  {
+    "question": "牙痛伴脸肿该怎么办？",
+    "keywords": "牙痛 牙疼 牙齿疼 牙齿痛",
+    "answer": "牙痛持续超过两天或伴面颊、下颌肿胀、发热时应找牙医。眼周或颈部肿胀，或肿胀妨碍呼吸、吞咽、说话时立即急诊。",
+    "followup": "有面颊肿胀或发热吗？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/toothache/"
+  },
+  {
+    "question": "刷牙出血需要看牙医吗？",
+    "keywords": "牙龈出血 刷牙出血 牙龈肿 牙周病 牙龈炎",
+    "answer": "刷牙出血、牙龈红肿和持续口臭可能提示牙龈问题。保持刷牙并清洁牙缝，预约牙医检查。牙齿松动或牙龈严重肿痛应尽快处理。",
+    "followup": "只在刷牙时出血，还是平时也会？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/gum-disease/"
+  },
+  {
+    "question": "饭后腹胀有哪些调整办法？",
+    "keywords": "腹胀 胃胀 肚子胀 胀气 饭后胀",
+    "answer": "进食慢一些，少量分餐，减少碳酸饮料。反复腹胀或伴无意减重、便血需就医；突然剧烈腹痛要急诊。",
+    "followup": "更容易在吃什么之后出现？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/bloating/"
+  },
+  {
+    "question": "肚子痛时哪些情况不能等？",
+    "keywords": "肚子疼 肚子痛 腹痛 胃疼 胃痛",
+    "answer": "腹痛反复或一直不退需要就医。突发或剧烈腹痛、触碰腹部很痛、呕血、黑色黏便、无法排气排便时应立即急诊。",
+    "followup": "痛在什么位置，什么时候开始的？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/stomach-ache/"
+  },
+  {
+    "question": "尿频尿痛有什么需要留意的？",
+    "keywords": "尿痛 尿频 尿急 尿路感染 小便刺痛 排尿灼痛",
+    "answer": "排尿灼痛、尿急、尿频可能见于尿路感染，需要专业判断。发热寒战、肋下腰背痛、血尿或迅速加重应尽快就医。",
+    "followup": "有没有发热、腰背痛或血尿？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/urinary-tract-infections-utis/"
+  },
+  {
+    "question": "结石相关的腰侧疼痛有什么表现？",
+    "keywords": "肾结石 输尿管结石 腰侧痛",
+    "answer": "疼痛可能从腰侧向腹股沟放射，且一阵一阵出现。剧痛、发热寒战或血尿需要紧急评估，不能仅凭疼痛位置判断病因。",
+    "followup": "疼痛是否向腹股沟放射？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/kidney-stones/"
+  },
+  {
+    "question": "脚趾关节突然红肿疼痛是痛风吗？",
+    "keywords": "痛风 大脚趾疼 脚趾关节红肿",
+    "answer": "痛风可出现突发关节剧痛和红热肿胀，常见于大脚趾。首次发作应就医；伴发热、寒战或疼痛加重时需尽快排除关节感染。",
+    "followup": "有没有发热或全身不适？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/gout/"
+  },
+  {
+    "question": "脚踝扭伤后还能继续运动吗？",
+    "keywords": "崴脚 扭脚 脚踝扭伤 扭伤 拉伤",
+    "answer": "先停止运动，保护受伤部位并抬高。无法负重或肿痛持续加重时尽快就医。变形、麻木或皮肤变冷变色时立即急诊。",
+    "followup": "现在能否负重，有没有麻木或变形？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/sprains-and-strains/"
+  },
+  {
+    "question": "夜间小腿抽筋要注意什么？",
+    "keywords": "腿抽筋 小腿痉挛 脚抽筋 腿部抽筋",
+    "answer": "痉挛时轻柔牵伸可能有帮助。经常打断睡眠、伴麻木或肿胀或持续超过十分钟应请医生评估。",
+    "followup": "每次大概持续多久？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/leg-cramps/"
+  },
+  {
+    "question": "肩膀疼时是否要完全不动？",
+    "keywords": "肩膀疼 肩痛 肩膀痛 肩关节疼",
+    "answer": "普通肩痛可在能耐受范围内轻柔活动，避免使疼痛加重的动作。突然剧痛、手臂无法活动、受伤后明显肿胀或变形要尽快就医。",
+    "followup": "抬手是否受限，之前是否受过伤？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/shoulder-pain/"
+  },
+  {
+    "question": "早晨下地时脚跟疼怎么办？",
+    "keywords": "足底筋膜炎 足跟痛 脚跟疼 脚后跟疼 脚底板疼",
+    "answer": "休息后开始走路时足底或脚跟疼痛可见于足底筋膜问题。减少长时间站立，选择有缓冲和足弓支撑的鞋。持续或影响走路时就医。",
+    "followup": "刚下地更痛，还是走久了更痛？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/plantar-fasciitis/"
+  },
+  {
+    "question": "手指发麻和腕管有什么关系？",
+    "keywords": "腕管综合征 鼠标手 手指发麻 手指麻木",
+    "answer": "腕部神经受压可能出现手指麻刺、夜间加重、握力下降。减少反复弯腕和用力抓握，持续或加重时就医。突然一侧无力或伴言语异常要立即急救。",
+    "followup": "手麻是突然发生还是逐渐出现？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/carpal-tunnel-syndrome/"
+  },
+  {
+    "question": "天气热时头晕出汗要怎么办？",
+    "keywords": "中暑 热衰竭 热射病",
+    "answer": "尽快转移到凉爽处，去掉多余衣物并给皮肤降温。清醒且能吞咽时可喝水。意识异常、抽搐或降温后仍不适应立即急救。",
+    "followup": "人是否完全清醒，降温后好转了吗？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/heat-exhaustion-heatstroke/"
+  },
+  {
+    "question": "晒伤后皮肤发热疼痛怎么办？",
+    "keywords": "晒伤 晒脱皮 晒红了",
+    "answer": "离开阳光直射处，用凉水淋浴或凉湿毛巾降温，避免直接冰敷，不挑破水疱。起疱、明显肿胀或伴头晕恶心应及时就医。",
+    "followup": "有没有水疱或明显头晕？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/sunburn/"
+  },
+  {
+    "question": "烫伤后可以直接冰敷吗？",
+    "keywords": "烫伤 烧伤 热水烫",
+    "answer": "尽快用凉的流动水冲洗，避免冰块和油膏，粘在创面上的衣物不要强撕。面积大、深、累及脸或生殖器，以及化学或电烧伤需紧急就医。",
+    "followup": "伤在什么部位，面积有多大？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/burns-and-scalds/"
+  },
+  {
+    "question": "轻微割伤擦伤怎么处理？",
+    "keywords": "割伤 擦伤 划伤 切到手",
+    "answer": "确认没有嵌入异物时可用干净布料按压止血，止血后用清水冲洗并覆盖清洁敷料。伤口深、异物嵌入或无法止血要紧急就医。",
+    "followup": "伤口内有异物或仍在出血吗？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/cuts-and-grazes/"
+  },
+  {
+    "question": "被虫叮咬后红肿怎么办？",
+    "keywords": "蚊子咬 虫咬 虫子咬 蜂蜇 蜂蛰",
+    "answer": "清洗局部，用凉湿布缓解肿胀，避免抓挠。口唇、舌头或咽喉突然肿胀、呼吸或吞咽困难时立即呼叫急救。",
+    "followup": "肿胀是否局限于叮咬部位？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/insect-bites-and-stings/"
+  },
+  {
+    "question": "身上起风团伴瘙痒怎么办？",
+    "keywords": "荨麻疹 风团 风疹块",
+    "answer": "荨麻疹可能表现为隆起、发痒的斑块。反复出现或扩散应就医。口唇、舌头或咽喉突然肿胀、喘不过气需要立即急救。",
+    "followup": "有没有嘴唇或舌头肿胀？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/hives/"
+  },
+  {
+    "question": "皮肤痒时如何减少刺激？",
+    "keywords": "皮肤瘙痒 身上痒 皮肤痒 皮肤发痒",
+    "answer": "轻拍代替抓挠，温凉水洗澡，选择无香型保湿用品。严重、反复或全身发痒时应就医查明原因。",
+    "followup": "瘙痒是局部还是全身？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/itchy-skin/"
+  },
+  {
+    "question": "经期腹痛如何观察？",
+    "keywords": "痛经 经期腹痛 月经疼 姨妈痛",
+    "answer": "可以尝试温水浴和轻柔活动。疼痛明显超过平时、影响日常或伴异常出血，应及时就医。",
+    "followup": "疼痛和以往相比有什么变化？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/period-pain/"
+  },
+  {
+    "question": "疲倦和缺铁性贫血有什么关系？",
+    "keywords": "缺铁性贫血 缺铁贫血 缺铁",
+    "answer": "缺铁性贫血可能出现疲倦、气短、心悸或脸色苍白。需要血液检查并寻找缺铁原因，不要仅凭症状自行补铁。",
+    "followup": "有没有近期的血常规结果？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/iron-deficiency-anaemia/"
+  },
+  {
+    "question": "维生素B12或叶酸缺乏有哪些线索？",
+    "keywords": "维生素b12缺乏 缺乏维生素b12 叶酸缺乏 缺维生素b12",
+    "answer": "疲惫、舌痛、口腔溃疡以及麻刺或肌无力都可能出现。神经系统症状尤其需要及时评估，需结合检查判断。",
+    "followup": "有没有麻刺感或活动能力的变化？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/vitamin-b12-or-folate-deficiency-anaemia/"
+  },
+  {
+    "question": "哪些因素与骨质疏松有关？",
+    "keywords": "骨质疏松 骨密度低 骨量减少",
+    "answer": "年龄增长、绝经、体重过低或家族史等会影响骨折风险。可请医生评估是否需要骨密度检查，日常注意预防跌倒。",
+    "followup": "是否有过轻微外力导致的骨折？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/osteoporosis/"
+  },
+  {
+    "question": "甲状腺功能减退有哪些常见表现？",
+    "keywords": "甲减 甲状腺功能减退 甲状腺低下",
+    "answer": "怕冷、乏力、体重增加、便秘和注意力不集中都可能出现，但这些表现也有其他原因。需要结合甲状腺功能检查判断。",
+    "followup": "是否有甲状腺功能检查结果？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/underactive-thyroid-hypothyroidism/"
+  },
+  {
+    "question": "发现脂肪肝后需要关注什么？",
+    "keywords": "脂肪肝 肝脏脂肪堆积",
+    "answer": "脂肪肝常没有明显症状。医生可能结合血液检查及影像评估肝脏情况。注意均衡饮食和规律活动，并核对体重及代谢风险。",
+    "followup": "报告中有没有提到进一步检查？",
+    "source": "英国 NHS",
+    "url": "https://www.nhs.uk/conditions/non-alcoholic-fatty-liver-disease/"
+  }
+]

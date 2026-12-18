@@ -1,6 +1,7 @@
 """私人咨询的工具范围由授权和提问共同决定，模型没有写档案的权限。"""
 import json
 import re
+import drug_labels
 import time
 from collections import defaultdict
 from datetime import date
@@ -22,7 +23,7 @@ KINDS = {"basic": "个人背景", "habit": "日常习惯", "history": "既往病
 SLEEP = re.compile(r"睡|熬夜|困(?!难)|累|疲劳|乏力|作息|打盹|咖啡|没精神|打鼾|打呼|憋醒|打瞌睡")
 FIT = re.compile(r"锻炼|减脂|减重|减肥|运动|体重|增肌|跑步|快走|健身|塑形")
 FOOD = re.compile(r"吃什么|三餐|早餐|午餐|晚餐|饮食|膳食|营养|减脂|减肥|减重")
-MED = re.compile(r"药|布洛芬|阿司匹林|对乙酰氨基酚|头孢|阿莫西林|抗生素|胰岛素|华法林|胶囊|剂量|几片|几粒|毫克|mg\b(?!\s*/)|能吃.*片", re.I)
+MED = re.compile(r"药|布洛芬|阿司匹林|对乙酰氨基酚|头孢|阿莫西林|抗生素|胰岛素|华法林|胶囊|剂量|几片|几粒|毫克|mg\b(?!\s*/)|能吃.*片|" + drug_labels.PATTERN, re.I)
 PAST = re.compile(r"(?:上次|之前|以前|上回).{0,12}(?:咨询|提问|问过|聊|问题|回顾|说过|说的|提过)|又出现|复发|老问题|又犯")
 LIMIT = re.compile(r"膝|关节疼|骨折|术后|运动受限")
 PROGRESS = re.compile(r"进展|打卡|完成了|坚持了|执行情况|随访|计划回顾|本周总结|本周回顾")
@@ -129,7 +130,7 @@ def recall(items, kinds, topic):
         if kind not in kinds:
             continue
         if kind in ("habit", "preference", "goal") and SLEEP.search(topic) and not FIT.search(topic):
-            if not SLEEP.search(text) and not re.search("茶|起床|轮班|夜班|上床|作息|晚上|凌晨|早起|午休|考试|复习|加班|备考", text):
+            if not item.get("semantic") and not SLEEP.search(text) and not re.search("茶|起床|轮班|夜班|上床|作息|晚上|凌晨|早起|午休|考试|复习|加班|备考", text):
                 continue
         line = f"{KINDS[kind]}（{item['date']}）{text}"
         if kind == "plan":
@@ -404,12 +405,19 @@ def consult(question, history, scope, memories, records, phone, search, model, a
         return dict(mode=mode, answer=answer or local_reply(topic, facts, refs),
                     facts=facts, references=refs, trace=trace, followup=hint)
 
-    # 用药决定和含糊的旧咨询不交给模型猜测。只展示核对清单，不据此判断安全。
-    fixed = MED.search(topic) or PAST.search(question) or progress_only(topic)
+    # 选择手机测量的兼容路径也使用同一个本地药对索引，绝不把药物清单发送给模型。
+    if MED.search(topic):
+        if kinds:
+            run("recall_memory")
+        warning, labels = drug_labels.check(question, saved_items() if "drug" in kinds else [])
+        refs.extend(labels)
+        trace.append(f"本地药品说明书索引 · 命中 {len(labels)} 个药对")
+        return finish("用药核对", warning + ("\n请一并核对以下自述。\n" + "\n".join(facts) if facts else ""))
+    fixed = PAST.search(question) or progress_only(topic)
     if fixed or not model:
         for name in list(tools):
             run(name)
-        return finish("用药核对" if MED.search(topic) else ("记录核对" if fixed else "本地资料与提示"))
+        return finish("记录核对" if fixed else "本地资料与提示")
 
     messages = [{"role": "system", "content": RULES % date.today().isoformat()},
                 {"role": "user", "content": json.dumps(

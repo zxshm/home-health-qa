@@ -1,0 +1,298 @@
+{
+  "ingredients": {
+    "warfarin": [
+      "华法林",
+      "华法令"
+    ],
+    "ibuprofen": [
+      "布洛芬",
+      "芬必得"
+    ],
+    "naproxen": [
+      "萘普生"
+    ],
+    "aspirin": [
+      "阿司匹林",
+      "阿斯匹林",
+      "拜阿司匹灵"
+    ],
+    "clopidogrel": [
+      "氯吡格雷",
+      "波立维"
+    ],
+    "sertraline": [
+      "舍曲林"
+    ],
+    "amiodarone": [
+      "胺碘酮"
+    ],
+    "fluconazole": [
+      "氟康唑"
+    ],
+    "ciprofloxacin": [
+      "环丙沙星"
+    ],
+    "clarithromycin": [
+      "克拉霉素"
+    ],
+    "simvastatin": [
+      "辛伐他汀"
+    ],
+    "erythromycin": [
+      "红霉素"
+    ],
+    "itraconazole": [
+      "伊曲康唑"
+    ],
+    "ketoconazole": [
+      "酮康唑"
+    ],
+    "ritonavir": [
+      "利托那韦"
+    ],
+    "cyclosporine": [
+      "环孢素",
+      "环孢菌素"
+    ],
+    "gemfibrozil": [
+      "吉非贝齐"
+    ],
+    "amlodipine": [
+      "氨氯地平"
+    ],
+    "diltiazem": [
+      "地尔硫卓",
+      "地尔硫䓬"
+    ],
+    "verapamil": [
+      "维拉帕米"
+    ],
+    "atorvastatin": [
+      "阿托伐他汀",
+      "立普妥"
+    ],
+    "colchicine": [
+      "秋水仙碱"
+    ],
+    "omeprazole": [
+      "奥美拉唑"
+    ],
+    "esomeprazole": [
+      "埃索美拉唑",
+      "艾司奥美拉唑"
+    ],
+    "febuxostat": [
+      "非布司他"
+    ],
+    "azathioprine": [
+      "硫唑嘌呤"
+    ],
+    "mercaptopurine": [
+      "巯嘌呤"
+    ],
+    "methotrexate": [
+      "甲氨蝶呤"
+    ],
+    "lithium": [
+      "碳酸锂",
+      "锂盐"
+    ],
+    "digoxin": [
+      "地高辛"
+    ],
+    "sildenafil": [
+      "西地那非"
+    ],
+    "tadalafil": [
+      "他达拉非"
+    ],
+    "nitroglycerin": [
+      "硝酸甘油"
+    ],
+    "isosorbide_dinitrate": [
+      "硝酸异山梨酯"
+    ],
+    "isosorbide_mononitrate": [
+      "单硝酸异山梨酯"
+    ]
+  },
+  "rules": [
+    {
+      "drug": "warfarin",
+      "pairs": [
+        "ibuprofen",
+        "naproxen",
+        "aspirin",
+        "clopidogrel",
+        "sertraline"
+      ],
+      "id": "0cbce382-9c88-4f58-ae0f-532a841e8f95",
+      "version": "20250617",
+      "warning": "可能增加出血风险。需要药师核对合用情况及监测安排。"
+    },
+    {
+      "drug": "warfarin",
+      "pairs": [
+        "amiodarone",
+        "fluconazole",
+        "ciprofloxacin",
+        "clarithromycin"
+      ],
+      "id": "0cbce382-9c88-4f58-ae0f-532a841e8f95",
+      "version": "20250617",
+      "warning": "可能影响抗凝效果，需要专业人员评估凝血指标监测。"
+    },
+    {
+      "drug": "simvastatin",
+      "pairs": [
+        "clarithromycin",
+        "erythromycin",
+        "itraconazole",
+        "ketoconazole",
+        "ritonavir",
+        "cyclosporine",
+        "gemfibrozil"
+      ],
+      "id": "00896fff-081d-4553-be8c-1999a8a73dda",
+      "version": "20260226",
+      "warning": "该说明书列为禁忌合用，肌病或横纹肌溶解风险增加。请立即向开药医生或药师核实。"
+    },
+    {
+      "drug": "simvastatin",
+      "pairs": [
+        "amlodipine",
+        "amiodarone",
+        "diltiazem",
+        "verapamil"
+      ],
+      "id": "00896fff-081d-4553-be8c-1999a8a73dda",
+      "version": "20260226",
+      "warning": "合用有肌病风险，说明书对辛伐他汀用量有限制，需请医生或药师核对。"
+    },
+    {
+      "drug": "atorvastatin",
+      "pairs": [
+        "clarithromycin",
+        "itraconazole",
+        "cyclosporine",
+        "gemfibrozil",
+        "colchicine"
+      ],
+      "id": "00afce9b-48c9-487a-a738-e359c005c707",
+      "version": "20250828",
+      "warning": "合用可能增加肌病或横纹肌溶解风险。"
+    },
+    {
+      "drug": "clopidogrel",
+      "pairs": [
+        "omeprazole",
+        "esomeprazole"
+      ],
+      "id": "0078fb3d-3595-4ae1-a059-1d5e81c879cf",
+      "version": "20240517",
+      "warning": "可能减弱氯吡格雷的抗血小板作用，说明书建议避免合用。"
+    },
+    {
+      "drug": "clopidogrel",
+      "pairs": [
+        "ibuprofen",
+        "naproxen"
+      ],
+      "id": "0078fb3d-3595-4ae1-a059-1d5e81c879cf",
+      "version": "20240517",
+      "warning": "合用可能增加胃肠道出血风险。"
+    },
+    {
+      "drug": "febuxostat",
+      "pairs": [
+        "azathioprine",
+        "mercaptopurine"
+      ],
+      "id": "04f80eb2-8171-4e18-93e4-514440e84b75",
+      "version": "20240508",
+      "warning": "该说明书列为禁忌合用，可能导致严重毒性。请立即向开药医生或药师核实。"
+    },
+    {
+      "drug": "naproxen",
+      "pairs": [
+        "aspirin",
+        "ibuprofen"
+      ],
+      "id": "000155a8-709c-44e5-a75f-cd890f3a7caf",
+      "version": "20260129",
+      "warning": "消化道不良反应及出血风险可能增加。"
+    },
+    {
+      "drug": "naproxen",
+      "pairs": [
+        "methotrexate",
+        "lithium",
+        "digoxin",
+        "cyclosporine"
+      ],
+      "id": "000155a8-709c-44e5-a75f-cd890f3a7caf",
+      "version": "20260129",
+      "warning": "可能影响另一种药物的暴露或毒性，需核对监测要求。"
+    },
+    {
+      "drug": "sildenafil",
+      "pairs": [
+        "nitroglycerin",
+        "isosorbide_dinitrate",
+        "isosorbide_mononitrate"
+      ],
+      "id": "00ee09dd-2de0-4dc4-85f6-b51ed6eabd5b",
+      "version": "20260729",
+      "warning": "与硝酸酯类禁忌合用，可能引起危险的低血压。请立即向医务人员核实。"
+    },
+    {
+      "drug": "tadalafil",
+      "pairs": [
+        "nitroglycerin",
+        "isosorbide_dinitrate",
+        "isosorbide_mononitrate"
+      ],
+      "id": "00cbc656-768d-4995-bb6d-a0d4b32a248c",
+      "version": "20241016",
+      "warning": "与硝酸酯类禁忌合用，可能引起危险的低血压。请立即向医务人员核实。"
+    },
+    {
+      "drug": "ibuprofen",
+      "pairs": [
+        "aspirin"
+      ],
+      "id": "0170876a-d8cd-4a2d-8397-db2acdf72ffb",
+      "version": "20260217",
+      "warning": "布洛芬可能干扰低剂量阿司匹林的抗血小板作用，需核对具体制剂与用途。"
+    },
+    {
+      "drug": "sertraline",
+      "pairs": [
+        "aspirin",
+        "ibuprofen",
+        "naproxen"
+      ],
+      "id": "00179766-980b-44b0-99d3-1fee2bb27e37",
+      "version": "20191101",
+      "warning": "合用可能增加出血风险。"
+    },
+    {
+      "drug": "clarithromycin",
+      "pairs": [
+        "digoxin"
+      ],
+      "id": "0be243c6-de02-45dd-8210-cab1bbc8dfa7",
+      "version": "20261109",
+      "warning": "可能导致地高辛浓度升高，存在中毒风险。"
+    },
+    {
+      "drug": "clarithromycin",
+      "pairs": [
+        "colchicine"
+      ],
+      "id": "0be243c6-de02-45dd-8210-cab1bbc8dfa7",
+      "version": "20261109",
+      "warning": "可能增加秋水仙碱毒性，肝肾功能异常时尤其需要紧急核对。"
+    }
+  ]
+}

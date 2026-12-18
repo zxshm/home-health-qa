@@ -34,7 +34,7 @@ ACTION = {
 
 
 def label_for(text):
-    if re.search("运动|活动|跑步|步数|锻炼|健身|骑车", text):
+    if re.search("运动|活动|跑步|步数|锻炼|健身|骑车|步行|散步|走动", text):
         return "活动"
     if DROWSY.search(text) or re.search("想早睡|失眠", text):
         return "睡眠"
@@ -57,7 +57,7 @@ def extract(text):
         return [], None
     draft = qa.memory_draft(text)
     notes = []
-    medical = None
+    clinical = []
     for clause in re.split(r"[，,。；;！!\n]", draft["text"] if draft else text):
         part = clause.strip()
         if not 3 <= len(part) <= 110 or re.search(
@@ -66,13 +66,24 @@ def extract(text):
         ):
             continue
         if CLINICAL.search(part) or qa.MED.search(part):
-            if re.search(r"我|之前|以前|曾经|正在|过敏|受过伤|膝盖|病史", part) or draft:
+            if re.search("没在|未服|没吃|不再服|已停|停用|不是我|没用过|不是过敏|没有过敏", part):
+                continue
+            if (
+                re.search(
+                    r"我|之前|以前|曾经|正在|过敏|受过伤|膝盖|病史|在服|在吃|每天吃|服用|在用|口服", part
+                )
+                or draft
+            ):
                 kind = (
                     "allergy"
                     if "过敏" in part
-                    else "drug" if re.search("正在吃|服用|正在服|在用|在吃", part) else "history"
+                    else (
+                        "drug"
+                        if re.search("正在吃|服用|正在服|在用|在吃|每天吃|一直吃|在服|我吃|口服", part)
+                        else "history"
+                    )
                 )
-                medical = dict(kind=kind, text=part)
+                clinical.append(dict(kind=kind, text=part))
             continue
         kind, slot, ttl = "", "", 0
         if re.search(
@@ -85,7 +96,7 @@ def extract(text):
                 part[-10:],
             )
         elif re.search("考试周|备考|期末|出差|加班|倒班|夜班|复习到|赶作业", part):
-            kind, slot, ttl = "habit", "临时作息", 14
+            kind, slot, ttl = "habit", "复习时段" if "复习到" in part else "临时作息", 14
         elif re.search("我想减|想增肌|目标是|想养成|想早睡|想改善", part):
             kind, slot = "goal", "目标" + label_for(part)
         elif re.search("咖啡|浓茶|奶茶", part) and re.search("喝|戒|改到", part):
@@ -103,7 +114,10 @@ def extract(text):
             )
         if kind:
             notes.append(dict(kind=kind, text=part, slot=slot, ttl=ttl))
-    return notes[:3], medical
+    if len(clinical) > 1:
+        preview = "\n".join(qa.KINDS[x["kind"]] + " · " + x["text"] for x in clinical)
+        return notes[:3], dict(kind="clinical", text=preview, entries=clinical)
+    return notes[:3], clinical[0] if clinical else None
 
 
 def proposal(question, topic, answer, items):
@@ -170,6 +184,8 @@ def insight(item, records):
         prompt = "上次你说情况变差，现在有没有继续加重？如有明显不适请及时就医。"
     elif last and last["outcome"] == "better":
         prompt = "上次有所改善，这次还能保持吗？有什么变化？"
+    elif item.get("checkin"):
+        prompt = item["checkin"]
     elif count and label == "睡眠":
         prompt = "白天的精神和上次相比怎么样？还会在上课或工作时犯困吗？"
     elif not item["days"] and not count:

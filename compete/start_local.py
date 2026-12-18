@@ -38,6 +38,7 @@ def main():
                       LLM_BASE_URL=url, LLM_API_KEY="")
     import app
     app.API_KEY = key
+    app.app.config["DESKTOP_REMINDERS"] = True
     app.app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]
     print(f"打开 http://127.0.0.1:{args.port}/personal ，仅用虚构资料试用。百炼调用可能计费。")
     app.app.run(host="127.0.0.1", port=args.port, debug=False, use_reloader=False)
