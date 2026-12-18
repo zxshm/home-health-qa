@@ -508,6 +508,8 @@ class AssistantTests(unittest.TestCase):
         chain = []
         def choose(messages, specs, timeout):
             if not specs:
+                if "草稿" in messages[1]["content"]:
+                    return dict(content='{"items":[[1,"S",1,1]]}')
                 return {"content": "BMI 只能用于初筛。"}
             choice = ["observe", "calculate_bmi", "search_knowledge", "finish_research"][len(chain)]
             chain.append((choice, messages[-1]["content"]))
@@ -552,6 +554,7 @@ class AssistantTests(unittest.TestCase):
         self.setmode("private")
         self.model.side_effect = [
             skill("search_knowledge"), skill("finish_research"), dict(content="晚上少喝咖啡。"),
+            dict(content='{"items":[[1,"S",1,1]]}'),
             skill("weekly_summary"), skill("observe"), skill("finish_research"),
         ]
         self.ask("咖啡会影响睡眠吗？")
@@ -731,11 +734,13 @@ class AssistantTests(unittest.TestCase):
             skill("search_knowledge"), skill("finish_research"),
             {"content": "建议提前到下午3点前喝咖啡。"},
             {"content": "避免在睡前喝咖啡。"},
+            dict(content='{"items":[[1,"S",1,1]]}'),
         ]
         result = self.ask("晚上喝咖啡会影响睡眠吗？")
         self.assertNotIn("3点", result["answer"])
         self.assertIn("重新组织回答", str(result["trace"]))
-        self.assertEqual(self.model.call_count, 4)
+        self.assertEqual(self.model.call_count, 5)
+        self.assertIn("避免在睡前喝咖啡", result["references"][0]["support"][0]["claim"])
 
     def test_incomplete_week(self):
         chart = {"series": [{"recent": {"count": 1}}]}

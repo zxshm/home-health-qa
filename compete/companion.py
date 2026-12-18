@@ -633,11 +633,12 @@ def chat(body):
 
 
 def run_online(
-    q, scope, items, records, model, check, emit, helper, history, memory_summary, pending, metrics, write
+    q, scope, items, records, model, check, emit, helper, history, memory_summary, pending, metrics, write, allow_literature
 ):
     """按权限提供工具和惰性读取函数。任务选择权交给模型。"""
     search = current_app.config["PERSONAL_SEARCH"]()
     research = advisor.Research(q, q, scope, items, records, search, model, check, emit)
+    research.allow_literature = allow_literature
     research.end = min(research.end, helper.until)
     documents = {"visit_summary": lambda: brief(history, q, items(), records(), scope)}
     if scope & {"records", "plan"}:
@@ -895,6 +896,7 @@ def respond(body, q, sid, rid, manual):
                 pending,
                 metrics,
                 write,
+                body.get("literature", True) is True,
             )
             if not r:
                 r = local("未完成", "没有取得有效的工具结果，本轮没有执行操作。请检查模型连接或重新提问。")

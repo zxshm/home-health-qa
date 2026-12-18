@@ -10,7 +10,7 @@ from rag_store import INDEX_DIR, MODEL, PUBLIC, ROOT, STORE, create_store, diges
 BATCH_SIZE = 500
 
 
-def build_index(documents, model):
+def build_index(documents, model, *, include_aliases=False):
     import faiss
     import numpy as np
     texts = [f"问: {doc['question']} 答: {doc['answer'][:200]}" for doc in documents]
@@ -19,6 +19,12 @@ def build_index(documents, model):
         batches.append(model.encode(texts[start:start+BATCH_SIZE], convert_to_numpy=True,
                                     normalize_embeddings=True, show_progress_bar=False))
     embeddings = np.vstack(batches).astype("float32")
+    if include_aliases:
+        # 短标题和别名更接近口语查询，保留正文向量以区分同一主题下的不同问题。
+        labels = [d["question"] + " " + d.get("keywords", "") for d in documents]
+        vectors = model.encode(labels, convert_to_numpy=True, normalize_embeddings=True)
+        embeddings += vectors.astype("float32")
+        embeddings /= np.maximum(np.linalg.norm(embeddings, axis=1, keepdims=True), 1e-9)
     total, dimension = embeddings.shape
     if total < 4096:
         index = faiss.IndexFlatIP(dimension)

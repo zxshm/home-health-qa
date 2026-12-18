@@ -2,8 +2,16 @@
 
 const modes = {local:'仅本机', private:'结合档案', temporary:'临时咨询'};
 let preference = {mode:'temporary'}, reviewTarget = null, currentDue = '', metrics = [];
+// 只在浏览器记住文献检索开关，不写入提问、档案或检索词。
+try { $('literature').checked = localStorage.getItem('pubmed') !== 'off'; } catch {}
+$('literature').onchange = () => {
+    try { localStorage.setItem('pubmed', $('literature').checked ? 'on' : 'off'); }
+    catch { notice('当前浏览器只在本页保留此偏好'); }
+    updateModel();
+};
 function describe() {
     const mode = $('consultMode').value;
+    $('literatureOptions').hidden = mode === 'local';
     $('autoSettings').hidden = mode === 'temporary';
     const service = preference.host ? '提问和相关内容会发至 ' + preference.host + '。' : '当前未接入外部模型。';
     $('explain').textContent = mode === 'local' ?
@@ -129,7 +137,7 @@ async function askDue(pending) {
 }
 async function sendTurn(question,pending,local_week) {
     const request_id = crypto.randomUUID();
-    const body = {question,scope:selected(),session_id:sid,assistant:true,request_id,local_week,mode:preference.mode};
+    const body = {question,literature:$('literature').checked,scope:selected(),session_id:sid,assistant:true,request_id,local_week,mode:preference.mode};
     if (reviewTarget) Object.assign(body,{review:reviewTarget.id,cycle:reviewTarget.cycle});
     const log = el('details','','live');
     log.open = true;

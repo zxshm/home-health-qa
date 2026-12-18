@@ -146,7 +146,7 @@ def covers_details(query, hit):
     return all(not re.search(ask, query) or re.search(proof, body) for ask, proof in DETAILS)
 
 
-def supported(query, hit):
+def supported(query, hit, *, candidate=False):
     """检查限定词是否有文本依据，避免把同类项目或其他人群的内容当作直接证据。"""
     text = normalize(hit["question"] + " " + hit["answer"])
     if re.search("空腹|禁食", query) and not re.search("空腹|禁食", text):
@@ -154,10 +154,27 @@ def supported(query, hit):
         codes = {c for _, _, c in find_indicators(query)}
         if "FPG" not in codes or not (codes - {"FPG"}).intersection(c for _, _, c in find_indicators(text)):
             return False
-    for _, regex in constraints(query):
+    for label, regex in constraints(query):
+        # 查询就医时机时可以向助手提供含分诊边界的候选，不据此判断用户的疾病。
+        if candidate and label == "个体判断" and re.search("就医|急救", text):
+            continue
         if not re.search(regex, text):
             return False
     return True
+
+
+def relevant(text, hit):
+    """检索候选至少有完整别名、多处词项重合或较强的语义相似度。"""
+    text = normalize(text)
+    title = normalize(hit["question"])
+    aliases = [normalize(a) for a in hit.get("keywords", "").split()]
+    shared = set(terms(text)) & set(terms(title + " " + " ".join(aliases)))
+    body = set(terms(hit["answer"]))
+    return (text == title or len(shared) >= 2 or len(body & set(terms(text))) >= 2
+            or bool(shared & body & set(terms(" ".join(aliases))))
+            or any(len(a) >= 2 and (a in text if not a.isascii() else
+                   re.search(r"(?<![a-z0-9])" + re.escape(a) + r"(?![a-z0-9])", text)) for a in aliases)
+            or hit.get("cosine", 0) >= 0.65)
 
 
 def rerank(query, hits, top_k):
@@ -215,6 +232,9 @@ def rerank(query, hits, top_k):
     scored.sort(reverse=True)
     if scored and scored[0][0] > 0:
         scored = [row for row in scored if row[0] > 0]
+    elif scored:
+        # 领域重排没有提供任何信号时，单个标题碎片不能充当唯一依据。
+        scored = [row for row in scored if relevant(text, row[2])]
     return [row[2] for row in scored[:top_k]]
 
 
@@ -236,4 +256,6 @@ def verify_citations(text, refs):
 
 
 def as_reference(hit):
-    return {key: hit.get(key, "") for key in ("question", "source", "url", "answer")}
+    ref = {key: hit.get(key, "") for key in ("question", "source", "url", "answer")}
+    ref.update({key: hit[key] for key in ("kind", "population", "year", "section", "checked") if hit.get(key)})
+    return ref

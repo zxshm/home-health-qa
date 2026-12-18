@@ -126,7 +126,7 @@ function updateModel(info) {
     $('modelName').textContent = local ? '仅本机' : modelLabel(modelInfo.model);
     document.querySelector('.dataNote').textContent = local ?
         '内容仅在本机处理，不调用外部对话模型。' :
-        '提问和授权内容可能发送至模型服务，请隐去身份信息。';
+        '请隐去身份信息。提问和授权内容可能发送至模型服务。' + ($('literature').checked ? '补查文献时会向 Europe PMC 发送医学主题词。' : '');
 }
 let config, external = false, linking = false;
 function panelMode(custom) {

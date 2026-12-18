@@ -10,6 +10,7 @@ from cryptography.exceptions import InvalidTag
 
 import consultation as qa
 import routine
+import medical_review
 from daily import DROWSY, PRIMARY, followup, matches, unsupported_action
 from evidence import as_reference
 from health_agent import execute
@@ -198,6 +199,10 @@ class Research:
         self.facts, self.refs, self.charts, self.trace, self.math = [], [], [], [], []
         self.read, self.visited = {}, set()
         self.can_search = bool(search)
+        self.searched = self.allow_literature = False
+        self.background_claims = []
+        self.verified_refs = []
+        self.supported_candidates = []
         self.messages = []
         self.end = time.monotonic() + 48
         self.limit = False
@@ -324,6 +329,8 @@ class Research:
             self.math.extend(lines)
             self.step(origin + " · 核对日期和单位，比较" + CATALOG[code][0])
         elif name == "search_knowledge":
+            if self.model:
+                return self.lookup(self.q, origin + " · 本地医学库")
             hits = matches(self.topic)
             queries = [self.q] if not hits else []
             if qa.SLEEP.search(self.topic):
@@ -347,6 +354,18 @@ class Research:
             return [dict(title=r["question"], text=r["answer"][:550]) for r in self.refs]
         self.facts.extend(x for x in lines if x not in self.facts)
         return lines
+
+    def lookup(self, query, label):
+        self.searched = True
+        try:
+            rows = self.search(query, top_k=4)
+        except Exception:
+            self.step("本地医学库暂时不可用")
+            return []
+        refs = [as_reference(hit) for hit in rows]
+        self.refs.extend(r for r in refs if r not in self.refs)
+        self.step(f"{label} · {len(refs)} 条候选")
+        return refs
 
     def call(self, specs):
         self.check()
@@ -409,6 +428,14 @@ class Research:
             followup=followup(self.refs),
         )
 
+    def remember_support(self, refs):
+        # 两次草稿可能覆盖不同证据，保留有支持关系的实际材料，按首次检索顺序展示。
+        def key(ref):
+            return ref.get("url"), ref["question"], ref["answer"]
+
+        accepted = {key(ref): ref for ref in self.supported_candidates + refs}
+        self.supported_candidates = [accepted[key(r)] for r in self.refs if key(r) in accepted]
+
     def answer(self):
         t = self.topic
         if not self.model and qa.progress_only(self.q) and not self.chart_request:
@@ -457,25 +484,15 @@ class Research:
                 return "以往咨询", "没有找到可用的相关咨询记录。可以补充上次的主要问题。"
         # 急症和伤口处理依照核对好的原文摘要展示，避免生成时遗漏警示。
         specific = [x for x in PRIMARY if self.refs and self.refs[0]["url"]==x["url"]]
-        if specific and any(token in specific[0]["keywords"] for token in ("流鼻血","烫伤","割伤","中暑","荨麻疹","耳鸣","牙痛","虫咬","腹痛")):
+        if not self.model and specific and any(token in specific[0]["keywords"] for token in ("流鼻血","烫伤","割伤","中暑","荨麻疹","耳鸣","牙痛","虫咬","腹痛")):
             return "本地科普",specific[0]["answer"]+"\n"+specific[0]["followup"]
-        if self.model and (self.refs or self.facts or self.plan_draft or self.math):
+        if self.model and (self.searched or self.refs or self.facts or self.plan_draft or self.math):
             self.messages = [
                 dict(
                     role="system",
-                    content=(qa.RULES % date.today().isoformat()).replace(
-                        "先调用一次资料查询工具，按问题选择与本次回答直接相关的类别，避免读取无关资料。",
-                        "查询已完成。",
-                    )
-                    + "本系统可经确认安排提醒和修改已有计划。不要声称缺乏系统功能，也不能声称操作已完成。优先直接回答本轮问题，计算结果只出现一次。保留工具给出的数字和适用人群条件。有待确认计划时只简述依据，界面会列出具体行动，不要另外制定其他方案或承诺执行。需要追问时只问一个关键问题。记录不足七天时应说明实际有几天，不能概括整周。禁止添加资料里没有的具体钟点或频率。不要把考试周当成用户已表示有压力。",
+                    content=medical_review.SYNTHESIS + "当前日期 " + date.today().isoformat(),
                 ),
-                dict(
-                    role="user",
-                    content=json.dumps(
-                        dict(问题=t, 已核对的相关记录=self.facts, 计算结果=self.math, 待确认计划=self.plan_draft, 科普=[r["answer"] for r in self.refs]),
-                        ensure_ascii=False,
-                    ),
-                ),
+                dict(role="user", content=json.dumps(medical_review.context(self), ensure_ascii=False)),
             ]
             try:
                 for attempt in range(2):
@@ -490,23 +507,53 @@ class Research:
                         and not unsupported_detail(answer, self.refs, self.charts)
                         and not re.search(r"(?:建议|至少|应该|目标|保证|争取).{0,15}\d+.{0,3}小时", answer)
                     ):
-                        return "私人咨询" if self.scope else "健康咨询", answer
+                        invalid = []
+                        if self.searched or self.refs:
+                            try:
+                                invalid = medical_review.verify(self, answer)
+                            except (KeyError, ValueError, TypeError):
+                                invalid = ["格式"]
+                        if not invalid:
+                            return "私人咨询" if self.scope else "健康咨询", answer
+                        self.messages.append(dict(role="assistant", content=answer))
+                        self.messages.append(dict(
+                            role="user",
+                            content=f"删掉第 {invalid} 句中未核实的内容。只写一段自然中文，三句，不编号。保留一项直接回答问题的事实及适用范围，其余不要展开。"
+                        ))
+                    else:
+                        self.messages[0]["content"] += "\n严格控制在3句内。不写编号、药物、频次、数字、建议和操作承诺，聚焦问题本身。"
                     if attempt or self.end - time.monotonic() < 5:
                         break
                     self.step("核对建议与资料，重新组织回答")
-                    self.messages[0][
-                        "content"
-                    ] += "\n只给一段简短建议，引用个人线索时用文字概括。不要列序号、频率、时长、剂量或其他数字。不要提及模型、记录操作或资料外的做法。"
-                self.step("部分建议缺少依据，改用可核对的资料")
+                self.step("未通过逐句核对，已隐藏草稿")
             except (qa.Stale, InvalidTag):
                 raise
             except Exception:
                 self.step("生成服务暂不可用，使用本地资料")
         if self.model:
+            if self.supported_candidates:
+                # 不拼接可能依赖上下文的草稿残句，保留通过核验的本地资料摘要及适用限制。
+                local = [r for r in self.supported_candidates if not r.get("section", "").startswith("PMID ")]
+                if local:
+                    self.verified_refs = [
+                        {k: v for k, v in ref.items() if k != "support"} for ref in local[:4]
+                    ]
+                    self.step("仅展示已核对到的本地资料摘要")
+                    return "资料摘要", "\n\n".join(ref["answer"] for ref in self.verified_refs)
+                # 不能核实完整译文时，只展示核验选中的英文证据，避免断章拼接草稿。
+                original = self.supported_candidates[0]
+                excerpts = list(dict.fromkeys(item["passage"] for item in original["support"]))
+                ref = {k: v for k, v in original.items() if k != "support"}
+                self.verified_refs = [ref]
+                self.step("仅展示已核对的英文摘要片段")
+                return "文献片段", (
+                    "完整回答未通过核对。以下是本轮读到的相关英文摘要片段，可展开来源查看上下文。\n"
+                    + "\n".join(excerpts[:2])
+                )
             if self.plan_draft:
                 return "核对计划", "行动草案已列在下方。请核对是否符合你的安排，确认后才会保存。"
-            if self.refs:
-                return "科普原文", "没有得到可核实的综合回答。以下是检索到的资料原文。\n" + self.refs[0]["answer"]
+            if self.searched or self.refs:
+                return "资料不足", "这次没能核实回答中的关键说法，已隐藏未核实的内容。可以稍后重试。"
             if self.math or self.facts:
                 return "资料核对", "\n".join(self.math + self.facts)
             return "资料不足", "没有取得可核实的相关资料。请补充具体情况或换个角度提问。"

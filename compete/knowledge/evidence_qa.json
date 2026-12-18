@@ -1,0 +1,70 @@
+[
+  {
+    "question": "为什么头发会变白，出现白发的早晚和遗传有关吗？",
+    "keywords": "白发 头发白 头发变白 少白头 早白 毛发色素 黑色素 遗传机制",
+    "answer": "头发变白与毛囊制造黑色素的能力减弱或丧失有关。白发出现的时间和程度因人而异，部分受遗传影响，也可能受其他因素影响。具体机制尚未完全明确。",
+    "source": "MedlinePlus Genetics",
+    "url": "https://medlineplus.gov/genetics/understanding/traits/haircolor/",
+    "section": "Is hair color determined by genetics? · Hair color may change over time",
+    "kind": "遗传学科普",
+    "population": "一般人群",
+    "checked": "2026-12-18"
+  },
+  {
+    "question": "白发和哪些基因变异有研究关联？",
+    "keywords": "白发 头发白 白头发 少白头 头发变白 早白 毛囊色素 遗传机制 IRF4 rs12203592 TYR",
+    "answer": "一项拉丁美洲人群的全基因组关联研究发现，IRF4 基因中的 rs12203592 变异与白发相关。论文引用的体外研究提示，这个位点可影响 IRF4 的表达及酪氨酸酶（TYR）的诱导，后者是合成黑色素的关键酶。该研究并非专门研究二十多岁早白，群体关联不能用来判断个人携带什么变异或确定个人白发的原因。",
+    "source": "Nature Communications",
+    "url": "https://www.nature.com/articles/ncomms10815",
+    "section": "Results · Hair greying / Table 1 · DOI 10.1038/ncomms10815",
+    "kind": "人群关联研究",
+    "year": "2016",
+    "population": "拉丁美洲人群，非早白专病队列",
+    "checked": "2026-12-18"
+  },
+  {
+    "question": "贫血或近期失血会影响糖化血红蛋白 HbA1c 吗？",
+    "keywords": "贫血 糖化血红蛋白 HbA1c 糖化 失真 缺铁 输血 红细胞寿命",
+    "answer": "严重缺铁（如缺铁性贫血）可能使糖化血红蛋白结果假性升高。近期失血、输血等改变红细胞寿命的情况也可能影响结果。不能把所有贫血的影响都理解为同一方向。",
+    "source": "美国 NIDDK",
+    "url": "https://www.niddk.nih.gov/health-information/diagnostic-tests/a1c-test",
+    "section": "The A1C Test & Diabetes · 影响结果的情况",
+    "kind": "检验科普",
+    "population": "接受糖化血红蛋白检测者",
+    "checked": "2026-12-18"
+  },
+  {
+    "question": "在家用袖带量血压，怎样减少读数波动？",
+    "keywords": "家庭血压 袖带 量血压 测血压 血压计 高压 低压 收缩压 血压波动",
+    "answer": "测量前坐在有靠背的椅子上安静休息至少5分钟。双脚平放，不跷腿，裸露上臂，袖带贴合，手臂放在桌上让袖带与胸部等高。测量时不要说话。至少测两次，间隔1至2分钟，记录结果。",
+    "source": "美国 CDC",
+    "url": "https://www.cdc.gov/high-blood-pressure/measure/index.html",
+    "section": "Measuring Your Blood Pressure · 测量方法",
+    "kind": "测量指导",
+    "population": "家庭血压测量者",
+    "checked": "2026-12-18"
+  },
+  {
+    "question": "尿酸、痛风和海鲜中的嘌呤有什么关系？",
+    "keywords": "尿酸高 高尿酸 海鲜 高嘌呤 痛风 贝类",
+    "answer": "尿酸由身体分解嘌呤产生。部分海鲜、红肉和动物内脏富含嘌呤，高嘌呤饮食是痛风的风险因素之一。仅凭尿酸偏高不能推断已患痛风，这份资料没有给出个人可吃的海鲜种类和份量。",
+    "source": "MedlinePlus",
+    "url": "https://medlineplus.gov/gout.html",
+    "section": "Gout · Causes and risk factors",
+    "kind": "疾病科普",
+    "population": "一般人群",
+    "checked": "2026-12-18"
+  },
+  {
+    "question": "痛风患者需要用特定饮食来降低尿酸吗？",
+    "keywords": "痛风饮食 降尿酸 血尿酸 痛风发作",
+    "answer": "NICE 指南指出，对已经有痛风的人，尚无充分证据证明某一种特定饮食能预防发作或降低血尿酸，建议保持健康均衡的饮食。这一建议面向痛风患者。",
+    "source": "英国 NICE",
+    "url": "https://www.nice.org.uk/guidance/ng219/chapter/Recommendations#diet-and-lifestyle",
+    "section": "NG219 · 1.4.1",
+    "kind": "临床指南",
+    "population": "痛风患者",
+    "year": "2022",
+    "checked": "2026-12-18"
+  }
+]

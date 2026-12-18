@@ -119,7 +119,9 @@ Windows 系统提醒默认关闭。用 `compete/start_local.py` 启动后，网�
 
 ### 查阅资料与就诊小结
 
-私人咨询在内置公开库模式下有 102 条资料，包括 26 条基础资料、[27 条日常健康资料](compete/knowledge/daily_qa.json)、[18 条健康管理资料](compete/knowledge/management_qa.json) 和 [31 条常见症状与护理资料](compete/knowledge/primary_care.json)。后者涵盖眼耳口腔、关节损伤、皮肤、消化及常见慢病等，按主题词和否定语境匹配。新增主题包括睡眠日记、活动强度、营养标签、血压和血脂。扩展条目由英国 NHS、美国 CDC 和美国 NHLBI 的公开页面整理成中文摘要，追问由项目编写。原始网站可能更新。无需联网就能在本机匹配相关症状，点击来源才会打开外部网页。单独的「医学问答」和旧版评测仍使用基础库。
+私人咨询在内置公开库模式下将 26 条基础资料、[27 条日常健康资料](compete/knowledge/daily_qa.json)、[18 条健康管理资料](compete/knowledge/management_qa.json)、[31 条常见症状与护理资料](compete/knowledge/primary_care.json) 和 [6 条带章节和人群说明的证据摘要](compete/knowledge/evidence_qa.json) 合并为 108 条。单独的「医学问答」和旧版评测仍使用基础库。
+
+[私人医学检索与核验](docs/medical-retrieval.md) 说明如何启用本机向量检索、复验引用和配置联网边界。联网咨询默认允许模型向 Europe PMC 发送经本机词表校验的英文医学主题词，以检索 PubMed 文献，主题可能反映个人健康关注点。可在「档案与偏好」关闭文献补查，或设置服务端环境变量 `MEDICAL_LITERATURE=0`。这不会关闭所选模型服务。仅本机模式不查外部文献，也不调用云端模型。
 
 - 例如「换季后鼻塞、打喷嚏」会优先匹配鼻炎和环境诱因的相关资料。「在家测血压要注意什么」优先显示测量姿势。识别出打鼾伴憋醒时，页面会提示就医评估。
 - [在线咨询 Agent](compete/consult_skills.py) 按授权提供技能目录。模型依次选择操作、接收工具结果、决定下一步或追问。对比和趋势工具只接受当轮确实查到的项目。查询过程显示已执行的步骤。详见[架构、数据流与验收](docs/consult-agent.md)。

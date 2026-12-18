@@ -22,15 +22,16 @@ class LegacyReader(pickle.Unpickler):
 
 
 class RAGService:
-    def __init__(self, store=STORE, public_only=False):
+    def __init__(self, store=STORE, public_only=False, *, builtin_docs=None):
         self.lock = threading.RLock()
         self.model = self.index = self.documents = None
         self.vector_status = "未配置"
         self.threshold = float(os.getenv("RAG_MIN_COSINE", "0.45"))
+        public_only = public_only or builtin_docs is not None
         self.builtin_only = public_only or not store.exists()
         if self.builtin_only:
             self.db = sqlite3.connect(":memory:", check_same_thread=False)
-            create_store(self.db, load_docs(PUBLIC))
+            create_store(self.db, load_docs(PUBLIC) if builtin_docs is None else builtin_docs)
         else:
             self.db = sqlite3.connect(store.resolve().as_uri() + "?mode=ro", uri=True, check_same_thread=False)
         self.db.execute("PRAGMA query_only=ON")

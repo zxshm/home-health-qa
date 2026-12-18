@@ -33,6 +33,8 @@ REVIEW_ENABLED = os.getenv("EVIDENCE_REVIEW", "auto").strip().lower() != "off"
 
 if RAG_ENABLED:
     from rag_service import get_rag_service, build_rag_prompt, search_knowledge_base
+    from medical_index import medical_index
+    import literature
 
 if LOCAL_OCR_ENABLED and os.getenv("OCR_ENGINE", "").lower() == "rapidocr":
     from rapid_service import RapidService
@@ -76,7 +78,7 @@ def connection():
 
 app.config["PERSONAL_MODEL"] = lambda: partial(agent_completion, require_tools=True) if active_model().url and active_model().name else None
 app.config["MODEL_LOCATION"] = BASE_URL
-app.config["PERSONAL_SEARCH"] = lambda: search_knowledge_base if RAG_ENABLED else None
+app.config["PERSONAL_SEARCH"] = lambda: medical_index.search if RAG_ENABLED else None
 
 
 @app.before_request
@@ -304,6 +306,8 @@ def health_check():
         "rag_enabled": RAG_ENABLED,
         "evidence_review": "auto" if RAG_ENABLED and REVIEW_ENABLED else "off",
         "rag_status": rag_status,
+        "personal_rag": dict(medical_index.get_status(), literature=literature.enabled(),
+                             medical_terms=len(literature.vocabulary())) if RAG_ENABLED else {},
         "ocr_enabled": LOCAL_OCR_ENABLED,
         "ocr_status": ocr_status,
         "timestamp": datetime.now().isoformat()

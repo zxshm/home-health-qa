@@ -307,6 +307,12 @@ function show(result, question) {
         for (const fact of result.facts) panel.append(el('div', fact, 'fact'));
         out.append(panel);
     }
+    if (result.background_claims?.length) {
+        const panel = el('details', '', 'sources');
+        panel.append(el('summary', '通用解释 · 以下内容没有直接引用'));
+        for (const claim of result.background_claims) panel.append(el('div', claim, 'fact'));
+        out.append(panel);
+    }
     const sources = el('details', '', 'sources');
     if (result.references.length) {
         const names = [...new Set(result.references.map(ref => ref.source).filter(Boolean))];
@@ -316,7 +322,21 @@ function show(result, question) {
     }
     for (const ref of result.references) {
         const panel = el('details', '');
-        panel.append(el('summary', (ref.source || '相关科普') + ' · ' + ref.question), el('p', ref.answer));
+        panel.append(el('summary', (ref.source || '相关科普') + ' · ' + ref.question));
+        const info = [ref.kind, ref.year, ref.population, ref.section, ref.checked && '核对日期 ' + ref.checked];
+        if (info.some(Boolean)) panel.append(el('small', info.filter(Boolean).join(' · ')));
+        if (ref.support?.length) {
+            for (const item of ref.support) {
+                const line = el('details', '', 'support');
+                line.append(el('summary', item.claim), el('p', item.passage));
+                panel.append(line);
+            }
+            const detail = el('details', '');
+            detail.append(el('summary', ref.kind?.startsWith('文献摘要') ? '查看英文摘要片段' : '查看本地资料摘要'), el('p', ref.answer));
+            panel.append(detail);
+        } else {
+            panel.append(el('p', ref.answer));
+        }
         const link = el('a', ref.url ? '打开来源网站 ↗' : '本地资料');
         if (/^https?:\/\//i.test(ref.url)) {
             link.href = ref.url;
