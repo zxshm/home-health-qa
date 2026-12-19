@@ -2,54 +2,100 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>私人健康助手 · Qwen4 Max 全流程演示</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f8fd">
+<title>知安 · 健康对话 Agent | 99 秒实操</title>
+<meta name="description" content="从一张虚构检验单开始，观看知安如何查阅个人档案、核对论文原文，并根据夜班作息制定睡眠计划。">
+<meta property="og:title" content="知安 · 从一张检验单开始">
+<meta property="og:image" content="https://zxshm.github.io/home-health-qa/dialog-cover.webp">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f6f6f0;color:#173f36;font:16px/1.6 "Microsoft Yahei",sans-serif}
-main{width:min(1280px,94vw,calc((100vh - 210px)*1.778));min-width:min(94vw,740px);margin:clamp(12px,3vh,38px) auto}
-header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
-h1{font-size:clamp(20px,2.2vw,32px);letter-spacing:.03em;margin:0}
-small,p,a{font-size:14px;color:#45695e;margin:0}
-a{white-space:nowrap;text-underline-offset:4px}
-video{width:100%;display:block;aspect-ratio:16/9;background:#102f2c;border-radius:12px;margin:14px auto;box-shadow:0 8px 24px #153c3511}
-nav{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:16px 0}
-button{border:1px solid #d5e1d9;background:#fffdf8;color:inherit;font:inherit;padding:10px 2px;border-radius:9px;cursor:pointer}
-button span{display:inline-block;color:#507964;font:14px monospace;margin-right:8px}
-button:hover{background:#e0ebe1}
-button[aria-current=true]{background:#1e5d50;color:white}
-button[aria-current=true] span{color:#ffd7a9}
-button:focus-visible,a:focus-visible{outline:3px solid #cc804e;outline-offset:2px}
-@media(max-width:1050px){button span{display:block;margin:0 auto 2px}}
-@media(max-width:720px){nav{grid-template-columns:repeat(3,1fr)}header,footer{align-items:start;flex-direction:column;gap:3px}button{font-size:14px}}
-@media(max-height:520px) and (orientation:landscape){header,footer{display:none}main{width:140vh;min-width:0;margin:0 auto}nav{margin:4px auto;gap:2px}button{padding:2px;font-size:12px}video{margin:2px auto}}
+:root{color-scheme:light;--ink:#112447;--soft:#516683;--accent:#304ed6;--line:#dfe6f1}
+body{margin:0;color:var(--ink);background:linear-gradient(180deg,#fff,#f3f7fe);min-height:100vh;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(92%,1540px,calc(151vh + 68px));margin:auto;padding:clamp(24px,5vh,72px) 0 28px}
+header,footer,.head,.brand,header a,.row{display:flex;align-items:center;gap:14px}
+header,footer,.head{justify-content:space-between}
+header{margin-bottom:clamp(22px,4vh,50px)}
+.brand{font-size:23px;font-weight:700}
+.brand span{font-size:15px;font-weight:500;color:var(--soft);padding-left:17px;border-left:1px solid var(--line)}
+a{color:var(--accent);text-underline-offset:4px;text-decoration:none}
+a:hover{text-decoration:underline}
+header a{font-size:15px;gap:7px;font-weight:600}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,a:focus-visible{outline:3px solid #4b73eb;outline-offset:3px}
+section{display:grid;grid-template-columns:minmax(0,1fr) clamp(254px,22vw,340px);gap:clamp(22px,2.5vw,48px);align-items:center}
+.stage{isolation:isolate;aspect-ratio:16/9;position:relative;border-radius:22px;overflow:hidden;background:#102349;box-shadow:0 18px 50px #1b376622,0 0 0 1px #1f40751c}
+video{display:block;width:100%;height:100%;background:#102349}
+#cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0d214601}
+#cover[hidden]{display:none}
+#cover span{display:grid;place-items:center;width:clamp(58px,6vw,94px);aspect-ratio:1;border-radius:50%;background:#284bdfed;box-shadow:0 10px 38px #1733924d;border:2px solid #fff9;transition:transform .2s}
+#cover:hover span{transform:scale(1.06)}
+#cover svg{width:42%;fill:white}
+.head{padding:0 5px 12px}
+.head strong{font-size:18px}.head span{font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px}
+nav button{display:grid;width:100%;grid-template-columns:54px 1fr;gap:10px;align-items:baseline;padding:clamp(10px,1.6vh,20px) 14px;text-align:left;border-radius:12px}
+nav time{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+nav b{font-size:16px;font-weight:600}
+nav small{display:block;color:var(--soft);font-size:13px;margin-top:3px}
+nav button:hover{background:#edf2fc}
+nav button[aria-current=true]{color:var(--accent);background:#e7eeff}
+nav button[aria-current=true] time{color:inherit}
+h1{text-wrap:balance;margin:0;font-size:clamp(24px,2.55vw,42px);letter-spacing:-.02em;line-height:1.3}
+p{color:var(--soft);margin:12px 0 0}
+.caption{margin:clamp(24px,4vh,48px) 0 28px}
+footer{border-top:1px solid var(--line);padding-top:18px;color:var(--soft);font-size:14px}
+footer a{white-space:nowrap}
+#issue{color:#9a410b}
+@media(max-width:970px){section{grid-template-columns:1fr;gap:24px}main{width:min(94%,820px)}nav{display:grid;grid-template-columns:repeat(2,1fr)}.head{grid-column:1/-1}nav button{padding:10px}nav small{display:none}.stage{border-radius:15px}.caption{margin:24px 0}footer{align-items:flex-start;flex-direction:column}}
+@media(max-width:600px){header{margin-bottom:20px}.brand{font-size:20px;gap:8px}.brand span{padding-left:8px;font-size:13px}header a{font-size:13px}.brand svg{width:30px}main{width:92%;padding-top:18px}nav{grid-template-columns:1fr}nav button{padding:9px 14px}nav b{font-size:15px}.head{padding-bottom:6px}.caption p{font-size:15px}}
 </style>
 </head>
 <body>
 <main>
-<header><h1>私人健康助手</h1><small>Qwen4 Max　·　02:39　·　中文配音与字幕</small></header>
-<video controls playsinline preload="auto" aria-label="私人健康助手全流程演示" src="health-agent-qwen4.mp4"></video>
-<nav aria-label="视频章节">
-<button data-at="5"><span>00:05</span>建立档案</button>
-<button data-at="29.84"><span>00:30</span>自主查证</button>
-<button data-at="78.52"><span>01:19</span>计划回访</button>
-<button data-at="112.44"><span>01:52</span>报告对比</button>
-<button data-at="125.44"><span>02:05</span>用药核对</button>
-<button data-at="145.72"><span>02:26</span>就诊小结</button>
+<header>
+<div class="brand"><svg width="41" height="42" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="a" x2=".3" y2="1"><stop stop-color="#74c3fc"/><stop offset="1" stop-color="#3854ed"/></linearGradient></defs><path fill="url(#a)" d="M4 20Q4 6 19 6h18c5 0 7 5 4 9L17 40Q6 45 5 36q0-3 3-6l11-11H9q-4 0-5 1Z"/><path fill="#3559e5" d="M6 33q4-6 13-6h24q0 15-15 15H12q-10 0-6-9Z"/><path fill="none" stroke="#fff" stroke-width="3" d="M3 24h13l4-6 5 13 4-7h15"/></svg>知安<span>健康对话 Agent</span></div>
+<a href="https://github.com/zxshm/home-health-qa" target="_blank" rel="noopener">GitHub 源码 ↗</a>
+</header>
+<section aria-label="作品演示">
+<div>
+<div class="stage">
+<video playsinline controls preload="metadata" aria-label="知安健康对话实操，含中文旁白和画面字幕" poster="dialog-cover.webp" src="health-agent-qwen4.mp4"></video>
+<button id="cover" hidden aria-label="播放演示"><span><svg viewBox="0 0 32 32"><path d="M7 4a2 2 0 0 1 3-2l20 12a2 2 0 0 1 0 4L10 30a2 2 0 0 1-3-2Z"/></svg></span></button>
+</div>
+<p id="issue" role="status" hidden>暂时无法播放。可使用下方 MP4 链接打开视频。</p>
+</div>
+<nav aria-label="跳转到章节">
+<div class="head"><strong>演示章节</strong><span>01:39 · 1080p</span></div>
+<button data-start="0" aria-current="true"><time>00:00</time><div><b>一张单子，两项结果</b><small>直接发送虚构检验单</small></div></button>
+<button data-start="15.12"><time>00:15</time><div><b>对比历史指标</b><small>查档、核对单位、加密归档</small></div></button>
+<button data-start="39.96"><time>00:40</time><div><b>追问与论文溯源</b><small>从 PubMed 摘要核对结论</small></div></button>
+<button data-start="60.8"><time>01:01</time><div><b>个人笔记与睡眠趋势</b><small>关联夜班作息和两周数据</small></div></button>
+<button data-start="79.72"><time>01:20</time><div><b>确认计划和回访</b><small>根据临街环境调整睡眠方案</small></div></button>
 </nav>
-<footer><p>虚构档案，实机操作经剪辑。回访采用模拟时间。仅供科普，不能代替诊疗。</p><a href="health-agent-qwen4.mp4" download>保存高清 MP4</a></footer>
+</section>
+<div class="caption"><h1>从一张检验单，到一个能跟进的计划</h1>
+<p>Qwen4 Max 在对话中调用个人档案、医学知识库和论文检索工具。展开执行记录，可以看到答案用了哪些资料。</p></div>
+<footer><div>虚构档案实操 · 等待时间已压缩 · 仅供健康科普，不能替代医生诊疗。</div><a href="health-agent-qwen4.mp4" download>下载高清 MP4 ↓</a></footer>
 </main>
 <script>
-const player=document.querySelector('video')
-const chapters=Array.from(document.querySelectorAll('button'))
-for(const button of chapters)button.onclick=()=>{
-  player.currentTime=Number(button.dataset.at)
-  player.play().catch(()=>player.focus())
+const video=document.querySelector('video'),cover=document.querySelector('#cover'),issue=document.querySelector('#issue')
+const chapters=[...document.querySelectorAll('[data-start]')]
+function start(){cover.hidden=true;video.controls=true;video.play().catch(()=>{video.focus()})}
+video.controls=false
+cover.hidden=false
+cover.onclick=start
+video.onplay=()=>cover.hidden=true
+video.onerror=()=>{issue.hidden=false;cover.hidden=true}
+for(const btn of chapters)btn.onclick=()=>{
+  const go=()=>{video.currentTime=Number(btn.dataset.start);start()}
+  if(video.readyState)go()
+  else{video.onloadedmetadata=go;start()}
 }
-player.ontimeupdate=()=>{
-  const selected=chapters.filter(b=>Number(b.dataset.at)<=player.currentTime).pop()
-  for(const button of chapters)button.setAttribute('aria-current',String(button===selected))
+function select(){
+  const current=chapters.filter(b=>Number(b.dataset.start)<=video.currentTime+.02).pop()
+  for(const btn of chapters)btn.setAttribute('aria-current',String(btn===current))
 }
+video.ontimeupdate=video.onseeked=select
 </script>
 </body>
 </html>

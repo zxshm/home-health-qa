@@ -1,33 +1,35 @@
 # 知安 · 健康对话 Agent
 
-## [▶ 私人健康助手 · Qwen4 Max 全流程实操](docs/health-agent-qwen4.mp4)
+## [▶ 在线看演示 · 从一张检验单开始](https://zxshm.github.io/home-health-qa/)
 
-**2 分 39 秒 · 1080p · 中文旁白与字幕**　视频录制于界面改版前。　下载后打开 [本地分章播放器](docs/health-agent.html)，将它和 MP4 放在同一目录即可离线观看。
+**1 分 39 秒 · 1080p · 中文旁白和字幕**　[下载 MP4](https://zxshm.github.io/home-health-qa/health-agent-qwen4.mp4)　·　[查看检索与核验方法](docs/medical-retrieval.md)
 
-“最近上课总犯困，帮我定个睡眠计划。” 这次用户没提咖啡。新对话里，助手找回了考试周晚上九点喝咖啡的习惯，又查了两周的睡眠记录。前七天平均睡七小时，近七天只有六小时。它接着追问，上课时只是觉得累，还是会不知不觉睡着？
+空腹血糖在参考范围内，为什么糖化血红蛋白却偏高？把检验单直接发给知安，它会核对上次的记录。继续问缺铁性贫血会不会影响结果，还能展开论文摘要，看到哪些结论有依据、哪些仍有分歧。
 
-| 时间 | 画面里的操作 |
+[![知安演示封面，点击打开分章播放器](docs/dialog-cover.webp)](https://zxshm.github.io/home-health-qa/)
+
+| 时间 | 实际操作 |
 | --- | --- |
-| 00:05 | 设置私人助手，导入记录，从一句话中提取三条可撤销的记忆 |
-| 00:30 | 新开对话，查看模型如何选择工具 |
-| 00:42 | 展开查询记录，核对十四天的睡眠变化和三条本地科普来源 |
-| 01:19 | 确认计划、打卡，回应三天后的主动回访，调整难坚持的步骤 |
-| 01:52 | 本机识别模拟化验单，核对单位，与上次同项记录对比 |
-| 02:05 | 确认用药自述，查阅布洛芬与华法林合用的风险及标签来源 |
-| 02:26 | 汇总就诊资料，提示需要补充的信息 |
+| 00:00 | 直接发送一份[虚构检验单](tests/sample_report.csv)，无需切换模式 |
+| 00:15 | 查看本机提取、医学检索和历史对比，核对 5.8% 到 6.2% 的变化与加密归档 |
+| 00:40 | 追问贫血的影响，查看文献查询过程，对照[系统综述摘要](https://pubmed.ncbi.nlm.nih.gov/42798745/) |
+| 01:01 | 从个人笔记中找回夜班和临街环境，对比两周的睡眠时长 |
+| 01:20 | 根据个人情况提出行动草案，确认后查看计划和下一次回访时间 |
 
-使用独立虚构档案和真实界面，按操作步骤取景剪辑，等待时间已压缩。回访通过推进演示浏览器和临时服务的时钟触发。本次回访的模型草稿未通过核验，采用了本地建议。报告对比、药品索引和就诊小结由本机处理。药品索引覆盖有限，不能据此自行用药。
-
-[启动后打开私人咨询](http://127.0.0.1:5000/personal) · [体验步骤和隐私边界](#私人健康咨询) · [旧版静音演示](https://zxshm.github.io/home-health-qa/)
+拍摄使用隔离的虚构档案，预先开启查档、自动归档和回访。模型为 Qwen4 Max。影片根据实际操作取景剪辑，压缩了等待时间，加入局部放大、指针和字幕。画面展示了回访安排，未模拟未来一周的执行效果。示例仅用于说明产品功能，不能替代医生诊疗。
 
 <details>
-<summary>演示制作与复核</summary>
+<summary>离线观看与演示复现</summary>
 
-在已配置本机百炼服务的 Windows 环境下，准备 Edge、FFmpeg、项目依赖及 RapidOCR、Playwright、Pillow、NumPy、SciPy、OpenCV。以下前两步会调用云端服务，可能计费。
+离线观看时把[播放器](docs/health-agent.html)、[视频](docs/health-agent-qwen4.mp4)和[封面](docs/dialog-cover.webp)放在同一目录，打开播放器。
 
-1. 运行 `python -B -X utf8 tools/capture_showcase.py`。独立临时数据库仅接收虚构数据，浏览器通过随机本地端口操作实际页面。
-2. 运行 `python -B -X utf8 tools/showcase_voice.py`，使用龙安灵希 3.1 合成分段旁白。
-3. 核对 `build/showcase4/results.json` 中的工具结果与台词。模型输出可能变化，先校准台词、取景与高亮位置，再用 `python -B -X utf8 tools/showcase_edit.py --preview` 检查分镜。去掉预览参数会重新生成并覆盖成片。
+项目开发环境需准备 Edge、Python Playwright、FFmpeg、Pillow、NumPy、SciPy、OpenCV、项目依赖及本机知识库。录制和配音脚本使用已配置的本机百炼凭据客户端，调用可能计费。
+
+1. 运行 python -B -X utf8 tools/capture_dialog.py report paper plan，在随机本机端口上使用独立临时档案录制实际界面。
+2. 检查 build/dialog 里的执行记录、引用、计划和取景。真实模型结果可能变化，需要对应调整台词和剪辑点。
+3. 运行 python -B -X utf8 tools/dialog_voice.py，使用龙安灵希 3.1 合成中文旁白。
+4. 运行 python -B -X utf8 tools/edit_dialog.py 查看分镜预览。加上 --render 后生成 build/dialog/dialog.mp4。发布前核对画面、字幕和章节切点。
+5. 将成片和封面放入 docs 后，用 python -B -X utf8 tools/check_dialog.py 检查本地播放。加上 --live 可检查 GitHub Pages。
 
 </details>
 
