@@ -2,100 +2,201 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f6f8fd">
-<title>知安 · 健康对话 Agent | 99 秒实操</title>
-<meta name="description" content="从一张虚构检验单开始，观看知安如何查阅个人档案、核对论文原文，并根据夜班作息制定睡眠计划。">
-<meta property="og:title" content="知安 · 从一张检验单开始">
-<meta property="og:image" content="https://zxshm.github.io/home-health-qa/dialog-cover.webp">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f9fbff">
+<title>知安 · 每天都要走满一万步吗？｜私人健康 Agent 实录</title>
+<meta name="description" content="用 86 秒看知安如何调出两周步数，自动查论文，结合午休时间制定计划，并在一周后根据反馈调整。">
+<meta property="og:title" content="知安 · 每天都要走满一万步吗？">
+<meta property="og:description" content="从两周步数到一次主动回访，86 秒私人健康 Agent 实录。">
+<meta property="og:type" content="video.other">
+<meta property="og:image" content="https://zxshm.github.io/home-health-qa/dialog-cover.webp?v=walk1">
+<meta property="og:video" content="https://zxshm.github.io/home-health-qa/health-agent-qwen4.mp4?v=walk1">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="1920">
+<meta property="og:video:height" content="1080">
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:light;--ink:#112447;--soft:#516683;--accent:#304ed6;--line:#dfe6f1}
-body{margin:0;color:var(--ink);background:linear-gradient(180deg,#fff,#f3f7fe);min-height:100vh;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
-main{width:min(92%,1540px,calc(151vh + 68px));margin:auto;padding:clamp(24px,5vh,72px) 0 28px}
-header,footer,.head,.brand,header a,.row{display:flex;align-items:center;gap:14px}
-header,footer,.head{justify-content:space-between}
-header{margin-bottom:clamp(22px,4vh,50px)}
-.brand{font-size:23px;font-weight:700}
-.brand span{font-size:15px;font-weight:500;color:var(--soft);padding-left:17px;border-left:1px solid var(--line)}
-a{color:var(--accent);text-underline-offset:4px;text-decoration:none}
+:root{--ink:#0b1f40;--muted:#4c6080;--blue:#214fd8;--line:#dbe4f5;--light:#eaf1ff;color-scheme:light}
+body{margin:0;background:linear-gradient(150deg,#f9fbff 0%,#fff 58%,#f1f6ff 100%);min-height:100vh;color:var(--ink);font:16px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(92%,1580px,calc(147vh + 154px));margin:0 auto;padding:clamp(20px,4vh,52px) 0 32px}
+a{color:var(--blue);text-decoration:none;text-underline-offset:4px}
 a:hover{text-decoration:underline}
-header a{font-size:15px;gap:7px;font-weight:600}
-button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-button:focus-visible,a:focus-visible{outline:3px solid #4b73eb;outline-offset:3px}
-section{display:grid;grid-template-columns:minmax(0,1fr) clamp(254px,22vw,340px);gap:clamp(22px,2.5vw,48px);align-items:center}
-.stage{isolation:isolate;aspect-ratio:16/9;position:relative;border-radius:22px;overflow:hidden;background:#102349;box-shadow:0 18px 50px #1b376622,0 0 0 1px #1f40751c}
-video{display:block;width:100%;height:100%;background:#102349}
-#cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0d214601}
-#cover[hidden]{display:none}
-#cover span{display:grid;place-items:center;width:clamp(58px,6vw,94px);aspect-ratio:1;border-radius:50%;background:#284bdfed;box-shadow:0 10px 38px #1733924d;border:2px solid #fff9;transition:transform .2s}
-#cover:hover span{transform:scale(1.06)}
-#cover svg{width:42%;fill:white}
-.head{padding:0 5px 12px}
-.head strong{font-size:18px}.head span{font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px}
-nav button{display:grid;width:100%;grid-template-columns:54px 1fr;gap:10px;align-items:baseline;padding:clamp(10px,1.6vh,20px) 14px;text-align:left;border-radius:12px}
-nav time{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
-nav b{font-size:16px;font-weight:600}
-nav small{display:block;color:var(--soft);font-size:13px;margin-top:3px}
-nav button:hover{background:#edf2fc}
-nav button[aria-current=true]{color:var(--accent);background:#e7eeff}
-nav button[aria-current=true] time{color:inherit}
-h1{text-wrap:balance;margin:0;font-size:clamp(24px,2.55vw,42px);letter-spacing:-.02em;line-height:1.3}
-p{color:var(--soft);margin:12px 0 0}
-.caption{margin:clamp(24px,4vh,48px) 0 28px}
-footer{border-top:1px solid var(--line);padding-top:18px;color:var(--soft);font-size:14px}
+button,summary{cursor:pointer;font:inherit;color:inherit}
+button{background:transparent;border:0}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #4474f6;outline-offset:3px}
+header,.identity,header a,.links,.index-title,.foot,footer{display:flex;align-items:center}
+header,.index-title,.foot,footer{justify-content:space-between}
+header{margin-bottom:clamp(20px,3.7vh,52px)}
+.identity{gap:11px;font-size:25px;font-weight:750}
+.identity span{margin-left:6px;padding-left:18px;border-left:1px solid #cbd7ed;color:var(--muted);font-size:16px;font-weight:500}
+.links{gap:26px}
+header a{gap:7px;font-size:15px;font-weight:600}
+.repo{color:var(--ink)}
+svg{flex:none}
+section{display:grid;grid-template-columns:minmax(0,1fr) clamp(265px,22vw,330px);gap:clamp(24px,2.8vw,52px);align-items:center}
+.stage{position:relative;overflow:hidden;border-radius:22px;aspect-ratio:16/9;background:#eef4ff;box-shadow:0 18px 46px -16px #163c8638,0 0 0 1px #315caf20}
+video{width:100%;height:100%;display:block}
+#cover{position:absolute;inset:0;display:grid;place-items:center;background:transparent}
+#cover[hidden],#issue[hidden]{display:none}
+#cover:focus-visible{outline-offset:-5px}
+#cover span{width:clamp(60px,5.25vw,88px);aspect-ratio:1;border-radius:50%;background:#173dcbf2;color:white;display:grid;place-items:center;border:2px solid #ffffffdd;box-shadow:0 8px 30px #12327c48;transition:transform .2s}
+#cover span svg{width:40%;margin-left:6%}
+#cover:hover span{transform:scale(1.07)}
+#issue{margin:12px 0 0;color:#8b3d14}
+.index-title{padding:0 12px 12px 15px;gap:12px}
+.index-title strong{font-size:18px}
+.index-title span{font:14px/1.6 system-ui;color:var(--muted);font-variant-numeric:tabular-nums}
+nav button{display:grid;grid-template-columns:51px 1fr;gap:12px;width:100%;text-align:left;align-items:baseline;padding:clamp(10px,1.54vh,19px) 15px;border-radius:12px}
+nav time{color:var(--muted);font-size:14px;font-weight:550;font-variant-numeric:tabular-nums}
+nav b{font-size:16px;font-weight:620}
+nav small{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+nav button:hover{background:#f1f5ff}
+nav button[aria-current="true"]{background:#e7efff;color:var(--blue)}
+nav button[aria-current="true"] time{color:inherit}
+.about{margin-top:clamp(32px,4.3vh,58px)}
+h1{font-size:clamp(25px,2.38vw,42px);letter-spacing:-.025em;line-height:1.35;text-wrap:balance;margin:0}
+.about p{color:var(--muted);margin:13px 0 24px;max-width:66em;font-size:clamp(15px,1.14vw,18px)}
+details{border-top:1px solid var(--line);padding:15px 0;color:var(--muted);font-size:15px}
+summary{color:var(--blue);font-weight:550;width:fit-content}
+aside{display:grid;grid-template-columns:1fr 1fr;gap:12px 55px;margin:12px 0 4px}
+aside p{margin:0 0 8px}aside b{color:var(--ink)}aside a{font-weight:550}
+footer{border-top:1px solid var(--line);font-size:13px;color:var(--muted);padding-top:18px;gap:10px;flex-wrap:wrap}
 footer a{white-space:nowrap}
-#issue{color:#9a410b}
-@media(max-width:970px){section{grid-template-columns:1fr;gap:24px}main{width:min(94%,820px)}nav{display:grid;grid-template-columns:repeat(2,1fr)}.head{grid-column:1/-1}nav button{padding:10px}nav small{display:none}.stage{border-radius:15px}.caption{margin:24px 0}footer{align-items:flex-start;flex-direction:column}}
-@media(max-width:600px){header{margin-bottom:20px}.brand{font-size:20px;gap:8px}.brand span{padding-left:8px;font-size:13px}header a{font-size:13px}.brand svg{width:30px}main{width:92%;padding-top:18px}nav{grid-template-columns:1fr}nav button{padding:9px 14px}nav b{font-size:15px}.head{padding-bottom:6px}.caption p{font-size:15px}}
+@media(max-width:990px){
+main{width:min(92%,840px)}section{grid-template-columns:1fr;gap:26px}.stage{border-radius:16px}
+nav{display:grid;grid-template-columns:repeat(2,1fr)}.index-title{grid-column:1/-1;padding-bottom:8px}
+nav button{padding:10px 14px}.about{margin-top:26px}
+}
+@media(max-width:660px){
+main{padding-top:15px}header{margin-bottom:16px}.identity{gap:5px;font-size:20px}.identity svg{width:32px}
+.identity span{display:none}.links{gap:16px}header a{font-size:13px;gap:4px}.links svg{width:16px}
+nav{grid-template-columns:1fr}.stage{border-radius:12px}#cover span{width:10.8%;max-width:58px}
+.index-title{padding:0 8px 8px}.index-title strong{font-size:16px}.index-title span{font-size:13px}
+nav button{padding:9px 14px;min-height:45px}nav b{font-size:15px}nav small{display:none}
+h1{font-size:23px}.about p{margin:10px 0 18px}aside{grid-template-columns:1fr}.about{margin-top:18px}
+footer{align-items:flex-start;flex-direction:column}section{gap:19px}}
+@media(prefers-reduced-motion:reduce){#cover span{transition:none}}
 </style>
 </head>
 <body>
 <main>
 <header>
-<div class="brand"><svg width="41" height="42" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="a" x2=".3" y2="1"><stop stop-color="#74c3fc"/><stop offset="1" stop-color="#3854ed"/></linearGradient></defs><path fill="url(#a)" d="M4 20Q4 6 19 6h18c5 0 7 5 4 9L17 40Q6 45 5 36q0-3 3-6l11-11H9q-4 0-5 1Z"/><path fill="#3559e5" d="M6 33q4-6 13-6h24q0 15-15 15H12q-10 0-6-9Z"/><path fill="none" stroke="#fff" stroke-width="3" d="M3 24h13l4-6 5 13 4-7h15"/></svg>知安<span>健康对话 Agent</span></div>
-<a href="https://github.com/zxshm/home-health-qa" target="_blank" rel="noopener">GitHub 源码 ↗</a>
+<div class="identity"><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true">
+<defs><linearGradient id="a" x1=".8" y1="0" x2=".35" y2="1"><stop stop-color="#70c8ff"/><stop offset=".6" stop-color="#4378ff"/><stop offset="1" stop-color="#3356e3"/></linearGradient></defs>
+<path fill="url(#a)" d="M4 20Q4 6 19 6h18c5 0 7 5 4 9L17 40Q6 45 5 36q0-3 3-6l11-11H9q-4 0-5 1Z"/><path fill="#3359e5" d="M6 33q4-6 13-6h24q0 15-15 15H12q-10 0-6-9Z"/><path fill="#fff" d="M4 23h11l4-8 5 13 4-7h15v4H30l-7 12-5-13-1 3H4Z"/>
+</svg>知安<span>私人健康 Agent</span></div>
+<div class="links">
+<a href="health-agent-qwen4.mp4?v=walk1" download="知安-每天都要走满一万步吗.mp4"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载 MP4</a>
+<a class="repo" href="https://github.com/zxshm/home-health-qa" target="_blank" rel="noopener">GitHub 项目 ↗</a>
+</div>
 </header>
-<section aria-label="作品演示">
+<section aria-label="知安操作演示">
 <div>
 <div class="stage">
-<video playsinline controls preload="metadata" aria-label="知安健康对话实操，含中文旁白和画面字幕" poster="dialog-cover.webp" src="health-agent-qwen4.mp4"></video>
-<button id="cover" hidden aria-label="播放演示"><span><svg viewBox="0 0 32 32"><path d="M7 4a2 2 0 0 1 3-2l20 12a2 2 0 0 1 0 4L10 30a2 2 0 0 1-3-2Z"/></svg></span></button>
+<video playsinline controls preload="metadata" aria-label="每天都要走满一万步吗？含中文旁白和画面字幕。" poster="dialog-cover.webp?v=walk1" src="health-agent-qwen4.mp4?v=walk1"></video>
+<button id="cover" hidden aria-label="播放演示"><span><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M5 4a2 2 0 0 1 3-2l20 12a2 2 0 0 1 0 4L8 30a2 2 0 0 1-3-2Z"/></svg></span></button>
 </div>
-<p id="issue" role="status" hidden>暂时无法播放。可使用下方 MP4 链接打开视频。</p>
+<p id="issue" role="status" hidden>当前浏览器暂时无法播放。可<a href="health-agent-qwen4.mp4?v=walk1">直接打开视频</a>。</p>
 </div>
-<nav aria-label="跳转到章节">
-<div class="head"><strong>演示章节</strong><span>01:39 · 1080p</span></div>
-<button data-start="0" aria-current="true"><time>00:00</time><div><b>一张单子，两项结果</b><small>直接发送虚构检验单</small></div></button>
-<button data-start="15.12"><time>00:15</time><div><b>对比历史指标</b><small>查档、核对单位、加密归档</small></div></button>
-<button data-start="39.96"><time>00:40</time><div><b>追问与论文溯源</b><small>从 PubMed 摘要核对结论</small></div></button>
-<button data-start="60.8"><time>01:01</time><div><b>个人笔记与睡眠趋势</b><small>关联夜班作息和两周数据</small></div></button>
-<button data-start="79.72"><time>01:20</time><div><b>确认计划和回访</b><small>根据临街环境调整睡眠方案</small></div></button>
+<nav aria-label="播放章节">
+<div class="index-title"><strong>演示章节</strong><span>01:26 · 1080p</span></div>
+<button data-start="0" data-part="start" aria-current="true"><time>00:00</time><span><b>一万步是门槛吗？</b><small>对照中文科普和综述摘要</small></span></button>
+<button data-start="18.5" data-part="steps"><time>00:19</time><span><b>那我这两周呢？</b><small>调取 14 条记录，比较日均步数</small></span></button>
+<button data-start="31.2" data-part="papers"><time>00:31</time><span><b>散步对血压有帮助吗？</b><small>自动查论文，逐句核对依据</small></span></button>
+<button data-start="52.3" data-part="plan"><time>00:52</time><span><b>午休只有十分钟</b><small>用已授权的个人记忆制定计划</small></span></button>
+<button data-start="66.3" data-part="review"><time>01:06</time><span><b>一周后，计划变了</b><small>主动回访，根据反馈改到下班路上</small></span></button>
 </nav>
 </section>
-<div class="caption"><h1>从一张检验单，到一个能跟进的计划</h1>
-<p>Qwen4 Max 在对话中调用个人档案、医学知识库和论文检索工具。展开执行记录，可以看到答案用了哪些资料。</p></div>
-<footer><div>虚构档案实操 · 等待时间已压缩 · 仅供健康科普，不能替代医生诊疗。</div><a href="health-agent-qwen4.mp4" download>下载高清 MP4 ↓</a></footer>
+<div class="about">
+<h1>从两周的步数，到一周后的回访</h1>
+<p>知安查阅研究，调出我的步数记录，还记得我午饭后有十分钟空闲。等午休被会议占满，我们又一起改了计划。</p>
+</div>
+<details>
+<summary>查看片中资料与拍摄说明</summary>
+<aside>
+<div>
+<p><b>步数与健康</b></p>
+<p>知安从本地医学库中引用了<a href="https://www.cma.org.cn/art/2022/6/13/art_4584_45441.html" target="_blank" rel="noopener">中华医学会科普</a>和<a href="https://pubmed.ncbi.nlm.nih.gov/32563261/" target="_blank" rel="noopener">步数与健康风险的系统综述</a>。观察性研究中的关联无法单独证明因果关系。</p>
+<p><b>散步与血压</b></p>
+<p>这轮在线阅读了两篇摘要，回答最终引用了本地收录的<a href="https://pubmed.ncbi.nlm.nih.gov/42405260/" target="_blank" rel="noopener">快走研究综述</a>和<a href="https://pubmed.ncbi.nlm.nih.gov/37391436/" target="_blank" rel="noopener">休闲运动研究综述</a>。片中标出的结论针对高血压成人。</p>
+</div>
+<div>
+<p><b>实录范围</b></p>
+<p>使用 Qwen4 Max 和知安开发版，分两段拍摄问答与计划。两段都使用相同的虚构步数和作息，已授权按需查档与回访。提问、执行记录、回答和计划均来自实际运行。</p>
+<p>等待过程已压缩。计步表为动画示意，步数预先导入。演示时钟快进七天后重新打开页面，展示到期回访。未测量一周后的健康变化。</p>
+</div>
+</aside>
+</details>
+<footer><span>虚构档案演示 · 仅供健康科普，不能替代医生诊疗。</span><a href="health-agent-qwen4.mp4?v=walk1">直接播放 MP4 ↗</a></footer>
 </main>
 <script>
-const video=document.querySelector('video'),cover=document.querySelector('#cover'),issue=document.querySelector('#issue')
-const chapters=[...document.querySelectorAll('[data-start]')]
-function start(){cover.hidden=true;video.controls=true;video.play().catch(()=>{video.focus()})}
-video.controls=false
-cover.hidden=false
-cover.onclick=start
-video.onplay=()=>cover.hidden=true
-video.onerror=()=>{issue.hidden=false;cover.hidden=true}
-for(const btn of chapters)btn.onclick=()=>{
-  const go=()=>{video.currentTime=Number(btn.dataset.start);start()}
-  if(video.readyState)go()
-  else{video.onloadedmetadata=go;start()}
+const video=document.querySelector("video")
+const cover=document.querySelector("#cover")
+const issue=document.querySelector("#issue")
+const buttons=Array.from(document.querySelectorAll("button[data-part]"))
+const linked=()=>buttons.find(b=>b.dataset.part===location.hash.slice(1))
+let selected=linked() || buttons[0]
+let pending=null
+function highlight(btn){
+  selected=btn
+  for(const b of buttons)b.setAttribute("aria-current",String(b===btn))
 }
-function select(){
-  const current=chapters.filter(b=>Number(b.dataset.start)<=video.currentTime+.02).pop()
-  for(const btn of chapters)btn.setAttribute('aria-current',String(btn===current))
+function seek(btn){
+  highlight(btn)
+  const target=Number(btn.dataset.start)
+  if(video.readyState>0){
+    video.currentTime=target
+    pending=null
+  }else pending=btn
 }
-video.ontimeupdate=video.onseeked=select
+function start(btn){
+  if(btn)seek(btn)
+  cover.hidden=true
+  video.controls=true
+  video.play().catch(()=>{if(!video.error)video.focus()})
+}
+function showError(){
+  issue.hidden=false
+  cover.hidden=true
+  video.controls=true
+}
+function sync(){
+  if(video.seeking||pending||!cover.hidden)return
+  const current=buttons.filter(b=>Number(b.dataset.start)<=video.currentTime+.02).pop()
+  if(current&&current!==selected)highlight(current)
+}
+highlight(selected)
+if(video.error)showError()
+else{
+  video.controls=false
+  cover.hidden=false
+  cover.setAttribute("aria-label","播放演示，从"+selected.querySelector("b").textContent+"开始")
+}
+cover.onclick=()=>{start(selected);video.focus({preventScroll:true})}
+video.addEventListener("loadedmetadata",()=>{if(pending)seek(pending)})
+video.addEventListener("play",()=>{cover.hidden=true;issue.hidden=true;video.controls=true})
+video.addEventListener("error",showError)
+video.addEventListener("seeked",sync)
+video.addEventListener("timeupdate",sync)
+video.addEventListener("ended",()=>{
+  highlight(buttons[0])
+  cover.setAttribute("aria-label","重新播放")
+  cover.hidden=false
+  video.controls=false
+})
+for(const btn of buttons)btn.onclick=()=>{
+  start(btn)
+  if(location.protocol!=="file:")history.replaceState(null,"","#"+btn.dataset.part)
+  if(video.getBoundingClientRect().top<0)video.scrollIntoView({block:"center"})
+}
+addEventListener("hashchange",()=>{
+  const btn=linked()||buttons[0]
+  if(cover.hidden)seek(btn)
+  else{
+    highlight(btn)
+    cover.setAttribute("aria-label","播放演示，从"+btn.querySelector("b").textContent+"开始")
+  }
+})
 </script>
 </body>
 </html>

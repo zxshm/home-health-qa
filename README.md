@@ -1,35 +1,29 @@
 # 知安 · 健康对话 Agent
 
-## [▶ 在线看演示 · 从一张检验单开始](https://zxshm.github.io/home-health-qa/)
+## [▶ 观看演示 · 每天都要走满一万步吗？](https://zxshm.github.io/home-health-qa/)
 
-**1 分 39 秒 · 1080p · 中文旁白和字幕**　[下载 MP4](https://zxshm.github.io/home-health-qa/health-agent-qwen4.mp4)　·　[查看检索与核验方法](docs/medical-retrieval.md)
+**1 分 26 秒 · 1080p · 中文旁白和字幕**　[直接播放 MP4](https://zxshm.github.io/home-health-qa/health-agent-qwen4.mp4?v=walk1)　·　[查看检索与核验方法](docs/medical-retrieval.md)
 
-空腹血糖在参考范围内，为什么糖化血红蛋白却偏高？把检验单直接发给知安，它会核对上次的记录。继续问缺铁性贫血会不会影响结果，还能展开论文摘要，看到哪些结论有依据、哪些仍有分歧。
+今天走了 4,600 步，还要凑满一万吗？知安对照医学资料，调出两周记录，算出最近七天平均每天多走了 1,600 步。等午休被会议占满，它又根据回访反馈，把散步计划改到下班路上。
 
-[![知安演示封面，点击打开分章播放器](docs/dialog-cover.webp)](https://zxshm.github.io/home-health-qa/)
+[![知安 · 每天都要走满一万步吗？点击观看分章实录](docs/dialog-cover.webp)](https://zxshm.github.io/home-health-qa/)
 
-| 时间 | 实际操作 |
+| 观看章节 | 片中操作 |
 | --- | --- |
-| 00:00 | 直接发送一份[虚构检验单](tests/sample_report.csv)，无需切换模式 |
-| 00:15 | 查看本机提取、医学检索和历史对比，核对 5.8% 到 6.2% 的变化与加密归档 |
-| 00:40 | 追问贫血的影响，查看文献查询过程，对照[系统综述摘要](https://pubmed.ncbi.nlm.nih.gov/42798745/) |
-| 01:01 | 从个人笔记中找回夜班和临街环境，对比两周的睡眠时长 |
-| 01:20 | 根据个人情况提出行动草案，确认后查看计划和下一次回访时间 |
-
-拍摄使用隔离的虚构档案，预先开启查档、自动归档和回访。模型为 Qwen4 Max。影片根据实际操作取景剪辑，压缩了等待时间，加入局部放大、指针和字幕。画面展示了回访安排，未模拟未来一周的执行效果。示例仅用于说明产品功能，不能替代医生诊疗。
+| [00:00](https://zxshm.github.io/home-health-qa/#start) | 打开[中华医学会科普](https://www.cma.org.cn/art/2022/6/13/art_4584_45441.html)和[系统综述摘要](https://pubmed.ncbi.nlm.nih.gov/32563261/)，核对一万步这个说法 |
+| [00:19](https://zxshm.github.io/home-health-qa/#steps) | 追问“那我这两周走得怎么样”，看助手读取 14 条记录，对比日均 3,000 步和 4,600 步 |
+| [00:31](https://zxshm.github.io/home-health-qa/#papers) | 只问散步对血压的影响，查看本地检索、联网读摘要和最终引用的[快走综述](https://pubmed.ncbi.nlm.nih.gov/42405260/)与[休闲运动综述](https://pubmed.ncbi.nlm.nih.gov/37391436/) |
+| [00:52](https://zxshm.github.io/home-health-qa/#plan) | 新对话里没提午休，助手从个人记忆中找回饭后十分钟和楼下的小花园 |
+| [01:06](https://zxshm.github.io/home-health-qa/#review) | 模拟一周后打开页面，回应主动回访，确认把散步改到下班路上 |
 
 <details>
-<summary>离线观看与演示复现</summary>
+<summary>拍摄说明与离线观看</summary>
 
-离线观看时把[播放器](docs/health-agent.html)、[视频](docs/health-agent-qwen4.mp4)和[封面](docs/dialog-cover.webp)放在同一目录，打开播放器。
+影片使用 Qwen4 Max 和知安开发版，展示的医学检索功能可能领先当前公开代码。问答和计划分两段录制，使用相同的虚构记录和作息，事先授权查档与回访。计步表为动画示意，实际演示使用预先导入的步数。剪辑压缩了等待时间，增加了指针、放大和重点标记。回访使用演示时钟，未模拟健康改善。仅供健康科普，不能替代医生诊疗。
 
-项目开发环境需准备 Edge、Python Playwright、FFmpeg、Pillow、NumPy、SciPy、OpenCV、项目依赖及本机知识库。录制和配音脚本使用已配置的本机百炼凭据客户端，调用可能计费。
+片中关于散步与血压的提问触发了联网检索。助手读了两篇新摘要，最终引用了本地收录的两份综述。播放器下方列出了实际引用的资料。
 
-1. 运行 python -B -X utf8 tools/capture_dialog.py report paper plan，在随机本机端口上使用独立临时档案录制实际界面。
-2. 检查 build/dialog 里的执行记录、引用、计划和取景。真实模型结果可能变化，需要对应调整台词和剪辑点。
-3. 运行 python -B -X utf8 tools/dialog_voice.py，使用龙安灵希 3.1 合成中文旁白。
-4. 运行 python -B -X utf8 tools/edit_dialog.py 查看分镜预览。加上 --render 后生成 build/dialog/dialog.mp4。发布前核对画面、字幕和章节切点。
-5. 将成片和封面放入 docs 后，用 python -B -X utf8 tools/check_dialog.py 检查本地播放。加上 --live 可检查 GitHub Pages。
+离线观看时，把[播放器](docs/health-agent.html)、[视频](docs/health-agent-qwen4.mp4)和[封面](docs/dialog-cover.webp)放在同一目录，打开播放器。已安装 Edge 和 Python Playwright 时，可用 `python -B -X utf8 tools/check_dialog.py` 检查播放，附加 `--live` 可检查公开页面。
 
 </details>
 
