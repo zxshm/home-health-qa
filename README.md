@@ -1,27 +1,30 @@
 # 知安 · 健康对话 Agent
 
-## [▶ 观看演示 · 每天都要走满一万步吗？](https://zxshm.github.io/home-health-qa/)
+## [▶ 观看演示 · 从到点提醒到就诊小结](https://zxshm.github.io/home-health-qa/)
 
-**1 分 26 秒 · 1080p · 中文旁白和字幕**　[直接播放 MP4](https://zxshm.github.io/home-health-qa/health-agent-qwen4.mp4?v=walk1)　·　[查看检索与核验方法](docs/medical-retrieval.md)
+**1 分 29 秒 · 1080p · 中文旁白和字幕**　[直接播放 MP4](https://zxshm.github.io/home-health-qa/health-agent-qwen4.mp4?v=pulse1)　·　[看提醒触发](https://zxshm.github.io/home-health-qa/#due)　·　[查看检索与核验方法](docs/medical-retrieval.md)
 
-今天走了 4,600 步，还要凑满一万吗？知安对照医学资料，调出两周记录，算出最近七天平均每天多走了 1,600 步。等午休被会议占满，它又根据回访反馈，把散步计划改到下班路上。
+“今晚提醒我量血压。”知安按约定提醒，读入当天的血压记录，对照昨天的数值。新开一段对话，再问“我这两周的血压有什么变化”，它会重新查阅获准使用的档案，计算两周均值，并按要求整理就诊小结。
 
-[![知安 · 每天都要走满一万步吗？点击观看分章实录](docs/dialog-cover.webp)](https://zxshm.github.io/home-health-qa/)
+[![知安 · 提醒我量血压，再看两周变化。点击观看实录](docs/dialog-cover.webp)](https://zxshm.github.io/home-health-qa/)
 
 | 观看章节 | 片中操作 |
 | --- | --- |
-| [00:00](https://zxshm.github.io/home-health-qa/#start) | 打开[中华医学会科普](https://www.cma.org.cn/art/2022/6/13/art_4584_45441.html)和[系统综述摘要](https://pubmed.ncbi.nlm.nih.gov/32563261/)，核对一万步这个说法 |
-| [00:19](https://zxshm.github.io/home-health-qa/#steps) | 追问“那我这两周走得怎么样”，看助手读取 14 条记录，对比日均 3,000 步和 4,600 步 |
-| [00:31](https://zxshm.github.io/home-health-qa/#papers) | 只问散步对血压的影响，查看本地检索、联网读摘要和最终引用的[快走综述](https://pubmed.ncbi.nlm.nih.gov/42405260/)与[休闲运动综述](https://pubmed.ncbi.nlm.nih.gov/37391436/) |
-| [00:52](https://zxshm.github.io/home-health-qa/#plan) | 新对话里没提午休，助手从个人记忆中找回饭后十分钟和楼下的小花园 |
-| [01:06](https://zxshm.github.io/home-health-qa/#review) | 模拟一周后打开页面，回应主动回访，确认把散步改到下班路上 |
+| [00:00 医学问答](https://zxshm.github.io/home-health-qa/#start) | 问两次测量要隔多久，查看自动检索过程和实际引用的[福建省疾控中心科普原文](https://www.fjcdc.com.cn/show?ctlgid=218223&Id=23539) |
+| [00:22 约好时间](https://zxshm.github.io/home-health-qa/#remind) | 告诉知安今晚 22:40 提醒一次，确认后查看定时任务 |
+| [00:30 到点提醒](https://zxshm.github.io/home-health-qa/#due) | 网页自动弹出提示，侧栏出现“1 条新结果”，点开核对执行时间和事项 |
+| [00:38 档案更新](https://zxshm.github.io/home-health-qa/#archive) | 在对话中发送 PDF，原件加密归档，测量记录从 26 条增至 28 条 |
+| [00:58 跨对话查档](https://zxshm.github.io/home-health-qa/#trend) | 新对话查询两周血压，比较周均值，继续追问生成就诊小结 |
+| [01:16 后续规划](https://zxshm.github.io/home-health-qa/#future) | 介绍手机应用和手环联动设想，尚未上线 |
 
 <details>
 <summary>拍摄说明与离线观看</summary>
 
-影片使用 Qwen4 Max 和知安开发版，展示的医学检索功能可能领先当前公开代码。问答和计划分两段录制，使用相同的虚构记录和作息，事先授权查档与回访。计步表为动画示意，实际演示使用预先导入的步数。剪辑压缩了等待时间，增加了指针、放大和重点标记。回访使用演示时钟，未模拟健康改善。仅供健康科普，不能替代医生诊疗。
+本片使用知安开发版和 Qwen4 Max，部分能力可能领先公开代码。全程使用同一份虚构档案，已授权按需查档、自动归档。事先导入 13 天的虚构读数，再从当天的 PDF 读入收缩压 128 和舒张压 78 mmHg。两周的平均血压分别为 134/84 和 128/79 mmHg。仅用于演示，不能据此诊断或判断疗效。
 
-片中关于散步与血压的提问触发了联网检索。助手读了两篇新摘要，最终引用了本地收录的两份综述。播放器下方列出了实际引用的资料。
+提问时，系统自动查询本机医学库并检索到 3 篇候选文献。测量间隔的依据来自福建省疾控中心发布的科普原文。检索候选和回答引文在界面中分别列出。
+
+提醒按真实时间触发。录制时本机服务运行，档案已解锁，对话页保持打开。任务约在 22:40，网页于 22:40:15 出现提示。片中压缩了等待时间，加入指针、局部放大和重点标记。手机应用、授权同步手环心率与睡眠、日常健康监护和振动提醒为后续规划。
 
 离线观看时，把[播放器](docs/health-agent.html)、[视频](docs/health-agent-qwen4.mp4)和[封面](docs/dialog-cover.webp)放在同一目录，打开播放器。已安装 Edge 和 Python Playwright 时，可用 `python -B -X utf8 tools/check_dialog.py` 检查播放，附加 `--live` 可检查公开页面。
 

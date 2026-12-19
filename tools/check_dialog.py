@@ -6,11 +6,12 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = "https://zxshm.github.io/home-health-qa/"
-CHAPTERS = [0, 18.5, 31.2, 52.3, 66.3]
+CHAPTERS = [0, 21.8, 30.2, 38.4, 57.6, 76]
+PARTS = ["start", "remind", "due", "archive", "trend", "future"]
 
 
 def run(live=False, url=None):
-    out = ROOT / "build" / "walk"
+    out = ROOT / "build" / "pulse"
     out.mkdir(exist_ok=True, parents=True)
     prefix = "live" if live else "local"
     url = url or (SITE if live else (ROOT / "docs/health-agent.html").as_uri())
@@ -26,8 +27,8 @@ def run(live=False, url=None):
             )
             errors = []
             p.on("pageerror", lambda e: errors.append(str(e)))
-            p.goto(url + ("#papers" if mobile else ""), wait_until="domcontentloaded", timeout=55000)
-            p.wait_for_selector('button[data-start="31.2"]')
+            p.goto(url + ("#due" if mobile else ""), wait_until="domcontentloaded", timeout=55000)
+            p.wait_for_selector('button[data-start="30.2"]')
             player = p.locator("video")
             p.wait_for_function(
                 "document.querySelector('video').readyState>=1 || document.querySelector('video').error",
@@ -43,13 +44,15 @@ def run(live=False, url=None):
             p.screenshot(path=out / f"{prefix}-{width}.png", full_page=True)
             buttons = p.locator("button[data-start]").all()
             assert [float(b.get_attribute("data-start")) for b in buttons] == CHAPTERS
+            assert [b.get_attribute("data-part") for b in buttons] == PARTS
+            assert "尚未上线" in p.locator("aside").text_content()
             start = CHAPTERS[2 if mobile else 0]
             info = player.evaluate(
                 "v=>[v.videoWidth,v.videoHeight,v.duration,v.muted,v.currentSrc.split('/').pop()]"
             )
             print(prefix, width, info, flush=True)
-            assert info[:2] == [1920, 1080] and abs(info[2] - 86.3) < 0.06 and not info[3]
-            assert "walk1" in info[4]
+            assert info[:2] == [1920, 1080] and abs(info[2] - 89.4) < 0.06 and not info[3]
+            assert "pulse1" in info[4]
 
             def moving(t):
                 p.wait_for_function(
@@ -67,7 +70,7 @@ def run(live=False, url=None):
                 p.locator("#cover").press("Enter")
             moving(start)
             print("从封面播放", start, flush=True)
-            for i in ([4, 0, 2] if mobile else [1, 2, 3, 4, 0]):
+            for i in ([5, 0, 1, 2, 3, 4] if mobile else [1, 2, 3, 4, 5, 0]):
                 before = player.evaluate("v=>v.getVideoPlaybackQuality().totalVideoFrames")
                 btn = buttons[i]
                 if mobile:
@@ -77,8 +80,12 @@ def run(live=False, url=None):
                 moving(CHAPTERS[i])
                 after = player.evaluate("v=>v.getVideoPlaybackQuality().totalVideoFrames")
                 assert after > before
-                if i == 2:
-                    p.screenshot(path=out / f"{prefix}-playing-{width}.png")
+                if i in (2, 3, 5):
+                    player.evaluate("v => v.pause()")
+                    player.evaluate("v => {v.currentTime += 2.3}")
+                    p.wait_for_function("!document.querySelector('video').seeking")
+                    p.mouse.move(1, 1)
+                    p.screenshot(path=out / f"{prefix}-{PARTS[i]}-{width}.png")
                 print("章节通过", CHAPTERS[i], btn.locator("b").inner_text(), after - before, flush=True)
             audio = player.evaluate("v=>[v.webkitAudioDecodedByteCount,v.webkitVideoDecodedByteCount]")
             print("音频和视频解码字节", audio, flush=True)
@@ -90,7 +97,7 @@ def run(live=False, url=None):
             moving(0)
             player.evaluate("v=>v.pause()")
             p.locator("summary").click()
-            assert p.locator("aside a").count() == 4
+            assert p.locator("aside a").count() == 2
             assert not errors, errors
             if not mobile:
                 for w in [320, 360, 430, 768, 991, 1024, 1280, 1920]:

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f9fbff">
-<title>知安 · 每天都要走满一万步吗？｜私人健康 Agent 实录</title>
-<meta name="description" content="用 86 秒看知安如何调出两周步数，自动查论文，结合午休时间制定计划，并在一周后根据反馈调整。">
-<meta property="og:title" content="知安 · 每天都要走满一万步吗？">
-<meta property="og:description" content="从两周步数到一次主动回访，86 秒私人健康 Agent 实录。">
+<title>知安 · 从到点提醒到就诊小结｜私人健康 Agent 实录</title>
+<meta name="description" content="知安实录。自动检索医学资料、到点提醒量血压、读取 PDF 更新健康档案，换个对话回顾两周趋势并生成就诊小结。">
+<meta property="og:title" content="知安 · 从到点提醒到就诊小结">
+<meta property="og:description" content="89 秒实录。看知安从医学问答、定时提醒，到档案更新和就诊小结。">
 <meta property="og:type" content="video.other">
-<meta property="og:image" content="https://zxshm.github.io/home-health-qa/dialog-cover.webp?v=walk1">
-<meta property="og:video" content="https://zxshm.github.io/home-health-qa/health-agent-qwen4.mp4?v=walk1">
+<meta property="og:image" content="https://zxshm.github.io/home-health-qa/dialog-cover.webp?v=pulse1">
+<meta property="og:video" content="https://zxshm.github.io/home-health-qa/health-agent-qwen4.mp4?v=pulse1">
 <meta property="og:video:type" content="video/mp4">
 <meta property="og:video:width" content="1920">
 <meta property="og:video:height" content="1080">
@@ -39,17 +39,18 @@ video{width:100%;height:100%;display:block}
 #cover{position:absolute;inset:0;display:grid;place-items:center;background:transparent}
 #cover[hidden],#issue[hidden]{display:none}
 #cover:focus-visible{outline-offset:-5px}
-#cover span{width:clamp(60px,5.25vw,88px);aspect-ratio:1;border-radius:50%;background:#173dcbf2;color:white;display:grid;place-items:center;border:2px solid #ffffffdd;box-shadow:0 8px 30px #12327c48;transition:transform .2s}
+#cover span{position:relative;left:-1.25%;width:clamp(60px,5.25vw,88px);aspect-ratio:1;border-radius:50%;background:#173dcbf2;color:white;display:grid;place-items:center;border:2px solid #ffffffdd;box-shadow:0 8px 30px #12327c48;transition:transform .2s}
 #cover span svg{width:40%;margin-left:6%}
 #cover:hover span{transform:scale(1.07)}
 #issue{margin:12px 0 0;color:#8b3d14}
 .index-title{padding:0 12px 12px 15px;gap:12px}
 .index-title strong{font-size:18px}
 .index-title span{font:14px/1.6 system-ui;color:var(--muted);font-variant-numeric:tabular-nums}
-nav button{display:grid;grid-template-columns:51px 1fr;gap:12px;width:100%;text-align:left;align-items:baseline;padding:clamp(10px,1.54vh,19px) 15px;border-radius:12px}
+nav button{display:grid;grid-template-columns:51px 1fr;gap:12px;width:100%;text-align:left;align-items:baseline;padding:clamp(9px,1.25vh,16px) 15px;border-radius:12px}
 nav time{color:var(--muted);font-size:14px;font-weight:550;font-variant-numeric:tabular-nums}
 nav b{font-size:16px;font-weight:620}
 nav small{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+nav button[data-part="future"] b{color:#475e84}nav button[data-part="due"]:not([aria-current="true"]) b{color:#1649c4}
 nav button:hover{background:#f1f5ff}
 nav button[aria-current="true"]{background:#e7efff;color:var(--blue)}
 nav button[aria-current="true"] time{color:inherit}
@@ -86,55 +87,61 @@ footer{align-items:flex-start;flex-direction:column}section{gap:19px}}
 <path fill="url(#a)" d="M4 20Q4 6 19 6h18c5 0 7 5 4 9L17 40Q6 45 5 36q0-3 3-6l11-11H9q-4 0-5 1Z"/><path fill="#3359e5" d="M6 33q4-6 13-6h24q0 15-15 15H12q-10 0-6-9Z"/><path fill="#fff" d="M4 23h11l4-8 5 13 4-7h15v4H30l-7 12-5-13-1 3H4Z"/>
 </svg>知安<span>私人健康 Agent</span></div>
 <div class="links">
-<a href="health-agent-qwen4.mp4?v=walk1" download="知安-每天都要走满一万步吗.mp4"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载 MP4</a>
+<a href="health-agent-qwen4.mp4?v=pulse1" download="知安-私人健康Agent实录.mp4"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载 MP4</a>
 <a class="repo" href="https://github.com/zxshm/home-health-qa" target="_blank" rel="noopener">GitHub 项目 ↗</a>
 </div>
 </header>
 <section aria-label="知安操作演示">
 <div>
 <div class="stage">
-<video playsinline controls preload="metadata" aria-label="每天都要走满一万步吗？含中文旁白和画面字幕。" poster="dialog-cover.webp?v=walk1" src="health-agent-qwen4.mp4?v=walk1"></video>
+<video playsinline controls preload="metadata" aria-label="从到点提醒到就诊小结含中文旁白和画面字幕。" poster="dialog-cover.webp?v=pulse1" src="health-agent-qwen4.mp4?v=pulse1"></video>
 <button id="cover" hidden aria-label="播放演示"><span><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M5 4a2 2 0 0 1 3-2l20 12a2 2 0 0 1 0 4L8 30a2 2 0 0 1-3-2Z"/></svg></span></button>
 </div>
-<p id="issue" role="status" hidden>当前浏览器暂时无法播放。可<a href="health-agent-qwen4.mp4?v=walk1">直接打开视频</a>。</p>
+<p id="issue" role="status" hidden>当前浏览器暂时无法播放。可<a href="health-agent-qwen4.mp4?v=pulse1">直接打开视频</a>。</p>
 </div>
 <nav aria-label="播放章节">
-<div class="index-title"><strong>演示章节</strong><span>01:26 · 1080p</span></div>
-<button data-start="0" data-part="start" aria-current="true"><time>00:00</time><span><b>一万步是门槛吗？</b><small>对照中文科普和综述摘要</small></span></button>
-<button data-start="18.5" data-part="steps"><time>00:19</time><span><b>那我这两周呢？</b><small>调取 14 条记录，比较日均步数</small></span></button>
-<button data-start="31.2" data-part="papers"><time>00:31</time><span><b>散步对血压有帮助吗？</b><small>自动查论文，逐句核对依据</small></span></button>
-<button data-start="52.3" data-part="plan"><time>00:52</time><span><b>午休只有十分钟</b><small>用已授权的个人记忆制定计划</small></span></button>
-<button data-start="66.3" data-part="review"><time>01:06</time><span><b>一周后，计划变了</b><small>主动回访，根据反馈改到下班路上</small></span></button>
+<div class="index-title"><strong>演示章节</strong><span>01:29 · 1080p</span></div>
+<button data-start="0" data-part="start" aria-current="true"><time>00:00</time><span><b>两次量血压要隔多久？</b><small>查本地医学库和论文，打开引用原文</small></span></button>
+<button data-start="21.8" data-part="remind"><time>00:22</time><span><b>今晚提醒我量血压</b><small>在对话里约好时间，核对后保存</small></span></button>
+<button data-start="30.2" data-part="due"><time>00:30</time><span><b>到点了，提醒出现了</b><small>看网页自动提示，再核对执行记录</small></span></button>
+<button data-start="38.4" data-part="archive"><time>00:38</time><span><b>发一份血压记录</b><small>读取 PDF，对比昨天，档案新增两条</small></span></button>
+<button data-start="57.6" data-part="trend"><time>00:58</time><span><b>换个对话，比较两周变化</b><small>查到 28 条记录，接着整理就诊小结</small></span></button>
+<button data-start="76" data-part="future"><time>01:16</time><span><b>后续规划 · 手机和手环</b><small>手机提醒、授权同步和手环振动</small></span></button>
 </nav>
 </section>
 <div class="about">
-<h1>从两周的步数，到一周后的回访</h1>
-<p>知安查阅研究，调出我的步数记录，还记得我午饭后有十分钟空闲。等午休被会议占满，我们又一起改了计划。</p>
+<h1>知安，提醒我量血压，再看看这两周的变化。</h1>
+<p>今晚 22:40 的提醒到了。把测量文件发进对话，知安就能对照昨天的读数。换个新对话，不用重新上传，也能看到两周趋势，带着同一组数据整理就诊小结。</p>
 </div>
 <details>
-<summary>查看片中资料与拍摄说明</summary>
+<summary>查看资料来源、提醒时间和演示条件</summary>
 <aside>
 <div>
-<p><b>步数与健康</b></p>
-<p>知安从本地医学库中引用了<a href="https://www.cma.org.cn/art/2022/6/13/art_4584_45441.html" target="_blank" rel="noopener">中华医学会科普</a>和<a href="https://pubmed.ncbi.nlm.nih.gov/32563261/" target="_blank" rel="noopener">步数与健康风险的系统综述</a>。观察性研究中的关联无法单独证明因果关系。</p>
-<p><b>散步与血压</b></p>
-<p>这轮在线阅读了两篇摘要，回答最终引用了本地收录的<a href="https://pubmed.ncbi.nlm.nih.gov/42405260/" target="_blank" rel="noopener">快走研究综述</a>和<a href="https://pubmed.ncbi.nlm.nih.gov/37391436/" target="_blank" rel="noopener">休闲运动研究综述</a>。片中标出的结论针对高血压成人。</p>
+<p><b>资料从哪里来</b></p>
+<p>模型查询了本机医学库，并通过 <a href="https://europepmc.org/" target="_blank" rel="noopener">Europe PMC</a> 检索到 3 篇候选文献。关于两次测量间隔的回答实际引用了<a href="https://www.fjcdc.com.cn/show?ctlgid=218223&amp;Id=23539" target="_blank" rel="noopener">福建省疾控中心的健康素养科普</a>，可在对话里逐句核对。</p>
+<p><b>提醒怎样触发</b></p>
+<p>本机服务运行、档案解锁、对话页保持打开。定时任务约在 22:40，网页于 22:40:15 自动提示有新结果，展开后显示“提醒到期 · 量血压”。等待时间已压缩，画面中的本机时间来自采集时刻。</p>
 </div>
 <div>
-<p><b>实录范围</b></p>
-<p>使用 Qwen4 Max 和知安开发版，分两段拍摄问答与计划。两段都使用相同的虚构步数和作息，已授权按需查档与回访。提问、执行记录、回答和计划均来自实际运行。</p>
-<p>等待过程已压缩。计步表为动画示意，步数预先导入。演示时钟快进七天后重新打开页面，展示到期回访。未测量一周后的健康变化。</p>
+<p><b>同一份虚构档案</b></p>
+<p>本次使用知安开发版和 Qwen4 Max，预先允许查档及自动归档。13 天的 26 条测量记录已提前导入。发送当天的 PDF 后，收缩压 128 和舒张压 78 mmHg 写入本机档案，原件在本机加密保存。新对话按授权重新查询。</p>
+<p><b>后续规划</b></p>
+<p>手机应用和手环联动尚未上线。计划支持手机提醒、随手记录，以及用户授权后从兼容手环同步心率和睡眠，用于日常健康监护和振动提醒。</p>
 </div>
 </aside>
 </details>
-<footer><span>虚构档案演示 · 仅供健康科普，不能替代医生诊疗。</span><a href="health-agent-qwen4.mp4?v=walk1">直接播放 MP4 ↗</a></footer>
+<footer><span>虚构档案演示 · 仅供健康科普，不能替代医生诊疗。</span><a href="health-agent-qwen4.mp4?v=pulse1">直接播放 MP4 ↗</a></footer>
 </main>
 <script>
 const video=document.querySelector("video")
 const cover=document.querySelector("#cover")
 const issue=document.querySelector("#issue")
 const buttons=Array.from(document.querySelectorAll("button[data-part]"))
-const linked=()=>buttons.find(b=>b.dataset.part===location.hash.slice(1))
+const previous={papers:"start",steps:"trend",plan:"remind",review:"due"}
+const linked=()=>{
+  const tag=location.hash.slice(1)
+  return buttons.find(b=>b.dataset.part===(previous[tag]||tag))
+}
 let selected=linked() || buttons[0]
 let pending=null
 function highlight(btn){
